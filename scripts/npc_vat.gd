@@ -186,7 +186,10 @@ func sync(people: Array,observer: Vector3,radius: float,overview: bool) -> void:
 			var pos: Vector3=node.to_local(a.global_position)
 			var angle=atan2(a.facing.x,a.facing.z)
 			mm.set_instance_transform(i,Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*size),pos))
-			mm.set_instance_color(i,Color(a.shirt.r,a.shirt.g,a.shirt.b,1.0 if age>=65.0 else 0.0))
+			# Alpha packs 6-bit wetness + shelter/exposure + elder flag;
+			# custom-data animation channels are left intact.
+			var flags = (128 if age>=65.0 else 0)+(64 if a.rain_exposure>.5 else 0)+roundi(clampf(a.wetness,0.0,1.0)*63.0)
+			mm.set_instance_color(i,Color(a.shirt.r,a.shirt.g,a.shirt.b,float(flags)/255.0))
 			# Small numeric values survive Compatibility's 16-bit packing.
 			mm.set_instance_custom_data(i,Color((float(a.vat_clip)+.5)/CLIPS.size(),(float(a.vat_previous)+.5)/CLIPS.size(),a.vat_phase,a.vat_mix))
 			lo=lo.min(pos)
@@ -196,3 +199,11 @@ func sync(people: Array,observer: Vector3,radius: float,overview: bool) -> void:
 		mm.visible_instance_count=count
 		visible_count+=count
 		draw_batches+=1
+
+func set_weather(rain: float,t: float,observer: Vector3,detail: float,daylight: float) -> void:
+	if material==null: return
+	material.set_shader_parameter("rain_amount",rain)
+	material.set_shader_parameter("weather_time",t)
+	material.set_shader_parameter("weather_observer",observer)
+	material.set_shader_parameter("wet_detail",detail)
+	material.set_shader_parameter("wet_daylight",daylight)

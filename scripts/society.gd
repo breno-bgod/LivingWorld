@@ -60,6 +60,7 @@ func add_person(age: float,sex: int,career: String,parents: Array = []) -> void:
 	add_child(a)
 	a.position=safe_position(center.x+rng.randf_range(-13,13),center.z+rng.randf_range(-13,13))
 	a.setup(false,age,Color.from_hsv(rng.randf(),.43,.65),not vat_enabled)
+	if not vat_enabled: a.enable_wet_visual()
 	var p={"id":id,"name":names[id%names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"alive":true,"partner":-1,"parents":parents,"due":-1,"last_birth":-600,"personality":rng.randf(),"vigor":rng.randf(),"education":0.,"hunger":0.,"thirst":0.,"energy":100.,"health":100.,"happiness":65.,"money":20.,"ill":false,"home":a.position,"actor":a,"target":{},"timer":0.,"task":"idle","memory":[],"goal":a.position}
 	people.append(p)
 
@@ -202,3 +203,27 @@ func simulate(dt: float,hour: float) -> void:
 
 func sync_visuals(observer: Vector3,radius: float,overview: bool) -> void:
 	if vat_enabled and is_instance_valid(vat): vat.sync(people,observer,radius,overview)
+
+# Existing houses have simple solid geometry; roof footprint is an approximate
+# shelter test, not an interior navigation or occlusion system.
+func sheltered_at(pos: Vector3,body_height: float) -> bool:
+	for house in houses:
+		if not is_instance_valid(house): continue
+		var q: Vector3=house.to_local(pos)
+		if absf(q.x)>2.25 or absf(q.z)>1.98: continue
+		var roof_height=3.35-absf(q.x)*.42
+		if q.y>=-.25 and q.y+body_height<roof_height: return true
+	return false
+
+func update_character_weather(dt: float,rain: float,temp: float,t: float,observer: Vector3,detail_enabled: bool,daylight: float) -> void:
+	for p in people:
+		if not p.alive or not is_instance_valid(p.actor): continue
+		var a: Actor=p.actor
+		var pos: Vector3=a.global_position
+		var height_factor: float=.92 if p.age>=65.0 else clampf(.35+p.age/22.0,.35,1.0)
+		a.update_wetness(dt,rain,temp,sheltered_at(pos,height_factor*1.8),terrain.depth(pos.x,pos.z))
+		if not vat_enabled:
+			var detail=1.0 if detail_enabled and pos.distance_to(observer)<18.0 else 0.0
+			a.apply_wet_visual(rain,t,detail,daylight)
+	if vat_enabled and is_instance_valid(vat):
+		vat.set_weather(rain,t,observer,1.0 if detail_enabled else 0.0,daylight)

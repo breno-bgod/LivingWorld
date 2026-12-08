@@ -28,6 +28,9 @@ var vat_phase = 0.0
 var vat_mix = 1.0
 var skin = Color(.84,.64,.44)
 var shirt = Color(.30,.46,.63)
+var wetness = 0.0
+var rain_exposure = 1.0
+var wet_materials: Array[ShaderMaterial] = []
 
 func pivot(parent: Node3D,p: Vector3) -> Node3D:
 	var n = Node3D.new()
@@ -126,3 +129,51 @@ func update_vat_state(dt: float, running: bool) -> void:
 		VAT_FISH: vat_phase=fposmod(action_phase/PI,1.0)
 		VAT_SWIM: vat_phase=fposmod(action_phase*5.0/TAU,1.0)
 		_: vat_phase=0.0
+
+func wet_material_part(c: Color) -> int:
+	if c.is_equal_approx(shirt): return 0
+	if c.is_equal_approx(skin): return 1
+	if c.is_equal_approx(Color(.20,.13,.08)) or c.is_equal_approx(Color(.64,.64,.61)): return 2
+	if c.is_equal_approx(Color(.08,.10,.09)): return 3
+	if c.is_equal_approx(Color(.20,.24,.27)): return 4
+	if c.is_equal_approx(Color(.23,.16,.11)): return 5
+	if c.is_equal_approx(Color(.47,.29,.14)): return 6
+	return 7
+
+func enable_wet_visual() -> void:
+	# Only real articulated actors use these local materials. The temporary VAT
+	# baking source retains the original StandardMaterial3D colors.
+	if not is_instance_valid(rig) or not wet_materials.is_empty(): return
+	var cache: Dictionary={}
+	for node in rig.find_children("*","MeshInstance3D",true,false):
+		var mesh: MeshInstance3D=node
+		var original=mesh.material_override as StandardMaterial3D
+		if original==null: continue
+		var c=original.albedo_color
+		if not cache.has(c):
+			var mat=ShaderMaterial.new()
+			mat.shader=preload("res://shaders/character_wet.gdshader")
+			mat.set_shader_parameter("base_color",c)
+			mat.set_shader_parameter("material_part",wet_material_part(c))
+			cache[c]=mat
+			wet_materials.append(mat)
+		mesh.material_override=cache[c]
+
+func update_wetness(dt: float,rain: float,temp: float,sheltered: bool,depth: float) -> void:
+	rain_exposure=0.0 if sheltered else 1.0
+	var soak=rain*rain_exposure*.17
+	# Wading wets the lower body approximately; swimming soaks the whole body.
+	var water_contact=smoothstep(.10,1.15,depth)
+	var target=maxf(water_contact,wetness)
+	var drying=(.012+maxf(0.0,temp-15.0)*.0015)*(1.35 if sheltered else 1.0)
+	wetness=clampf(wetness+dt*(soak*(1.0-wetness)+water_contact*.65*(target-wetness)-drying*(1.0-rain*rain_exposure)*wetness*(1.0-water_contact)),0.0,1.0)
+
+func apply_wet_visual(rain: float,t: float,detail: float,daylight: float) -> void:
+	for mat in wet_materials:
+		mat.set_shader_parameter("wetness",wetness)
+		mat.set_shader_parameter("rain_exposure",rain_exposure)
+		mat.set_shader_parameter("rain_amount",rain)
+		mat.set_shader_parameter("weather_time",t)
+		mat.set_shader_parameter("wet_detail",detail)
+		mat.set_shader_parameter("wet_daylight",daylight)
+		mat.set_shader_parameter("actor_origin",global_position)

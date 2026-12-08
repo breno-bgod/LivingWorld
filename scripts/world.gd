@@ -32,6 +32,7 @@ var soil_wetness = 0.0
 var puddle_storage = 0.0
 var puddles_enabled = true
 var rain_quality = 1
+var character_wet_detail = true
 var hydro_clock = 0.0
 var hydro_built = 0.0
 var input_vector = Vector2.ZERO
@@ -87,6 +88,7 @@ func _ready() -> void:
 			best=d
 	player.position=Vector3(start.x,terrain.height(start.x,start.y),start.y)
 	player.setup(true,25.,Color(.20,.43,.72))
+	player.enable_wet_visual()
 	player.orient(Vector3(1,0,1))
 	society=Society.new()
 	add_child(society)
@@ -257,6 +259,7 @@ func _physics_process(dt: float) -> void:
 		grass_cell=Vector2i(-999,-999)
 	var light=clampf(minf((clock/60.-5.)/2.,(20.-clock/60.)/2.),.12,1.)
 	sun.light_energy=light*(1.-storm*.45)
+	update_character_weather(sim_dt,light*(1.0-storm*.45))
 	grass_material.set_shader_parameter("world_time",world_time)
 	grass_material.set_shader_parameter("storm",storm)
 	grass_material.set_shader_parameter("player_position",player.position)
@@ -309,6 +312,15 @@ func update_ground_rain(dt: float) -> void:
 		terrain.terrain_material.set_shader_parameter("rain_center",Vector2(player.position.x,player.position.z))
 		terrain.terrain_material.set_shader_parameter("rain_visible",0.0 if camera_overview else 1.0)
 		terrain.terrain_material.set_shader_parameter("rain_quality",rain_quality)
+
+func update_character_weather(dt: float,daylight: float) -> void:
+	var t=fmod(world_time,4096.0)
+	var temp=temperature()
+	var pos: Vector3=player.global_position
+	var detail=character_wet_detail and not camera_overview
+	player.update_wetness(dt,rain_amount,temp,society.sheltered_at(pos,1.8),terrain.depth(pos.x,pos.z))
+	player.apply_wet_visual(rain_amount,t,1.0 if detail else 0.0,daylight)
+	society.update_character_weather(dt,rain_amount,temp,t,pos,detail,daylight)
 
 func rainfall() -> float:
 	return .015 if climate==1 else (.92 if climate in [2,3] else [.68,.27,.52,.42][floori(day/90.)%4])
@@ -377,6 +389,7 @@ func update_hud() -> void:
 	hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,["Primavera","Verão","Outono","Inverno"][floori(day/90.)%4],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
 	hud.text+="\n"+("Chuva" if rain_amount>.12 else "Sem chuva")+" · Solo %d%% úmido" % roundi(soil_wetness*100.0)
 	hud.text+=" · Acúmulo %d%%" % roundi(puddle_storage*100.0)
+	hud.text+="\nJogador %d%% molhado" % roundi(player.wetness*100.0)
 	if society.vat_enabled:
 		hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
 	var items=[]
@@ -476,6 +489,11 @@ func create_ui() -> void:
 			terrain.terrain_material.set_shader_parameter("puddle_enabled",1.0 if enabled else 0.0)
 	)
 	box.add_child(puddle_toggle)
+	var wet_toggle=CheckButton.new()
+	wet_toggle.text="Gotas nos personagens"
+	wet_toggle.button_pressed=character_wet_detail
+	wet_toggle.toggled.connect(func(enabled: bool): character_wet_detail=enabled)
+	box.add_child(wet_toggle)
 	button(box,"Visitar lago",func(): player.position=Vector3(terrain.lake.x+60,base_height(terrain.lake.x+60,terrain.lake.y),terrain.lake.y))
 	inventory_label=Label.new()
 	box.add_child(inventory_label)
