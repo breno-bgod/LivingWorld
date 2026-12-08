@@ -1,4 +1,5 @@
 extends Node3D
+const WorldSave = preload("res://scripts/world_save.gd")
 const Terrain = preload("res://scripts/terrain.gd")
 const Forest = preload("res://scripts/trees.gd")
 const Actor = preload("res://scripts/actor.gd")
@@ -138,6 +139,9 @@ var village_result := ""
 var discoveries: Array[String] = []
 
 func _ready() -> void:
+	var resume: Dictionary = WorldSave.pending
+	WorldSave.pending = {}
+	if not resume.is_empty(): seed_value = resume.data.seed
 	CelStyle.mode=0
 	Geo.refresh_cel_materials()
 	rng.seed=seed_value
@@ -193,6 +197,9 @@ func _ready() -> void:
 	add_child(society)
 	society.setup(terrain,forest,player.position,seed_value,use_npc_vat)
 	society.fish_ecology=fish_ecology
+	add_child(flora)
+	flora.setup(terrain,society.center,seed_value,society.houses)
+	if not resume.is_empty(): WorldSave.restore(self,resume.data)
 	add_child(landscape_effects)
 	landscape_effects.setup(terrain, society.center, seed_value)
 	local_lights=LocalLights.new()
@@ -207,8 +214,6 @@ func _ready() -> void:
 	camera.current=true
 	create_outline()
 	update_camera(1.)
-	add_child(flora)
-	flora.setup(terrain,society.center,seed_value,society.houses)
 	add_child(ground_cover)
 	ground_cover.setup(terrain,seed_value)
 	update_fog(0.0,true)
@@ -218,6 +223,9 @@ func _ready() -> void:
 	reflection.setup(terrain,atmosphere)
 	society.sync_visuals(player.position,npc_visual_radius(),camera_overview)
 	create_ui()
+	if not resume.is_empty():
+		status.text = "Partida recuperada da cópia de segurança." if resume.backup else "Partida carregada."
+	update_ground_rain()
 	forest.update_visible(player.position)
 	flora.visible = not camera_overview
 	if flora.visible: flora.refresh(player.position)
@@ -860,6 +868,24 @@ func update_hud() -> void:
 	inventory_label.text="Mochila: "+(", ".join(items) if not items.is_empty() else "vazia")+"\nComida %.0f · Água %.0f · Madeira %d\nNascimentos %d · Falecimentos %d" % [society.food,society.water,society.timber,society.births,society.deaths]
 	inventory_label.text+="\nPesca da comunidade: %d · Oxigênio %.0f%%" % [society.community_fish,fish_ecology.oxygen_index*100.0]
 
+func save_game() -> void:
+	var result := WorldSave.SaveFile.write(WorldSave.snapshot(self))
+	toggle_menu()
+	status.text = "Partida salva." if result==OK else "Falha ao salvar: " + error_string(result)
+
+func load_game() -> void:
+	var saved := WorldSave.read()
+	if saved.is_empty():
+		toggle_menu()
+		status.text = "Nenhuma partida válida para carregar."
+		return
+	WorldSave.pending = saved
+	var result := get_tree().reload_current_scene()
+	if result!=OK:
+		WorldSave.pending = {}
+		toggle_menu()
+		status.text = "Falha ao carregar: " + error_string(result)
+
 func button(parent: Control,title: String,callback: Callable) -> Button:
 	var b=Button.new()
 	b.text=title
@@ -929,6 +955,8 @@ func create_ui() -> void:
 	var box=VBoxContainer.new()
 	scroll.add_child(box)
 	button(box,"Fechar",toggle_menu)
+	button(box,"Salvar partida",save_game)
+	button(box,"Carregar partida",load_game)
 	button(box,"Pausar / retomar",func(): paused=not paused)
 	button(box,"Tempo 1× / 2× / 4× / 8×",func(): rate=1. if rate>=8. else rate*2.)
 	button(box,"Explorar / mapa",func(): camera_overview=not camera_overview)

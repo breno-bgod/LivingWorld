@@ -23,13 +23,19 @@ func spawn_near(origin: Vector3) -> bool:
 				point=q
 		if best<INF: break
 	if best==INF: return false
-	var root=Node3D.new()
+	var position := Vector3(point.x,terrain.water_level(point.x,point.z)+.04,point.z)
+	restore_log(position,{"velocity":Vector3.ZERO,"vertical":0.0,"angle":0.0,"wet":true})
+	return true
+
+func restore_log(position: Vector3, entry: Dictionary) -> void:
+	var root := Node3D.new()
 	add_child(root)
-	root.position=Vector3(point.x,terrain.water_level(point.x,point.z)+.04,point.z)
+	root.position=position
+	root.rotation.y=entry.angle
 	Geo.limb(root,Vector3(-.60,0,0),Vector3(.60,0,0),.13,.11,Color(.39,.25,.14))
 	Geo.limb(root,Vector3(-.61,0,0),Vector3(-.57,0,0),.10,.10,Color(.66,.48,.26))
-	records.append({"node":root,"velocity":Vector3.ZERO,"vertical":0.0,"angle":0.0,"wet":true})
-	return true
+	entry.node=root
+	records.append(entry)
 
 func simulate(dt: float,t: float,storm: float,observer: Vector3,overview: bool) -> void:
 	for entry in records:

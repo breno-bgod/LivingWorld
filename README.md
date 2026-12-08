@@ -61,3 +61,9 @@ Use **E** perto de uma planta com fruta visível. O morango silvestre amadurece 
 - `weather_cycle.gd` cuida das estações, da chuva e da umidade. `sky_cycle.gd` calcula luz, céu e fase lunar a partir do relógio.
 - `wind_field.gd` fornece o mesmo vento à grama e às copas. `ground_cover.gd` controla os tufos e o rastro do jogador. `flora.gd` cuida das plantas por bioma e da colheita, enquanto `trees.gd` cuida da floresta.
 - `water_motion.gd` define os perfis de mar, rio e lago e envia os parâmetros das ondas ao shader compartilhado `water_surface.gdshaderinc`. Personagens e objetos flutuantes consultam o mesmo modelo de movimento da água.
+
+## Salvar e continuar
+
+Abra **Menu → Salvar partida** antes de fechar o jogo. Ao voltar, use **Menu → Carregar partida**. Há um slot local. Cada gravação válida mantém o save anterior como cópia de segurança. Se o arquivo principal falhar na leitura, o jogo tenta a cópia e avisa quando a recuperação ocorre.
+
+O save inclui relógio, posição, mochila, clima, moradores, memórias, propriedades, obras, árvores, colheitas e populações de peixes. Os arquivos ficam em `user://` no Godot e não são publicados junto do projeto no GitHub.

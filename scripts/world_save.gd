@@ -1,0 +1,192 @@
+extends RefCounted
+
+const SaveFile = preload("res://scripts/save_file.gd")
+const Geo = preload("res://scripts/geometry.gd")
+const WeatherCycle = preload("res://scripts/weather_cycle.gd")
+
+const WORLD_FIELDS = ["day","clock","world_time","bag","discoveries","rate","zoom","inland_target","tide_target","hydro_clock","erosion_elapsed","erosion_real_clock","tides_enabled","water_motion_enabled","erosion_enabled","torch_enabled"]
+const WEATHER_FIELDS = ["climate","storm","rain_amount","soil_wetness","puddle_storage"]
+const TERRAIN_FIELDS = ["heights","water_offset","tide_offset","bed_pending","sediment_moved","sediment_load"]
+const VILLAGE_FIELDS = ["food","water","medicine","goods","treasury","timber","births","deaths","day","relations","events","community_fish","flood_damage_clock","flood_debris"]
+const SANDBOX_FIELDS = ["coins","partner","leader","rival","generosity","intimidation","news"]
+const FISH_FIELDS = ["stocks","last_day","total_caught","total_births","total_deaths","oxygen_index","quality_index"]
+const HOUSE_FIELDS = ["grade","under_construction","phase","integrity","ruined","player_owned","tenant","player_home"]
+
+static var pending: Dictionary = {}
+
+static func snapshot(world) -> Dictionary:
+	var village = world.society
+	var player := properties(world.player,["position","facing","wetness"])
+	player["action"] = world.action
+	player["time_left"] = world.action_timer
+	player["target"] = {"id":world.action_target.get("id",-1)} if world.action=="chop" else world.action_target.duplicate(true)
+	var houses := []
+	for house in village.houses:
+		var record := {"position":house.position,"yaw":house.rotation.y,"style":Geo.HOUSE_STYLES.find(house.get_meta("style"))}
+		for key in HOUSE_FIELDS:
+			if house.has_meta(key): record[key]=house.get_meta(key)
+		houses.append(record)
+	var people := []
+	for person in village.people:
+		var record: Dictionary = person.duplicate(true)
+		record.erase("actor")
+		record.erase("lease")
+		record["lease_index"] = village.houses.find(person.get("lease"))
+		record["tree_index"] = person.target.get("id",-1)
+		record.erase("target")
+		if person.alive:
+			record["appearance"] = properties(person.actor,["position","shirt","facing","wetness"])
+		people.append(record)
+	var sites := []
+	for site in village.sites:
+		var record: Dictionary = site.duplicate(true)
+		record["house_index"] = village.houses.find(site.house)
+		record.erase("house")
+		record.erase("marker")
+		sites.append(record)
+	var floating := []
+	for log_entry in world.debris.records:
+		var record: Dictionary = log_entry.duplicate(true)
+		record["position"] = log_entry.node.position
+		record.erase("node")
+		floating.append(record)
+	return {
+		"seed":world.seed_value,
+		"world":properties(world,WORLD_FIELDS),
+		"player":player,
+		"weather":properties(world.weather,WEATHER_FIELDS),
+		"terrain":properties(world.terrain,TERRAIN_FIELDS),
+		"trees":world.forest.records.duplicate(true),
+		"harvested":world.forest.harvested,
+		"depleted_plants":world.flora.depleted_until.duplicate(),
+		"village":properties(village,VILLAGE_FIELDS),
+		"sandbox":properties(village.sandbox,SANDBOX_FIELDS),
+		"houses":houses,"people":people,"sites":sites,"floating":floating,
+		"fish":properties(world.fish_ecology,FISH_FIELDS),
+		"random": [world.rng.state, village.rng.state, world.forest.rng.state, world.fish_ecology.rng.state],
+	}
+
+static func properties(object: Object, fields: Array) -> Dictionary:
+	var values := {}
+	for key in fields:
+		values[key] = object.get(key)
+	return values.duplicate(true)
+
+static func set_properties(object: Object, values: Dictionary, fields: Array) -> void:
+	for key in fields:
+		object.set(key,values[key])
+
+static func read() -> Dictionary:
+	for path in [SaveFile.PATH, SaveFile.PATH+".bak"]:
+		var data := SaveFile.read_file(path)
+		if valid(data):
+			return {"data":data,"backup":path.ends_with(".bak")}
+	return {}
+
+static func valid(data: Dictionary) -> bool:
+	if not data.get("seed") is int or not data.get("harvested") is int:
+		return false
+	for key in ["player","weather","terrain","village","sandbox","fish","world","depleted_plants"]:
+		if not data.get(key) is Dictionary: return false
+	for key in ["trees","people","houses","sites","floating","random"]:
+		if not data.get(key) is Array: return false
+	if not data.player.get("position") is Vector3 or data.random.size()!=4 or data.people.is_empty():
+		return false
+	if not data.player.get("action") in ["","chop","fish","gather"] or not data.player.get("target") is Dictionary:
+		return false
+	var heights = data.terrain.get("heights")
+	var pending_bed = data.terrain.get("bed_pending")
+	if not heights is PackedFloat32Array or not pending_bed is PackedFloat32Array or heights.size()!=pending_bed.size():
+		return false
+	for key in WORLD_FIELDS:
+		if not data.world.has(key): return false
+	for index in data.people.size():
+		var person = data.people[index]
+		if not person is Dictionary or person.get("id",-1)!=index: return false
+		if person.get("alive",false) and not person.get("appearance") is Dictionary: return false
+		if not valid_index(person.get("lease_index",-1),data.houses.size()): return false
+		if not valid_index(person.get("tree_index",-1),data.trees.size()): return false
+	for site in data.sites:
+		if not site is Dictionary or not valid_index(site.get("house_index",-2),data.houses.size()) or site.house_index<0:
+			return false
+	return true
+
+static func valid_index(index, count: int) -> bool:
+	return index is int and index>=-1 and index<count
+
+static func restore(world, data: Dictionary) -> void:
+	set_properties(world,data.world,WORLD_FIELDS)
+	set_properties(world.weather,data.weather,WEATHER_FIELDS)
+	set_properties(world.terrain,data.terrain,TERRAIN_FIELDS)
+	world.terrain.build_terrain()
+	world.terrain.build_water()
+
+	var forest = world.forest
+	forest.records = data.trees
+	forest.day = world.day
+	forest.season = WeatherCycle.season(world.day)
+	forest.harvested = data.harvested
+	world.flora.depleted_until = data.depleted_plants
+	world.flora.daily(world.day)
+
+	var village = world.society
+	for person in village.people:
+		if is_instance_valid(person.actor): person.actor.free()
+	for house in village.houses:
+		house.free()
+	village.people.clear()
+	village.houses.clear()
+	set_properties(village,data.village,VILLAGE_FIELDS)
+	set_properties(village.sandbox,data.sandbox,SANDBOX_FIELDS)
+	for record in data.houses:
+		var house: Node3D = village.add_house_at(record.position,record.yaw,record.style,record.under_construction,record.grade)
+		for key in ["player_owned","tenant","player_home"]:
+			if record.has(key): house.set_meta(key,record[key])
+		house.set_meta("integrity",record.integrity)
+		Geo.show_house_phase(house,record.phase)
+		village.apply_house_condition(house,record.ruined)
+	for record in data.people:
+		var lease: int = record.lease_index
+		var tree: int = record.tree_index
+		var appearance: Dictionary = record.get("appearance",{})
+		record.erase("lease_index")
+		record.erase("tree_index")
+		record.erase("appearance")
+		record.target = forest.records[tree] if tree>=0 else {}
+		if lease>=0: record.lease = village.houses[lease]
+		village.restore_resident(record,appearance)
+	for record in data.sites:
+		var house: Node3D = village.houses[record.house_index]
+		record.erase("house_index")
+		village.register_site(house,record)
+	village.finish_site()
+	var active_site: Dictionary = village.sites.front() if not village.sites.is_empty() else {}
+	if not active_site.is_empty() and active_site.load and active_site.crew[1]>=0:
+		var carrier: Dictionary = village.people[active_site.crew[1]]
+		if carrier.alive: carrier.actor.set_carrying(true)
+	set_properties(world.fish_ecology,data.fish,FISH_FIELDS)
+	world.fish_ecology.update_totals()
+	world.fish_ecology.refresh_habitats()
+	for record in data.floating:
+		var position: Vector3 = record.position
+		record.erase("position")
+		world.debris.restore_log(position,record)
+	world.rng.state=data.random[0]
+	village.rng.state=data.random[1]
+	forest.rng.state=data.random[2]
+	world.fish_ecology.rng.state=data.random[3]
+	world.player.position=data.player.position
+	world.player.orient(data.player.facing)
+	world.player.wetness=data.player.wetness
+	world.action = data.player.action
+	world.action_timer = data.player.time_left
+	var target: Dictionary = data.player.target
+	if world.action=="chop":
+		var index: int = target.get("id",-1)
+		if index>=0 and index<forest.records.size() and forest.records[index].state=="alive":
+			target = forest.records[index]
+		else:
+			world.action = ""
+			target = {}
+	world.action_target = target if not world.action.is_empty() else {}
+	world.player.activity = world.action if not world.action.is_empty() else "idle"

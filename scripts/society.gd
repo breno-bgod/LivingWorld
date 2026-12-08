@@ -162,13 +162,14 @@ func plot(pos: Vector3, yaw: float, style: int) -> Dictionary:
 			length = clampf((high+.12-approach)*2.25,1.2,5.0)
 	return {"level":high+.12,"low":low,"depth":depth,"length":length,"approach":approach}
 
-func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool = false) -> Node3D:
+func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool = false, saved_grade: Dictionary = {}) -> Node3D:
 	var variant := houses.size() % 3 if style < 0 else posmod(style,3)
-	var grade := plot(pos,yaw,variant)
+	var grade := plot(pos,yaw,variant) if saved_grade.is_empty() else saved_grade
 	pos.y = grade.level
 	var house=Geo.house(self,pos,variant)
 	house.rotation.y = yaw
 	Geo.foundation(house,grade.low,grade.approach,grade.length)
+	house.set_meta("grade",grade)
 	house.set_meta("under_construction", staged)
 	Geo.show_house_phase(house,-1 if staged else 3)
 	house.set_meta("integrity",100.0)
@@ -443,29 +444,34 @@ func update_house_floods(dt: float) -> void:
 			ruined=false
 			events.append("Construção recuperada.")
 		house.set_meta("integrity",integrity)
-		if ruined != house.get_meta("ruined",false):
-			for piece in house.get_children():
-				for child in piece.get_children():
-					if child is StaticBody3D:
-						child.set_deferred("collision_layer",0 if ruined else 1)
-		house.set_meta("ruined",ruined)
+		apply_house_condition(house, ruined)
 		if ruined: ruined_houses+=1
-		var defaults: Array=house.get_meta("intact_transforms",[])
-		var i=0
-		for child in house.get_children():
-			if not child is MeshInstance3D: continue
-			if i>=defaults.size(): break
-			var tr: Transform3D=defaults[i]
-			var damage=1.0-integrity/100.0
-			if child.get_meta("roof",false):
-				tr.origin.y-=damage*.72
-				tr.basis=Basis(Vector3.FORWARD,damage*.26*(1.0 if i%2==0 else -1.0))*tr.basis
-			if ruined:
-				tr.origin.y*=.25
-				tr.basis=tr.basis.scaled(Vector3(1.0,.30,1.0))
-			child.transform=tr
-			i+=1
 	if events.size()>80: events=events.slice(-80)
+
+
+func apply_house_condition(house: Node3D, ruined: bool) -> void:
+	var integrity: float = house.get_meta("integrity",100.0)
+	if ruined != house.get_meta("ruined",false):
+		for piece in house.get_children():
+			for child in piece.get_children():
+				if child is StaticBody3D:
+					child.set_deferred("collision_layer",0 if ruined else 1)
+	house.set_meta("ruined",ruined)
+	var defaults: Array=house.get_meta("intact_transforms",[])
+	var i=0
+	for child in house.get_children():
+		if not child is MeshInstance3D: continue
+		if i>=defaults.size(): break
+		var tr: Transform3D=defaults[i]
+		var damage=1.0-integrity/100.0
+		if child.get_meta("roof",false):
+			tr.origin.y-=damage*.72
+			tr.basis=Basis(Vector3.FORWARD,damage*.26*(1.0 if i%2==0 else -1.0))*tr.basis
+		if ruined:
+			tr.origin.y*=.25
+			tr.basis=tr.basis.scaled(Vector3(1.0,.30,1.0))
+		child.transform=tr
+		i+=1
 
 func fish_work(p: Dictionary,dt: float) -> float:
 	var a: Actor=p.actor
@@ -545,13 +551,19 @@ func haul_timber(p: Dictionary, dt: float) -> float:
 
 func queue_work(position: Vector3, variant: int, owned: bool, wood: int) -> void:
 	var house := add_house_at(position,0.0,variant,true)
+	var site := {"crew":[],"wood":wood,"delivered":0,"load":false,"level":0.0,"frame":0.0,"stairs":0.0,"roof":0.0,"owned":owned,"phase":-1}
+	register_site(house,site)
+
+func register_site(house: Node3D, site: Dictionary) -> void:
 	var marker := Label3D.new()
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	marker.font_size = 32
 	marker.position.y = 1.0
 	marker.text = "Canteiro · " + str(house.get_meta("style"))
 	house.add_child(marker)
-	sites.append({"house":house,"marker":marker,"crew":[],"wood":wood,"delivered":0,"load":false,"level":0.0,"frame":0.0,"stairs":0.0,"roof":0.0,"owned":owned,"phase":-1})
+	site.house=house
+	site.marker=marker
+	sites.append(site)
 
 func assign_crew() -> void:
 	if sites.is_empty(): return
@@ -641,3 +653,18 @@ func finish_site() -> void:
 		site.marker.queue_free()
 		events.append("A equipe concluiu: " + str(site.house.get_meta("style")))
 		sites.pop_front()
+
+
+func restore_resident(person: Dictionary, appearance: Dictionary) -> void:
+	if person.alive:
+		var actor := Actor.new()
+		add_child(actor)
+		actor.position = appearance.position
+		actor.setup(false,person.age,appearance.shirt,false)
+		actor.orient(appearance.facing)
+		actor.wetness = appearance.wetness
+		actor.set_carrying(person.get("cargo",0)>0)
+		person.actor = actor
+	else:
+		person.actor = null
+	people.append(person)
