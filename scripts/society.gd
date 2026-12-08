@@ -1,0 +1,190 @@
+extends Node3D
+const Geo = preload("res://scripts/geometry.gd")
+const Actor = preload("res://scripts/actor.gd")
+var terrain
+var forest
+var people: Array = []
+var relations: Dictionary = {}
+var events: Array[String] = []
+var rng = RandomNumberGenerator.new()
+var center = Vector3.ZERO
+var food = 104.0
+var water = 78.0
+var medicine = 12.0
+var goods = 8.0
+var treasury = 150.0
+var timber = 0
+var births = 0
+var deaths = 0
+var houses: Array = []
+var day = 0
+var society_elapsed = 0.0
+var names = ["Ana","Bento","Clara","Davi","Eva","Félix","Helena","Ivo","Lia","Miguel","Nina","Otávio","Rosa"]
+
+func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int) -> void:
+	terrain=t
+	forest=f
+	center=p
+	rng.seed=seed_value+162
+	var ages=[25,33,41,49,32,35,70,73,22,23,8,15,1]
+	for i in range(ages.size()):
+		var role = "lenhador" if i<4 else ("agricultor" if i in [4,5] else ("artesão" if i==8 else "morador"))
+		add_person(float(ages[i]),i%2,role)
+	pair(4,5)
+	pair(6,7)
+	for i in [10,11,12]: people[i].parents=[4,5]
+	people[5].parents=[6,7]
+	for i in range(6): build_house(i)
+	events.append("Comunidade fundada com 13 habitantes.")
+
+func safe_position(x: float,z: float) -> Vector3:
+	for i in range(30):
+		var q=Vector2(clampf(x+rng.randf_range(-5,5),2,1022),clampf(z+rng.randf_range(-5,5),2,1022))
+		if terrain.depth(q.x,q.y)<.1: return Vector3(q.x,terrain.height(q.x,q.y),q.y)
+	return center
+
+func add_person(age: float,sex: int,career: String,parents: Array = []) -> void:
+	var id=people.size()
+	var a=Actor.new()
+	add_child(a)
+	a.position=safe_position(center.x+rng.randf_range(-13,13),center.z+rng.randf_range(-13,13))
+	a.setup(false,age,Color.from_hsv(rng.randf(),.43,.65))
+	var p={"id":id,"name":names[id%names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"alive":true,"partner":-1,"parents":parents,"due":-1,"last_birth":-600,"personality":rng.randf(),"vigor":rng.randf(),"education":0.,"hunger":0.,"thirst":0.,"energy":100.,"health":100.,"happiness":65.,"money":20.,"ill":false,"home":a.position,"actor":a,"target":{},"timer":0.,"task":"idle","memory":[],"goal":a.position}
+	people.append(p)
+
+func relation_key(a: int,b: int) -> String:
+	return str(mini(a,b))+":"+str(maxi(a,b))
+
+func pair(a: int,b: int) -> void:
+	people[a].partner=b
+	people[b].partner=a
+	relations[relation_key(a,b)]=65.0
+
+func ancestors(id: int, depth: int = 0) -> Array:
+	if depth>3 or id<0 or id>=people.size(): return []
+	var out=[]
+	for p in people[id].parents:
+		out.append(p)
+		out.append_array(ancestors(p,depth+1))
+	return out
+
+func kin(a: int,b: int) -> bool:
+	var aa=ancestors(a)
+	var bb=ancestors(b)
+	if a in bb or b in aa: return true
+	for p in aa:
+		if p in bb: return true
+	return false
+
+func build_house(i: int) -> void:
+	var pos=safe_position(center.x+cos(i*2.4)*(12+i*.7),center.z+sin(i*2.4)*(12+i*.7))
+	houses.append(Geo.house(self,pos))
+
+func daily(new_day: int,rain: float,temp: float) -> void:
+	day=new_day
+	var live=people.filter(func(p): return p.alive)
+	var babies=[]
+	for p in live:
+		p.age+=1./360.
+		if p.age>105 or (p.age>65 and rng.randf()<.00003*exp((p.age-65)/12.)) or p.health<=0:
+			p.alive=false
+			p.actor.queue_free()
+			if p.partner>=0:
+				people[p.partner].partner=-1
+				people[p.partner].money+=p.money
+			p.partner=-1
+			deaths+=1
+			events.append(p.name+" faleceu.")
+			continue
+		if p.due>=0 and day>=p.due and live.size()+babies.size()<80:
+			babies.append([p.id,p.partner])
+			p.due=-1
+			p.last_birth=day
+		if p.sex==1 and p.age>=18 and p.age<46 and p.partner>=0 and p.due<0 and day-p.last_birth>540 and rng.randf()<.004:
+			if people[p.partner].alive and people[p.partner].age>=18: p.due=day+270
+		if p.age>=18 and p.age<65 and p.career=="agricultor": food+=rain*4.0
+		if p.age>=18 and p.age<65 and p.career=="artesão": goods+=.8
+		if p.age>=6 and p.age<18: p.education=minf(100,p.education+.05)
+		if food>1: food-=1; p.hunger=maxf(0,p.hunger-20)
+		else: p.hunger=minf(100,p.hunger+18)
+		if water>1: water-=1; p.thirst=maxf(0,p.thirst-20)
+		else: p.thirst=minf(100,p.thirst+23)
+		if rng.randf()<.002: p.ill=true
+		if p.ill and medicine>=1: medicine-=1; p.ill=false
+		p.health=clampf(p.health+(1. if not p.ill else -4.)-maxf(0,p.hunger-70)*.1-maxf(0,p.thirst-65)*.15,0,100)
+		p.happiness=clampf(p.happiness+(1. if p.hunger<40 else -2.),0,100)
+	water+=rain*maxf(1.,live.size())*2.0
+	for b in babies:
+		add_person(0.,rng.randi_range(0,1),"morador",b)
+		births+=1
+		events.append("Nasceu "+people[-1].name)
+	for i in range(live.size()):
+		var a=live[i]
+		if not a.alive: continue
+		for j in range(i+1,live.size()):
+			var b=live[j]
+			if not b.alive: continue
+			var key=relation_key(a.id,b.id)
+			var score=float(relations.get(key,0.))
+			score=clampf(score+(0.45-absf(a.personality-b.personality))*1.4+rng.randf_range(-.5,.5),-100,100)
+			relations[key]=score
+			if score>55 and a.partner<0 and b.partner<0 and a.age>=18 and b.age>=18 and a.sex!=b.sex and not kin(a.id,b.id):
+				pair(a.id,b.id)
+				events.append(a.name+" e "+b.name+" formaram uma família.")
+	if day%90==0: events.append(["Festa das Sementes","Feira do Sol","Festa da Colheita","Encontro de Inverno"][floori(day/90.)%4])
+	if timber>=12 and houses.size()<14:
+		timber-=12
+		build_house(houses.size())
+	if events.size()>80: events=events.slice(-80)
+
+func move(p: Dictionary,target: Vector3,dt: float) -> float:
+	var a=p.actor
+	var v=target-a.position
+	v.y=0
+	var d=v.length()
+	if d<.9: return 0.
+	var step=minf(d-.8,dt*(.85 if p.age>=65 else 1.4))
+	var q=a.position+v.normalized()*step
+	if terrain.depth(q.x,q.z)>.35: return 0.
+	a.position=Vector3(q.x,terrain.height(q.x,q.z),q.z)
+	a.orient(v)
+	return step
+
+func simulate(dt: float,hour: float) -> void:
+	for p in people:
+		if not p.alive: continue
+		var a=p.actor
+		var distance=0.0
+		a.activity="idle"
+		if p.age<2: continue
+		if hour<6 or hour>=21:
+			distance=move(p,p.home,dt)
+		elif p.career=="lenhador" and p.age>=18 and p.age<65 and hour>=7 and hour<18:
+			var t: Dictionary=p.target
+			if t.is_empty() or t.state not in ["alive","fallen","falling"]:
+				p.target=forest.nearest(a.position,48.0,"fallen")
+				if p.target.is_empty(): p.target=forest.nearest(a.position,48.0)
+				p.timer=0.
+				t=p.target
+			if not t.is_empty() and t.state!="falling":
+				var target=Vector3(t.x,0,t.z)
+				if Vector2(a.position.x-t.x,a.position.z-t.z).length()>1.5:
+					distance=move(p,target,dt)
+				else:
+					a.orient(target-a.position)
+					a.activity="chop"
+					p.timer+=dt
+					if t.state=="alive" and p.timer>=30.:
+						forest.cut(t,a.position)
+						p.timer=0.
+					elif t.state=="fallen" and p.timer>=12.:
+						t.state="processed"
+						forest.remove_visual(t.id)
+						forest.last_cell=Vector2i(-999,-999)
+						timber+=3
+						p.target={}
+		else:
+			if a.position.distance_to(p.goal)<1.5 or rng.randf()<dt*.008:
+				p.goal=safe_position(center.x+rng.randf_range(-15,15),center.z+rng.randf_range(-15,15))
+			distance=move(p,p.goal,dt)
+		a.animate(dt,distance,false)

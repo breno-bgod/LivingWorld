@@ -1,0 +1,425 @@
+extends Node3D
+const Terrain = preload("res://scripts/terrain.gd")
+const Forest = preload("res://scripts/trees.gd")
+const Actor = preload("res://scripts/actor.gd")
+const Society = preload("res://scripts/society.gd")
+const Geo = preload("res://scripts/geometry.gd")
+var terrain
+var forest
+var player
+var society
+var camera: Camera3D
+var sun: DirectionalLight3D
+var grass: MultiMeshInstance3D
+var grass_material: ShaderMaterial
+var grass_cell = Vector2i(-999,-999)
+var grass_count = 1600
+var clock = 420.0
+var day = 0
+var world_time = 0.0
+var rate = 1.0
+var paused = false
+var menu_open = false
+var climate = 0
+var storm = 0.0
+var hydro_clock = 0.0
+var hydro_built = 0.0
+var input_vector = Vector2.ZERO
+var touch_id = -1
+var joystick: Control
+var knob: ColorRect
+var hud: Label
+var status: Label
+var inventory_label: Label
+var panel: PanelContainer
+var rotate_prompt: ColorRect
+var running = false
+var action = ""
+var action_timer = 0.0
+var action_target: Dictionary = {}
+var bag: Dictionary = {}
+var ui_timer = 0.0
+var camera_overview = false
+var seed_value = 7241
+var rng = RandomNumberGenerator.new()
+var zoom = 18.0
+
+func _ready() -> void:
+	rng.seed=seed_value
+	var env=WorldEnvironment.new()
+	var e=Environment.new()
+	e.background_mode=Environment.BG_COLOR
+	e.background_color=Color(.55,.68,.70)
+	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color=Color(.80,.86,.84)
+	e.ambient_light_energy=.65
+	env.environment=e
+	add_child(env)
+	sun=DirectionalLight3D.new()
+	sun.rotation_degrees=Vector3(-50,-35,0)
+	sun.light_energy=1.0
+	sun.shadow_enabled=false
+	add_child(sun)
+	terrain=Terrain.new()
+	add_child(terrain)
+	terrain.generate(seed_value)
+	forest=Forest.new()
+	add_child(forest)
+	forest.setup(terrain,seed_value)
+	player=Actor.new()
+	add_child(player)
+	var start=Vector2(512,512)
+	var best=INF
+	for t in forest.records:
+		var d=Vector2(t.x,t.z).distance_to(Vector2(512,512))
+		if d<best and terrain.depth(t.x+2,t.z+2)<.1:
+			start=Vector2(t.x+2,t.z+2)
+			best=d
+	player.position=Vector3(start.x,terrain.height(start.x,start.y),start.y)
+	player.setup(true,25.,Color(.20,.43,.72))
+	player.orient(Vector3(1,0,1))
+	society=Society.new()
+	add_child(society)
+	society.setup(terrain,forest,player.position,seed_value)
+	camera=Camera3D.new()
+	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	camera.size=zoom
+	camera.far=1500.
+	add_child(camera)
+	camera.current=true
+	update_camera(1.)
+	create_grass()
+	create_ui()
+	forest.update_visible(player.position)
+	update_grass()
+
+func create_grass() -> void:
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(4):
+		var a=i/4.
+		var b=(i+1)/4.
+		for uv in [Vector2(0,a),Vector2(1,a),Vector2(0,b),Vector2(1,a),Vector2(1,b),Vector2(0,b)]:
+			st.set_uv(uv)
+			st.add_vertex(Vector3((uv.x-.5)*.12*(1.-uv.y),uv.y*.68,0))
+	st.generate_normals()
+	grass=MultiMeshInstance3D.new()
+	var mm=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_colors=true
+	mm.mesh=st.commit()
+	mm.instance_count=grass_count
+	grass.multimesh=mm
+	grass_material=ShaderMaterial.new()
+	grass_material.shader=preload("res://shaders/grass.gdshader")
+	grass.material_override=grass_material
+	grass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(grass)
+
+func update_grass() -> void:
+	var c=Vector2i(floori(player.position.x/7),floori(player.position.z/7))
+	if c==grass_cell: return
+	grass_cell=c
+	var mm=grass.multimesh
+	var count=0
+	for i in range(c.x*7-25,c.x*7+26):
+		for j in range(c.y*7-25,c.y*7+26):
+			if count>=grass_count: break
+			var x=i+terrain.rand_at(i,j,seed_value+601)
+			var z=j+terrain.rand_at(i,j,seed_value+602)
+			if x<1 or z<1 or x>1023 or z>1023 or terrain.depth(x,z)>.05: continue
+			if terrain.rand_at(i,j,seed_value+603)<.36: continue
+			var r=terrain.rand_at(i,j,seed_value+604)
+			var basis=Basis(Vector3.UP,r*TAU).scaled(Vector3.ONE*(.5+r*.6))
+			mm.set_instance_transform(count,Transform3D(basis,Vector3(x,terrain.height(x,z),z)))
+			mm.set_instance_color(count,Color(.24+r*.15,.48+r*.20,.17+r*.10))
+			count+=1
+	mm.visible_instance_count=count
+
+func screen_direction(v: Vector2) -> Vector3:
+	# Camera x right=(X-Z)/sqrt(2), screen down=(X+Z)/2-Y/sqrt(2).
+	var p=player.position
+	var eps=.2
+	var gx=(base_height(p.x+eps,p.z)-base_height(p.x-eps,p.z))/(2*eps)
+	var gz=(base_height(p.x,p.z+eps)-base_height(p.x,p.z-eps))/(2*eps)
+	var a=.5-.70710678*gx
+	var b=.5-.70710678*gz
+	if a+b>.20:
+		var wx=(v.y+b*v.x/.70710678)/(a+b)
+		return Vector3(wx,0,wx-v.x/.70710678).normalized()
+	return Vector3(v.x+v.y,0,-v.x+v.y).normalized()
+
+func base_height(x: float,z: float) -> float:
+	var h=terrain.height(x,z)
+	var d=terrain.depth(x,z)
+	return h+maxf(0,d-.95)
+
+func update_camera(dt: float) -> void:
+	var target=player.position+Vector3(0,.9,0)
+	if camera_overview:
+		target=Vector3(512,0,512)
+		camera.size=1100.
+	else: camera.size=zoom
+	var off=Vector3(1,1.41421356,1).normalized()*120.
+	if camera_overview: off*=4.
+	camera.position=camera.position.lerp(target+off,minf(1.,dt*12.))
+	camera.look_at(camera.position-off,Vector3.UP)
+
+func _physics_process(dt: float) -> void:
+	var window_size=DisplayServer.window_get_size()
+	var portrait=window_size.y>window_size.x
+	rotate_prompt.visible=portrait
+	if portrait or paused: return
+	var v=input_vector
+	if not menu_open:
+		var keyboard=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
+		if keyboard.length()>0: v=keyboard.normalized()
+	else: v=Vector2.ZERO
+	var sim_dt=dt*rate
+	world_time+=sim_dt
+	clock+=sim_dt
+	while clock>=1440.:
+		clock-=1440.
+		day+=1
+		forest.daily(day,rainfall(),temperature())
+		society.daily(day,rainfall(),temperature())
+	var old=player.position
+	var depth=terrain.depth(old.x,old.z)
+	var run=running or Input.is_physical_key_pressed(KEY_SHIFT)
+	if v.length()>.1 and not menu_open and action=="":
+		var angle=snappedf(atan2(v.y,v.x),PI/4)
+		var precise=Vector2(cos(angle),sin(angle))
+		var direction=screen_direction(precise)
+		# Facing comes from the intended camera-relative direction, not slope correction.
+		player.orient(Vector3(precise.x+precise.y,0,-precise.x+precise.y))
+		var speed=(4.6 if run else 2.0)*minf(v.length(),1.)*(.65 if depth>1.1 else (.82 if depth>.12 else 1.))
+		player.velocity=direction*speed*rate
+		player.move_and_slide()
+	player.position.x=clampf(player.position.x,2,1022)
+	player.position.z=clampf(player.position.z,2,1022)
+	player.position.y=base_height(player.position.x,player.position.z)
+	if action=="": player.activity="swim" if depth>1.1 else "idle"
+	player.animate(sim_dt,Vector2(player.position.x-old.x,player.position.z-old.z).length(),run)
+	update_action(sim_dt)
+	forest.simulate(sim_dt)
+	society.simulate(sim_dt,clock/60.)
+	storm=lerpf(storm,1.0 if climate==3 else 0.0,minf(1.,sim_dt*.5))
+	terrain.water_offset=clampf(terrain.water_offset+(rainfall()*.0018-(.00016+maxf(0,temperature()-15)*.000035)*(2.8 if climate==1 else 1.)-maxf(0,terrain.water_offset)*.00035)*sim_dt,-4.,4.)
+	hydro_clock+=sim_dt
+	if hydro_clock>2. and absf(terrain.water_offset-hydro_built)>.12:
+		hydro_clock=0.
+		hydro_built=terrain.water_offset
+		terrain.build_water()
+		grass_cell=Vector2i(-999,-999)
+	var light=clampf(minf((clock/60.-5.)/2.,(20.-clock/60.)/2.),.12,1.)
+	sun.light_energy=light*(1.-storm*.45)
+	grass_material.set_shader_parameter("world_time",world_time)
+	grass_material.set_shader_parameter("storm",storm)
+	grass_material.set_shader_parameter("player_position",player.position)
+	if terrain.water_material:
+		terrain.water_material.set_shader_parameter("world_time",world_time)
+		terrain.water_material.set_shader_parameter("storm",storm)
+		terrain.water_material.set_shader_parameter("daylight",light)
+	forest.update_visible(player.position)
+	update_grass()
+	update_camera(dt)
+	ui_timer+=dt
+	if ui_timer>.25:
+		ui_timer=0.
+		update_hud()
+
+func rainfall() -> float:
+	return .015 if climate==1 else (.92 if climate in [2,3] else [.68,.27,.52,.42][floori(day/90.)%4])
+func temperature() -> float:
+	return [22.,34.,19.,7.][floori(day/90.)%4]+(8. if climate==1 else (-3. if climate in [2,3] else 0.))
+
+func begin_action(kind: String) -> void:
+	if action==kind:
+		action=""
+		player.activity="idle"
+		return
+	action_target={}
+	if terrain.depth(player.position.x,player.position.z)>.45:
+		status.text="Volte à terra firme."
+		return
+	if kind=="chop":
+		action_target=forest.nearest(player.position,3.0)
+		if action_target.is_empty(): status.text="Aproxime-se de uma árvore."; return
+		player.orient(Vector3(action_target.x-player.position.x,0,action_target.z-player.position.z))
+		action_timer=clampf(forest.tree_height(action_target)*.9,5.,22.)
+	elif kind=="fish":
+		var found=false
+		for i in range(16):
+			var q=player.position+Vector3(cos(i*TAU/16.),0,sin(i*TAU/16.))*3.5
+			if terrain.depth(q.x,q.z)>.35:
+				found=true
+				player.orient(q-player.position)
+				break
+		if not found: status.text="Aproxime-se da margem."; return
+		action_timer=8.
+	else:
+		var closest: Node3D=null
+		var d=2.8
+		for node in forest.prop_cells.values():
+			if not is_instance_valid(node) or not node.visible: continue
+			var dd=player.position.distance_to(node.global_position)
+			if dd<d: d=dd; closest=node
+		if not closest: status.text="Aproxime-se de uma planta ou pedra."; return
+		action_target={"node":closest,"resource":closest.get_meta("resource","Erva")}
+		player.orient(closest.global_position-player.position)
+		action_timer=1.1
+	action=kind
+	player.activity=kind
+	status.text={"chop":"Cortando...","fish":"Pescando...","gather":"Coletando..."}[kind]
+
+func update_action(dt: float) -> void:
+	if action=="": return
+	action_timer-=dt
+	if action_timer>0: return
+	if action=="chop": forest.cut(action_target,player.position); status.text="Árvore cortada."
+	elif action=="fish": add_item("Peixe")
+	elif action=="gather":
+		if is_instance_valid(action_target.node): action_target.node.hide()
+		add_item(action_target.resource)
+	action=""
+	player.activity="idle"
+
+func add_item(item: String) -> void:
+	bag[item]=int(bag.get(item,0))+1
+	status.text="+1 "+item
+
+func update_hud() -> void:
+	var live=0
+	for p in society.people:
+		if p.alive: live+=1
+	hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,["Primavera","Verão","Outono","Inverno"][floori(day/90.)%4],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
+	var items=[]
+	for k in bag: items.append(str(k)+": "+str(bag[k]))
+	inventory_label.text="Mochila: "+(", ".join(items) if not items.is_empty() else "vazia")+"\nComida %.0f · Água %.0f · Madeira %d\nNascimentos %d · Falecimentos %d" % [society.food,society.water,society.timber,society.births,society.deaths]
+
+func button(parent: Control,title: String,callback: Callable) -> Button:
+	var b=Button.new()
+	b.text=title
+	b.custom_minimum_size=Vector2(104,46)
+	parent.add_child(b)
+	b.pressed.connect(callback)
+	return b
+
+func create_ui() -> void:
+	var canvas=CanvasLayer.new()
+	add_child(canvas)
+	var root=Control.new()
+	canvas.add_child(root)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	hud=Label.new()
+	root.add_child(hud)
+	hud.position=Vector2(18,14)
+	hud.add_theme_font_size_override("font_size",20)
+	hud.add_theme_color_override("font_shadow_color",Color.BLACK)
+	hud.add_theme_constant_override("shadow_offset_x",2)
+	hud.add_theme_constant_override("shadow_offset_y",2)
+	var right=VBoxContainer.new()
+	root.add_child(right)
+	right.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	right.offset_left=-124
+	right.offset_right=-12
+	right.offset_top=12
+	button(right,"⚙ Menu",toggle_menu)
+	button(right,"Correr",func(): running=not running)
+	button(right,"Cortar",func(): begin_action("chop"))
+	button(right,"Coletar",func(): begin_action("gather"))
+	button(right,"Pescar",func(): begin_action("fish"))
+	joystick=ColorRect.new()
+	root.add_child(joystick)
+	joystick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	joystick.offset_left=24
+	joystick.offset_top=-190
+	joystick.offset_right=194
+	joystick.offset_bottom=-20
+	joystick.color=Color(.08,.14,.12,.55)
+	joystick.mouse_filter=Control.MOUSE_FILTER_STOP
+	joystick.gui_input.connect(joystick_event)
+	knob=ColorRect.new()
+	joystick.add_child(knob)
+	knob.size=Vector2(50,50)
+	knob.position=Vector2(60,60)
+	knob.color=Color(.76,.85,.73,.85)
+	knob.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	status=Label.new()
+	root.add_child(status)
+	status.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	status.offset_left=-220
+	status.offset_right=220
+	status.offset_top=-60
+	status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	panel=PanelContainer.new()
+	root.add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	panel.offset_left=-385
+	panel.offset_right=-130
+	panel.offset_top=-250
+	panel.offset_bottom=250
+	var scroll=ScrollContainer.new()
+	panel.add_child(scroll)
+	var box=VBoxContainer.new()
+	scroll.add_child(box)
+	button(box,"Fechar",toggle_menu)
+	button(box,"Pausar / retomar",func(): paused=not paused)
+	button(box,"Tempo 1× / 2× / 4× / 8×",func(): rate=1. if rate>=8. else rate*2.)
+	button(box,"Explorar / mapa",func(): camera_overview=not camera_overview)
+	button(box,"Zoom +",func(): zoom=maxf(8.,zoom-2.))
+	button(box,"Zoom −",func(): zoom=minf(45.,zoom+2.))
+	button(box,"Clima natural",func(): climate=0)
+	button(box,"Seca",func(): climate=1)
+	button(box,"Chuva",func(): climate=2)
+	button(box,"Tempestade",func(): climate=3)
+	button(box,"Visitar lago",func(): player.position=Vector3(terrain.lake.x+60,base_height(terrain.lake.x+60,terrain.lake.y),terrain.lake.y))
+	inventory_label=Label.new()
+	box.add_child(inventory_label)
+	inventory_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	inventory_label.custom_minimum_size.x=210
+	panel.hide()
+	rotate_prompt=ColorRect.new()
+	root.add_child(rotate_prompt)
+	rotate_prompt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rotate_prompt.color=Color(.04,.08,.07)
+	var msg=Label.new()
+	rotate_prompt.add_child(msg)
+	msg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	msg.text="Vire o dispositivo\nUse o modo horizontal para explorar o mundo."
+	msg.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	msg.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	msg.add_theme_font_size_override("font_size",24)
+	rotate_prompt.hide()
+	update_hud()
+
+func toggle_menu() -> void:
+	menu_open=not menu_open
+	panel.visible=menu_open
+	input_vector=Vector2.ZERO
+	knob.position=Vector2(60,60)
+	update_hud()
+
+func joystick_event(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed: touch_id=event.index; set_joystick(event.position)
+		elif touch_id==event.index: touch_id=-1; set_joystick(Vector2(85,85))
+	elif event is InputEventScreenDrag and event.index==touch_id: set_joystick(event.position)
+	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+		if event.pressed: set_joystick(event.position)
+		else: set_joystick(Vector2(85,85))
+	elif event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT)!=0: set_joystick(event.position)
+
+func set_joystick(pos: Vector2) -> void:
+	var d=(pos-Vector2(85,85)).limit_length(60.)
+	input_vector=d/60.
+	knob.position=Vector2(60,60)+d
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_C: begin_action("chop")
+			KEY_E: begin_action("gather")
+			KEY_F: begin_action("fish")
+			KEY_I,KEY_ESCAPE: toggle_menu()
