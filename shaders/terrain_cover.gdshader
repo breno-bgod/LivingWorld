@@ -2,7 +2,7 @@
 // No external textures. UV.x is vegetation potential, UV.y is signed water depth
 // at zero offset, and UV2.x is the local hydrology response.
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert, specular_disabled;
+render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx;
 
 uniform float pattern_scale : hint_range(0.2, 4.0) = 1.0;
 uniform float pixel_size : hint_range(0.03, 0.5) = 0.12;
@@ -11,6 +11,19 @@ uniform float water_offset = 0.0;
 uniform vec2 seed_offset = vec2(0.0);
 uniform vec3 sand_color : source_color = vec3(0.66, 0.65, 0.47);
 uniform vec3 bed_color : source_color = vec3(0.45, 0.49, 0.35);
+
+group_uniforms rain;
+uniform float rain_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float soil_wetness : hint_range(0.0, 1.0) = 0.0;
+uniform float rain_time = 0.0;
+uniform int rain_quality : hint_range(0, 2) = 1;
+uniform vec2 rain_center = vec2(0.0);
+uniform float rain_visible : hint_range(0.0, 1.0) = 1.0;
+uniform float ring_size : hint_range(0.05, 0.5) = 0.45;
+uniform float ring_width : hint_range(0.003, 0.06) = 0.018;
+uniform float ring_normal_strength : hint_range(0.0, 6.0) = 3.0;
+uniform float ring_glow : hint_range(0.0, 0.5) = 0.10;
+group_uniforms;
 
 varying vec2 ground_xz;
 varying vec3 ground_base;
@@ -30,6 +43,78 @@ float noise2(vec2 p) {
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x),
 		mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// Rain Ripples on Ground for Godot 4, adapted for Living World.
+// MIT License. Copyright (c) 2026 gennai (https://gennai.itch.io)
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+vec2 rr_hash2(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+void rr_ring(float d, float r, float w, float amp, vec2 dir, inout vec2 grad, inout float mask) {
+	float x = (d-r)/max(w,0.001);
+	if (abs(x)<3.0) {
+		float envelope = exp(-x*x)*amp;
+		grad -= dir*x*envelope;
+		mask += envelope;
+	}
+}
+
+// Work in metres, retain stable world-space drop positions.
+// A constant cell size prevents drops jumping when rainfall changes.
+vec3 rain_rings(vec2 position, float pixel_footprint) {
+	float cell = 0.78;
+	vec2 p = (position+seed_offset*1.7)/cell;
+	vec2 base = floor(p);
+	vec2 grad = vec2(0.0);
+	float mask = 0.0;
+	for (int j=-1; j<=1; j++) {
+		for (int i=-1; i<=1; i++) {
+			vec2 id = base+vec2(float(i),float(j));
+			vec2 rnd = rr_hash2(id);
+			float rnd3 = hash2(id+vec2(17.0));
+			float phase = rain_time*0.5 + rnd.x*7.0+rnd3*3.0;
+			float life = fract(phase);
+			float enable_drop = smoothstep(rnd3-0.12,rnd3+0.12,rain_amount);
+			vec2 off = (p-(id+vec2(0.1)+0.8*rnd))*cell;
+			float d = length(off);
+			if (enable_drop>0.001 && d<ring_size+0.16) {
+				float size = ring_size*(0.25+0.75*rnd.y*rnd.y*rnd.y);
+				float radius = size*(1.0-(1.0-life)*(1.0-life));
+				float physical_width = ring_width*(1.0-0.5*life);
+				float w = max(physical_width,pixel_footprint*0.65);
+				float amp = pow(1.0-life,1.5)*enable_drop*min(1.0,physical_width/w);
+				vec2 dir = off/max(d,0.0001);
+				rr_ring(d,radius,w,amp,dir,grad,mask);
+				rr_ring(d,radius*0.78,w,amp*0.55,dir,grad,mask);
+				if (rain_quality>1) {
+					rr_ring(d,radius*0.58,w,amp*0.30,dir,grad,mask);
+				}
+			}
+		}
+	}
+	return vec3(grad,mask);
 }
 
 void vertex() {
@@ -66,6 +151,31 @@ void fragment() {
 
 	vec3 sand = mix(sand_color, bed_color, smoothstep(0.0, 3.0, depth));
 	sand *= mix(0.90, 1.10, mix(patch, clump, 0.45));
-	ALBEDO = clamp(mix(dry_ground, sand, shore), vec3(0.0), vec3(1.0));
-	ROUGHNESS = 0.95;
+	vec3 dry_color = clamp(mix(dry_ground,sand,shore),vec3(0.0),vec3(1.0));
+	// Use the actual terrain normal, not the source shader's flat +Y floor.
+	vec3 n_world = normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.0)).xyz);
+	float flatness = smoothstep(0.65,0.97,abs(n_world.y));
+	float exposed = 1.0-smoothstep(0.0,0.15,depth);
+	float bare = mix(0.95,0.32,clamp(vegetation_potential*land,0.0,1.0));
+	float damp = soil_wetness*exposed*mix(0.50,1.0,patch)*mix(0.65,1.0,flatness);
+	float wet_patch = damp*bare*flatness;
+	ALBEDO = dry_color*mix(1.0,0.69,damp);
+	ROUGHNESS = mix(0.95,0.24,wet_patch);
+	SPECULAR = mix(0.08,0.75,wet_patch);
+
+	// Skip the nine-cell ring calculation when dry, zoomed out or far away.
+	float rain_footprint = length(fwidth(ground_xz));
+	float nearby = 1.0-smoothstep(14.0,23.0,length(ground_xz-rain_center));
+	float readable = 1.0-smoothstep(0.08,0.22,rain_footprint);
+	float weight = rain_amount*wet_patch*rain_visible*nearby*readable;
+	if (rain_quality>0 && weight>0.005) {
+		vec3 rings = rain_rings(ground_xz,rain_footprint);
+		vec3 perturb = vec3(-rings.x,0.0,-rings.y)*ring_normal_strength*0.35*weight;
+		perturb -= n_world*dot(perturb,n_world);
+		NORMAL = normalize((VIEW_MATRIX*vec4(normalize(n_world+perturb),0.0)).xyz);
+		float ring = clamp(rings.z*1.5,0.0,1.0)*weight;
+		ROUGHNESS = mix(ROUGHNESS,0.15,ring);
+		SPECULAR = mix(SPECULAR,1.0,ring);
+		EMISSION = vec3(0.7,0.85,1.0)*ring_glow*ring;
+	}
 }

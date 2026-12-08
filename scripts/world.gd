@@ -26,6 +26,9 @@ var paused = false
 var menu_open = false
 var climate = 0
 var storm = 0.0
+var rain_amount = 0.0
+var soil_wetness = 0.0
+var rain_quality = 1
 var hydro_clock = 0.0
 var hydro_built = 0.0
 var input_vector = Vector2.ZERO
@@ -240,6 +243,7 @@ func _physics_process(dt: float) -> void:
 	forest.simulate(sim_dt)
 	society.simulate(sim_dt,clock/60.)
 	storm=lerpf(storm,1.0 if climate==3 else 0.0,minf(1.,sim_dt*.5))
+	update_ground_rain(sim_dt)
 	terrain.water_offset=clampf(terrain.water_offset+(rainfall()*.0018-(.00016+maxf(0,temperature()-15)*.000035)*(2.8 if climate==1 else 1.)-maxf(0,terrain.water_offset)*.00035)*sim_dt,-4.,4.)
 	hydro_clock+=sim_dt
 	if hydro_clock>2. and absf(terrain.water_offset-hydro_built)>.12:
@@ -264,6 +268,32 @@ func _physics_process(dt: float) -> void:
 	if ui_timer>.25:
 		ui_timer=0.
 		update_hud()
+
+# Visual rain episodes use seasonal rainfall as a probability; the original
+# averaged hydrology/agriculture rainfall is left unchanged.
+func target_rain() -> float:
+	if climate==1: return 0.0
+	if climate==2: return .72
+	if climate==3: return 1.0
+	var slot = floori(clock/180.0)
+	var chance: float = terrain.rand_at(day,slot,seed_value+923)
+	if chance>=rainfall(): return 0.0
+	var phase = fmod(clock,180.0)
+	return (.35+chance*.55)*smoothstep(0.0,8.0,phase)*(1.0-smoothstep(130.0,175.0,phase))
+
+func update_ground_rain(dt: float) -> void:
+	var target = target_rain()
+	rain_amount=lerpf(rain_amount,target,1.0-exp(-dt*.85))
+	# Ground gets wet gradually and dries more slowly; heat speeds evaporation.
+	var dry_rate = .012+maxf(0.0,temperature()-15.0)*.0015
+	soil_wetness=clampf(soil_wetness+dt*(rain_amount*.23*(1.0-soil_wetness)-dry_rate*(1.0-rain_amount)*soil_wetness),0.0,1.0)
+	if terrain.terrain_material:
+		terrain.terrain_material.set_shader_parameter("rain_amount",rain_amount)
+		terrain.terrain_material.set_shader_parameter("soil_wetness",soil_wetness)
+		terrain.terrain_material.set_shader_parameter("rain_time",fmod(world_time,4096.0))
+		terrain.terrain_material.set_shader_parameter("rain_center",Vector2(player.position.x,player.position.z))
+		terrain.terrain_material.set_shader_parameter("rain_visible",0.0 if camera_overview else 1.0)
+		terrain.terrain_material.set_shader_parameter("rain_quality",rain_quality)
 
 func rainfall() -> float:
 	return .015 if climate==1 else (.92 if climate in [2,3] else [.68,.27,.52,.42][floori(day/90.)%4])
@@ -330,6 +360,7 @@ func update_hud() -> void:
 	for p in society.people:
 		if p.alive: live+=1
 	hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,["Primavera","Verão","Outono","Inverno"][floori(day/90.)%4],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
+	hud.text+="\n"+("Chuva" if rain_amount>.12 else "Sem chuva")+" · Solo %d%% úmido" % roundi(soil_wetness*100.0)
 	var items=[]
 	for k in bag: items.append(str(k)+": "+str(bag[k]))
 	inventory_label.text="Mochila: "+(", ".join(items) if not items.is_empty() else "vazia")+"\nComida %.0f · Água %.0f · Madeira %d\nNascimentos %d · Falecimentos %d" % [society.food,society.water,society.timber,society.births,society.deaths]
@@ -411,6 +442,13 @@ func create_ui() -> void:
 	button(box,"Seca",func(): climate=1)
 	button(box,"Chuva",func(): climate=2)
 	button(box,"Tempestade",func(): climate=3)
+	var rain_option=OptionButton.new()
+	rain_option.add_item("Ondulações: desligadas",0)
+	rain_option.add_item("Ondulações: leve",1)
+	rain_option.add_item("Ondulações: detalhadas",2)
+	rain_option.select(rain_quality)
+	rain_option.item_selected.connect(func(index: int): rain_quality=index)
+	box.add_child(rain_option)
 	button(box,"Visitar lago",func(): player.position=Vector3(terrain.lake.x+60,base_height(terrain.lake.x+60,terrain.lake.y),terrain.lake.y))
 	inventory_label=Label.new()
 	box.add_child(inventory_label)
