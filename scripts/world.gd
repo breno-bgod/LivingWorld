@@ -5,6 +5,7 @@ const Actor = preload("res://scripts/actor.gd")
 const Society = preload("res://scripts/society.gd")
 const Geo = preload("res://scripts/geometry.gd")
 const GrassAtlas = preload("res://scripts/grass_atlas.gd")
+@export var use_npc_vat: bool = true
 var terrain
 var forest
 var player
@@ -87,7 +88,7 @@ func _ready() -> void:
 	player.orient(Vector3(1,0,1))
 	society=Society.new()
 	add_child(society)
-	society.setup(terrain,forest,player.position,seed_value)
+	society.setup(terrain,forest,player.position,seed_value,use_npc_vat)
 	camera=Camera3D.new()
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.size=zoom
@@ -95,6 +96,7 @@ func _ready() -> void:
 	add_child(camera)
 	camera.current=true
 	update_camera(1.)
+	society.sync_visuals(player.position,maxf(45.0,zoom*2.5+8.0),camera_overview)
 	create_grass()
 	create_ui()
 	forest.update_visible(player.position)
@@ -264,6 +266,7 @@ func _physics_process(dt: float) -> void:
 	forest.update_visible(player.position)
 	update_grass()
 	update_camera(dt)
+	society.sync_visuals(player.position,maxf(45.0,zoom*2.5+8.0),camera_overview)
 	ui_timer+=dt
 	if ui_timer>.25:
 		ui_timer=0.
@@ -361,6 +364,8 @@ func update_hud() -> void:
 		if p.alive: live+=1
 	hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,["Primavera","Verão","Outono","Inverno"][floori(day/90.)%4],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
 	hud.text+="\n"+("Chuva" if rain_amount>.12 else "Sem chuva")+" · Solo %d%% úmido" % roundi(soil_wetness*100.0)
+	if society.vat_enabled:
+		hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
 	var items=[]
 	for k in bag: items.append(str(k)+": "+str(bag[k]))
 	inventory_label.text="Mochila: "+(", ".join(items) if not items.is_empty() else "vazia")+"\nComida %.0f · Água %.0f · Madeira %d\nNascimentos %d · Falecimentos %d" % [society.food,society.water,society.timber,society.births,society.deaths]

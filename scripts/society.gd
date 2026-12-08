@@ -1,6 +1,9 @@
 extends Node3D
 const Geo = preload("res://scripts/geometry.gd")
 const Actor = preload("res://scripts/actor.gd")
+const NPCVAT = preload("res://scripts/npc_vat.gd")
+var vat: Node3D
+var vat_enabled = false
 var terrain
 var forest
 var people: Array = []
@@ -21,11 +24,19 @@ var day = 0
 var society_elapsed = 0.0
 var names = ["Ana","Bento","Clara","Davi","Eva","Félix","Helena","Ivo","Lia","Miguel","Nina","Otávio","Rosa"]
 
-func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int) -> void:
+func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int,enable_vat: bool = true) -> void:
 	terrain=t
 	forest=f
 	center=p
 	rng.seed=seed_value+162
+	if enable_vat:
+		vat=NPCVAT.new()
+		add_child(vat)
+		vat_enabled=vat.bake()
+		if not vat_enabled:
+			push_warning("VAT bake failed; using original NPC rigs.")
+			vat.queue_free()
+			vat=null
 	var ages=[25,33,41,49,32,35,70,73,22,23,8,15,1]
 	for i in range(ages.size()):
 		var role = "lenhador" if i<4 else ("agricultor" if i in [4,5] else ("artesão" if i==8 else "morador"))
@@ -48,7 +59,7 @@ func add_person(age: float,sex: int,career: String,parents: Array = []) -> void:
 	var a=Actor.new()
 	add_child(a)
 	a.position=safe_position(center.x+rng.randf_range(-13,13),center.z+rng.randf_range(-13,13))
-	a.setup(false,age,Color.from_hsv(rng.randf(),.43,.65))
+	a.setup(false,age,Color.from_hsv(rng.randf(),.43,.65),not vat_enabled)
 	var p={"id":id,"name":names[id%names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"alive":true,"partner":-1,"parents":parents,"due":-1,"last_birth":-600,"personality":rng.randf(),"vigor":rng.randf(),"education":0.,"hunger":0.,"thirst":0.,"energy":100.,"health":100.,"happiness":65.,"money":20.,"ill":false,"home":a.position,"actor":a,"target":{},"timer":0.,"task":"idle","memory":[],"goal":a.position}
 	people.append(p)
 
@@ -188,3 +199,6 @@ func simulate(dt: float,hour: float) -> void:
 				p.goal=safe_position(center.x+rng.randf_range(-15,15),center.z+rng.randf_range(-15,15))
 			distance=move(p,p.goal,dt)
 		a.animate(dt,distance,false)
+
+func sync_visuals(observer: Vector3,radius: float,overview: bool) -> void:
+	if vat_enabled and is_instance_valid(vat): vat.sync(people,observer,radius,overview)
