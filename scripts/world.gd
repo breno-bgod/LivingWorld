@@ -26,6 +26,11 @@ var detail_radius=65.0
 var grass_radius=25
 var grass_budget=1600
 var fog_update_clock=0.0
+var outline_mode=0 # off by default, then light/detailed
+var outline_thickness=1.5
+var outline_intensity=.72
+var outline_quad: MeshInstance3D
+var outline_material: ShaderMaterial
 var grass: MultiMeshInstance3D
 var grass_material: ShaderMaterial
 var grass_cell = Vector2i(-999,-999)
@@ -144,6 +149,7 @@ func _ready() -> void:
 	camera.far=1500.
 	add_child(camera)
 	camera.current=true
+	create_outline()
 	update_camera(1.)
 	update_fog(0.0,true)
 	update_atmosphere()
@@ -260,6 +266,37 @@ func base_height(x: float,z: float) -> float:
 	var d=terrain.depth(x,z)
 	return h+maxf(0,d-.95)
 
+func create_outline() -> void:
+	outline_quad=MeshInstance3D.new()
+	var quad=QuadMesh.new()
+	quad.size=Vector2(2.0,2.0)
+	outline_quad.mesh=quad
+	outline_quad.extra_cull_margin=16384.0
+	outline_quad.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Main camera layer only; reflection viewport uses layer 2.
+	outline_quad.layers=1
+	outline_material=ShaderMaterial.new()
+	outline_material.shader=preload("res://shaders/screen_outline.gdshader")
+	outline_material.render_priority=100
+	outline_quad.material_override=outline_material
+	camera.add_child(outline_quad)
+	outline_quad.position=Vector3(0.0,0.0,-1.0)
+	outline_quad.hide()
+
+func update_outline() -> void:
+	if not is_instance_valid(outline_quad): return
+	outline_quad.visible=outline_mode>0 and not camera_overview
+	if not outline_quad.visible: return
+	# Keep threshold in world meters, with a small zoom correction.
+	outline_material.set_shader_parameter("quality",outline_mode)
+	outline_material.set_shader_parameter("thickness",outline_thickness)
+	outline_material.set_shader_parameter("intensity",outline_intensity)
+	outline_material.set_shader_parameter("edge_threshold",maxf(.065,zoom*.0055))
+	outline_material.set_shader_parameter("fog_amount",fog_strength if atmosphere.fog_enabled else 0.0)
+	outline_material.set_shader_parameter("fog_start",atmosphere.fog_depth_begin)
+	outline_material.set_shader_parameter("fog_end",atmosphere.fog_depth_end)
+	outline_material.set_shader_parameter("mist_color",atmosphere.fog_light_color)
+
 func update_camera(dt: float) -> void:
 	var target=player.position+Vector3(0,.9,0)
 	if camera_overview:
@@ -344,6 +381,7 @@ func _physics_process(dt: float) -> void:
 	debris.simulate(sim_dt,world_time,storm,player.position,camera_overview)
 	fish_ecology.render_near(player.position,dt,world_time,fish_visuals_enabled,camera_overview,detail_radius)
 	update_camera(dt)
+	update_outline()
 	reflection.sync(camera,player.position,dt,reflections_enabled and not (fog_culling and fog_strength>.72),camera_overview,atmosphere)
 	society.sync_visuals(player.position,npc_visual_radius(),camera_overview)
 	ui_timer+=dt
@@ -737,6 +775,42 @@ func create_ui() -> void:
 	fog_opt.button_pressed=fog_culling
 	fog_opt.toggled.connect(func(enabled: bool): fog_culling=enabled)
 	box.add_child(fog_opt)
+	var outline_option=OptionButton.new()
+	outline_option.add_item("Contorno: desligado",0)
+	outline_option.add_item("Contorno: leve",1)
+	outline_option.add_item("Contorno: detalhado",2)
+	outline_option.select(outline_mode)
+	outline_option.item_selected.connect(func(index: int):
+		outline_mode=index
+		update_outline()
+	)
+	box.add_child(outline_option)
+	var thickness_label=Label.new()
+	thickness_label.text="Espessura do contorno"
+	box.add_child(thickness_label)
+	var thickness_slider=HSlider.new()
+	thickness_slider.min_value=1.0
+	thickness_slider.max_value=4.0
+	thickness_slider.step=.5
+	thickness_slider.value=outline_thickness
+	thickness_slider.value_changed.connect(func(value: float):
+		outline_thickness=value
+		update_outline()
+	)
+	box.add_child(thickness_slider)
+	var ink_label=Label.new()
+	ink_label.text="Intensidade do contorno"
+	box.add_child(ink_label)
+	var ink_slider=HSlider.new()
+	ink_slider.min_value=.15
+	ink_slider.max_value=1.0
+	ink_slider.step=.05
+	ink_slider.value=outline_intensity
+	ink_slider.value_changed.connect(func(value: float):
+		outline_intensity=value
+		update_outline()
+	)
+	box.add_child(ink_slider)
 	var tide_toggle=CheckButton.new()
 	tide_toggle.text="Marés"
 	tide_toggle.button_pressed=tides_enabled
