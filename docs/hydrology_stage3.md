@@ -5,6 +5,8 @@ Quatro espécies representativas (lambari, traíra, sardinha, robalo), agrupadas
 
 Pesca do jogador consulta a população real da célula; pode falhar e remove uma unidade do estoque ao fisgar. O pescador comunitário procura uma margem próxima por busca local, trabalha durante o dia, evita capturar abaixo de um limite de estoque e acrescenta comida. Sem navegação global, pode não chegar à margem. Doação de peixes da mochila alimenta a comunidade.
 
+A atualização dos habitats após mudanças hídricas é dividida em duas linhas da grade por passo físico, evitando recalcular toda a área em um único frame. A revisão pode ficar ligeiramente atrasada enquanto o nível muda.
+
 ## Erosão e sedimentos
 Transporte conservativo aproximado de material entre vértices vizinhos do leito fluvial submerso. Declive, chuva e tempestade determinam a capacidade de erosão. Deformações limitadas a ±0,65 m, aplicadas em lotes de pelo menos 0,055 m e intervalo mínimo de 18 segundos reais. Se um leito modificado secar, o lote é adiado. A turbidez altera a absorção e a cor da água. Não é transporte de partículas individuais, erosão de falésias ou formação geomorfológica completa; a quantidade acumulada usa volume equivalente na grade regular.
 

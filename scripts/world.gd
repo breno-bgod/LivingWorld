@@ -453,9 +453,10 @@ func update_aquatic_ecosystem(sim_dt: float,real_dt: float) -> void:
 		if terrain.apply_sediment():
 			grass_cell=Vector2i(-999,-999)
 			forest.last_cell=Vector2i(-999,-999)
-	if fish_refresh_clock>=5.0 and fish_ecology.habitat_revision!=terrain.water_revision:
+	if fish_refresh_clock>=5.0 and fish_ecology.habitat_revision!=terrain.water_revision and fish_ecology.habitat_refresh_row<0:
 		fish_refresh_clock=0.0
-		fish_ecology.refresh_habitats()
+		fish_ecology.begin_habitat_refresh()
+	fish_ecology.step_habitat_refresh()
 
 func rainfall() -> float:
 	return .015 if climate==1 else (.92 if climate in [2,3] else [.68,.27,.52,.42][floori(day/90.)%4])

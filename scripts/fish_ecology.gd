@@ -12,6 +12,8 @@ var visual: MultiMeshInstance3D
 var visual_material: ShaderMaterial
 var visual_timer=1.0
 var habitat_revision=-1
+var habitat_refresh_row=-1
+var habitat_refresh_revision=-1
 var last_day=0
 var total_population=0
 var total_caught=0
@@ -54,10 +56,8 @@ func setup(t: Node3D,seed_number: int) -> void:
 	build_visuals()
 	update_totals()
 
-func refresh_habitats(initial: bool=false) -> void:
-	habitat_revision=terrain.water_revision
-	shore_cache.clear()
-	for z in range(64):
+func refresh_habitat_rows(first: int,last: int,initial: bool) -> void:
+	for z in range(first,last):
 		for x in range(64):
 			var k=Vector2i(x,z)
 			var h=habitat(k)
@@ -74,6 +74,27 @@ func refresh_habitats(initial: bool=false) -> void:
 			else:
 				var rec: Dictionary=stocks[k]
 				for prop in ["point","depth","salt","capacity"]: rec[prop]=h[prop]
+
+func refresh_habitats(initial: bool=false) -> void:
+	habitat_revision=terrain.water_revision
+	shore_cache.clear()
+	refresh_habitat_rows(0,64,initial)
+
+func begin_habitat_refresh() -> void:
+	if habitat_refresh_row>=0: return
+	habitat_refresh_row=0
+	habitat_refresh_revision=terrain.water_revision
+	shore_cache.clear()
+
+func step_habitat_refresh() -> void:
+	if habitat_refresh_row<0: return
+	var end=mini(64,habitat_refresh_row+2)
+	refresh_habitat_rows(habitat_refresh_row,end,false)
+	habitat_refresh_row=end
+	if end>=64:
+		habitat_revision=habitat_refresh_revision
+		habitat_refresh_row=-1
+		shore_cache.clear()
 
 func update_totals() -> void:
 	var sum=0.0
