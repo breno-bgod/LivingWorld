@@ -250,7 +250,14 @@ func simulate(dt: float,hour: float) -> void:
 		a.animate(dt,distance,false)
 
 func sync_visuals(observer: Vector3,radius: float,overview: bool) -> void:
-	if vat_enabled and is_instance_valid(vat): vat.sync(people,observer,radius,overview)
+	if vat_enabled and is_instance_valid(vat):
+		vat.sync(people,observer,radius,overview)
+	else:
+		for p in people:
+			if not p.alive or not is_instance_valid(p.actor): continue
+			var a: Actor=p.actor
+			var delta=Vector2(a.global_position.x-observer.x,a.global_position.z-observer.z)
+			a.visible=not overview and delta.length_squared()<radius*radius
 
 # Existing houses have simple solid geometry; roof footprint is an approximate
 # shelter test, not an interior navigation or occlusion system.

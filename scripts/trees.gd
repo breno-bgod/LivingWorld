@@ -6,6 +6,7 @@ var shown: Dictionary = {}
 var rng = RandomNumberGenerator.new()
 var harvested = 0
 var radius = 65.0
+var prop_radius=6
 var season = 0
 var seed_value = 7241
 var last_cell = Vector2i(-999,-999)
@@ -69,6 +70,12 @@ func remove_visual(id: int) -> void:
 		n.queue_free()
 		shown.erase(id)
 
+func set_detail_range(tree_range: float,prop_range: int) -> void:
+	if absf(radius-tree_range)<.5 and prop_radius==prop_range: return
+	radius=tree_range
+	prop_radius=prop_range
+	last_cell=Vector2i(-999,-999)
+
 func update_visible(center: Vector3) -> void:
 	var cell = Vector2i(floori(center.x/12),floori(center.z/12))
 	if cell==last_cell and season==last_season: return
@@ -86,11 +93,11 @@ func update_props(center: Vector3) -> void:
 	var cx = floori(center.x/7)
 	var cz = floori(center.z/7)
 	for key in prop_cells.keys():
-		if absi(key.x-cx)>6 or absi(key.y-cz)>6:
+		if absi(key.x-cx)>prop_radius or absi(key.y-cz)>prop_radius:
 			prop_cells[key].queue_free()
 			prop_cells.erase(key)
-	for i in range(cx-6,cx+7):
-		for j in range(cz-6,cz+7):
+	for i in range(cx-prop_radius,cx+prop_radius+1):
+		for j in range(cz-prop_radius,cz+prop_radius+1):
 			var key = Vector2i(i,j)
 			if prop_cells.has(key): continue
 			var x = (i+.2+terrain.rand_at(i,j,seed_value+701)*.6)*7

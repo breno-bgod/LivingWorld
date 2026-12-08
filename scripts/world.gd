@@ -19,6 +19,13 @@ var camera: Camera3D
 var sun: DirectionalLight3D
 var atmosphere: Environment
 var water_quality = 1
+var fog_mode=1 # 0 off, 1 natural, 2 dense
+var fog_strength=0.0
+var fog_culling=true
+var detail_radius=65.0
+var grass_radius=25
+var grass_budget=1600
+var fog_update_clock=0.0
 var grass: MultiMeshInstance3D
 var grass_material: ShaderMaterial
 var grass_cell = Vector2i(-999,-999)
@@ -138,16 +145,17 @@ func _ready() -> void:
 	add_child(camera)
 	camera.current=true
 	update_camera(1.)
+	update_fog(0.0,true)
 	update_atmosphere()
 	reflection=WaterReflection.new()
 	add_child(reflection)
 	reflection.setup(terrain,atmosphere)
-	society.sync_visuals(player.position,maxf(45.0,zoom*2.5+8.0),camera_overview)
+	society.sync_visuals(player.position,npc_visual_radius(),camera_overview)
 	create_grass()
 	create_ui()
 	forest.update_visible(player.position)
 	update_grass()
-	aquatic.refresh(player.position,false,true)
+	aquatic.refresh(player.position,false,true,detail_radius)
 
 func create_grass() -> void:
 	var st=SurfaceTool.new()
@@ -201,27 +209,37 @@ func update_grass_trails(old: Vector3) -> void:
 		grass_material.set_shader_parameter("trail_%d" % i,value)
 
 func update_grass() -> void:
+	grass.visible=not camera_overview
+	if not grass.visible: return
 	var c=Vector2i(floori(player.position.x/7),floori(player.position.z/7))
 	if c==grass_cell: return
 	grass_cell=c
 	var mm=grass.multimesh
 	var count=0
-	for i in range(c.x*7-25,c.x*7+26):
-		for j in range(c.y*7-25,c.y*7+26):
-			if count>=grass_count: break
-			var x=i+terrain.rand_at(i,j,seed_value+601)
-			var z=j+terrain.rand_at(i,j,seed_value+602)
-			if x<1 or z<1 or x>1023 or z>1023 or terrain.depth(x,z)>.05: continue
-			var cover: float = terrain.ground_cover(x,z)*(1.0-smoothstep(-2.6,-.2,terrain.signed_depth(x,z)))
-			if terrain.rand_at(i,j,seed_value+603)>lerpf(.02,.82,cover): continue
-			var r=terrain.rand_at(i,j,seed_value+604)
-			var basis=Basis(Vector3.UP,r*TAU).scaled(Vector3.ONE*(.5+r*.6))
-			mm.set_instance_transform(count,Transform3D(basis,Vector3(x,terrain.height(x,z),z)))
-			mm.set_instance_color(count,Color(.24+r*.15,.48+r*.20,.17+r*.10))
-			var col = mini(3,floori(terrain.rand_at(i,j,seed_value+605)*4.0))
-			var row = mini(3,floori(terrain.rand_at(i,j,seed_value+606)*4.0))
-			mm.set_instance_custom_data(count,Color((col+.5)/4.0,(row+.5)/4.0,r,1.0))
-			count+=1
+	# Select near cells first, not a truncated left-to-right strip.
+	var cells: Array[Vector2i]=[]
+	for dz in range(-grass_radius,grass_radius+1):
+		for dx in range(-grass_radius,grass_radius+1):
+			if dx*dx+dz*dz>grass_radius*grass_radius: continue
+			cells.append(Vector2i(dx,dz))
+	cells.sort_custom(func(a: Vector2i,b: Vector2i): return a.length_squared()<b.length_squared())
+	for cell in cells:
+		if count>=grass_budget: break
+		var i=c.x*7+cell.x
+		var j=c.y*7+cell.y
+		var x=i+terrain.rand_at(i,j,seed_value+601)
+		var z=j+terrain.rand_at(i,j,seed_value+602)
+		if x<1 or z<1 or x>1023 or z>1023 or terrain.depth(x,z)>.05: continue
+		var cover: float = terrain.ground_cover(x,z)*(1.0-smoothstep(-2.6,-.2,terrain.signed_depth(x,z)))
+		if terrain.rand_at(i,j,seed_value+603)>lerpf(.02,.82,cover): continue
+		var r=terrain.rand_at(i,j,seed_value+604)
+		var basis=Basis(Vector3.UP,r*TAU).scaled(Vector3.ONE*(.5+r*.6))
+		mm.set_instance_transform(count,Transform3D(basis,Vector3(x,terrain.height(x,z),z)))
+		mm.set_instance_color(count,Color(.24+r*.15,.48+r*.20,.17+r*.10))
+		var col = mini(3,floori(terrain.rand_at(i,j,seed_value+605)*4.0))
+		var row = mini(3,floori(terrain.rand_at(i,j,seed_value+606)*4.0))
+		mm.set_instance_custom_data(count,Color((col+.5)/4.0,(row+.5)/4.0,r,1.0))
+		count+=1
 	mm.visible_instance_count=count
 
 func screen_direction(v: Vector2) -> Vector3:
@@ -307,6 +325,7 @@ func _physics_process(dt: float) -> void:
 	society.simulate(sim_dt,clock/60.)
 	storm=lerpf(storm,1.0 if climate==3 else 0.0,minf(1.,sim_dt*.5))
 	update_ground_rain(sim_dt)
+	update_fog(dt)
 	update_aquatic_ecosystem(sim_dt,dt)
 
 	var light=clampf(minf((clock/60.-5.)/2.,(20.-clock/60.)/2.),.12,1.)
@@ -319,14 +338,14 @@ func _physics_process(dt: float) -> void:
 	update_atmosphere()
 	forest.update_visible(player.position)
 	update_grass()
-	aquatic.refresh(player.position,camera_overview,aquatic_enabled)
+	aquatic.refresh(player.position,camera_overview,aquatic_enabled,detail_radius)
 	aquatic.set_weather(world_time,storm)
 	cascade.simulate(world_time,storm,player.position,cascades_enabled,camera_overview,clampf(sun.light_energy,.12,1.0),water_quality)
 	debris.simulate(sim_dt,world_time,storm,player.position,camera_overview)
-	fish_ecology.render_near(player.position,dt,world_time,fish_visuals_enabled,camera_overview)
+	fish_ecology.render_near(player.position,dt,world_time,fish_visuals_enabled,camera_overview,detail_radius)
 	update_camera(dt)
-	reflection.sync(camera,player.position,dt,reflections_enabled,camera_overview,atmosphere)
-	society.sync_visuals(player.position,maxf(45.0,zoom*2.5+8.0),camera_overview)
+	reflection.sync(camera,player.position,dt,reflections_enabled and not (fog_culling and fog_strength>.72),camera_overview,atmosphere)
+	society.sync_visuals(player.position,npc_visual_radius(),camera_overview)
 	ui_timer+=dt
 	if ui_timer>.25:
 		ui_timer=0.
@@ -379,6 +398,57 @@ func update_character_weather(dt: float,daylight: float) -> void:
 
 # Approximate atmosphere shared by the background, light and water reflections.
 # No cubemap generation, no screen sampling and no optical-depth marching.
+# The source shader uses optical depth. Here native depth fog avoids a
+# fullscreen depth-buffer copy and also affects transparent world materials.
+# The orthographic camera sits about 120 m away from its target, so the
+# depth range must be centered around that distance, not around zero.
+func update_fog(dt: float,immediate: bool=false) -> void:
+	var hour=clock/60.0
+	var morning=1.0-smoothstep(.0,3.0,absf(hour-5.5))
+	var lowland=1.0-smoothstep(25.0,115.0,player.position.y)
+	var target=clampf(.08+morning*(.24+soil_wetness*.25)*lowland+rain_amount*.24+storm*.25,0.0,.85)
+	if climate==1: target*=.35
+	if fog_mode==0: target=0.0
+	if fog_mode==2: target=maxf(target,.82)
+	fog_strength=target if immediate else lerpf(fog_strength,target,1.0-exp(-dt*.85))
+	var active=fog_mode!=0 and fog_strength>.005 and not camera_overview
+	atmosphere.fog_enabled=active
+	atmosphere.fog_mode=Environment.FOG_MODE_DEPTH
+	atmosphere.fog_density=clampf(fog_strength,0.0,.90)
+	# Depth fog varies along the view direction, not horizontal distance.
+	atmosphere.fog_depth_begin=120.0-maxf(3.0,zoom*.18)
+	atmosphere.fog_depth_end=120.0+maxf(13.0,zoom*.58)
+	atmosphere.fog_depth_curve=1.2
+	atmosphere.fog_height_density=0.0
+	atmosphere.fog_sky_affect=0.0
+	fog_update_clock+=dt
+	if not immediate and fog_update_clock<.5: return
+	fog_update_clock=0.0
+	# Keep a conservative radius at the current orthographic zoom/aspect
+	# so nearby objects and tree collisions are not removed in the view.
+	var screen=Vector2(get_viewport().get_visible_rect().size)
+	var aspect=maxf(1.0,screen.x/maxf(screen.y,1.0))
+	var ground_extent=zoom*.5*sqrt(aspect*aspect+2.0)
+	var minimum=maxf(30.0,ground_extent+14.0)
+	var target_radius=65.0
+	if fog_culling and not camera_overview:
+		target_radius=lerpf(65.0,34.0,fog_strength)
+	detail_radius=maxf(minimum,roundf(target_radius/5.0)*5.0)
+	var tree_radius=maxf(detail_radius,65.0 if not fog_culling else 0.0)
+	forest.set_detail_range(tree_radius,mini(6,maxi(3,ceili(detail_radius/11.0))))
+	var new_grass_radius=25
+	var new_budget=grass_count
+	if fog_culling and not camera_overview:
+		new_grass_radius=clampi(roundi(lerpf(25.0,18.0,fog_strength)),18,25)
+		new_budget=mini(grass_count,roundi(lerpf(float(grass_count),850.0,fog_strength)/100.0)*100)
+	if new_grass_radius!=grass_radius or new_budget!=grass_budget:
+		grass_radius=new_grass_radius
+		grass_budget=new_budget
+		grass_cell=Vector2i(-999,-999)
+
+func npc_visual_radius() -> float:
+	return maxf(45.0,zoom*2.5+8.0) if not fog_culling else minf(maxf(45.0,zoom*2.5+8.0),detail_radius)
+
 func update_atmosphere() -> void:
 	var hour=clock/60.0
 	var angle=(hour-6.0)/12.0*PI
@@ -396,6 +466,7 @@ func update_atmosphere() -> void:
 		atmosphere.background_color=horizon
 		atmosphere.ambient_light_color=Color(.36,.43,.62).lerp(Color(.80,.86,.84),day_light).lerp(Color(.58,.63,.70),storm*.45)
 		atmosphere.ambient_light_energy=lerpf(.27,.65,day_light)
+		atmosphere.fog_light_color=horizon.lerp(Color(.68,.75,.80)*lerpf(.27,1.0,day_light),.38)
 	# DirectionalLight3D shines along local -Z. The sun is lowered at night;
 	# the small residual light keeps exploration readable.
 	var light_vector=Vector3(solar.x,maxf(solar.y,.08),solar.z).normalized()
@@ -415,7 +486,7 @@ func update_atmosphere() -> void:
 		mat.set_shader_parameter("horizon_color",horizon)
 		mat.set_shader_parameter("zenith_color",zenith)
 		mat.set_shader_parameter("sun_color",sunlight)
-		mat.set_shader_parameter("water_quality",water_quality)
+		mat.set_shader_parameter("water_quality",mini(water_quality,1) if fog_culling and fog_strength>.72 and not camera_overview else water_quality)
 		mat.set_shader_parameter("water_observer",Vector2(player.position.x,player.position.z))
 		mat.set_shader_parameter("overview",1.0 if camera_overview else 0.0)
 
@@ -540,6 +611,8 @@ func update_hud() -> void:
 	hud.text+=" · Maré %+.2f m · Água interior %+.2f m" % [terrain.tide_offset,terrain.water_offset]
 	hud.text+="\nCasas alagadas %d · Ruínas %d · Troncos %d" % [society.flooded_houses,society.ruined_houses,debris.records.size()]
 	hud.text+="\nPeixes ~%d · Capturas %d · Turbidez %d%%" % [fish_ecology.total_population,fish_ecology.total_caught,roundi(terrain.sediment_load*100.0)]
+	hud.text+="\nNeblina %d%% · Alcance %.0f m · Grama %d · Árvores %d" % [roundi(fog_strength*100.0),detail_radius,grass.multimesh.visible_instance_count if grass.visible else 0,forest.shown.size()]
+	hud.text+=" · %d FPS" % Engine.get_frames_per_second()
 	if society.vat_enabled:
 		hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
 	var items=[]
@@ -652,6 +725,18 @@ func create_ui() -> void:
 	water_option.select(water_quality)
 	water_option.item_selected.connect(func(index: int): water_quality=index)
 	box.add_child(water_option)
+	var fog_option=OptionButton.new()
+	fog_option.add_item("Neblina: desligada",0)
+	fog_option.add_item("Neblina: natural",1)
+	fog_option.add_item("Neblina: densa",2)
+	fog_option.select(fog_mode)
+	fog_option.item_selected.connect(func(index: int): fog_mode=index)
+	box.add_child(fog_option)
+	var fog_opt=CheckButton.new()
+	fog_opt.text="Otimizar alcance na neblina"
+	fog_opt.button_pressed=fog_culling
+	fog_opt.toggled.connect(func(enabled: bool): fog_culling=enabled)
+	box.add_child(fog_opt)
 	var tide_toggle=CheckButton.new()
 	tide_toggle.text="Marés"
 	tide_toggle.button_pressed=tides_enabled

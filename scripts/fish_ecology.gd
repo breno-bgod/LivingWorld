@@ -256,7 +256,7 @@ func build_visuals() -> void:
 	visual.extra_cull_margin=1.0
 	add_child(visual)
 
-func render_near(observer: Vector3,dt: float,t: float,enabled: bool,overview: bool) -> void:
+func render_near(observer: Vector3,dt: float,t: float,enabled: bool,overview: bool,view_range: float=65.0) -> void:
 	visual.visible=enabled and not overview
 	if not visual.visible: return
 	visual_material.set_shader_parameter("world_time",fmod(t,8192.0))
@@ -265,6 +265,7 @@ func render_near(observer: Vector3,dt: float,t: float,enabled: bool,overview: bo
 	visual_timer=0.0
 	var mm=visual.multimesh
 	var center_key=key_at(observer.x,observer.z)
+	var budget=clampi(roundi(float(VISUAL_CAP)*view_range/65.0),24,VISUAL_CAP)
 	var count=0
 	for x in range(center_key.x-2,center_key.x+3):
 		for z in range(center_key.y-2,center_key.y+3):
@@ -272,11 +273,11 @@ func render_near(observer: Vector3,dt: float,t: float,enabled: bool,overview: bo
 			if not stocks.has(k): continue
 			var rec: Dictionary=stocks[k]
 			var base: Vector2=rec.point
-			if base.distance_to(Vector2(observer.x,observer.z))>31.0: continue
+			if base.distance_to(Vector2(observer.x,observer.z))>minf(31.0,view_range*.65): continue
 			for species in range(4):
 				var num=mini(4,floori(rec.n[species]/2.0))
 				for i in range(num):
-					if count>=VISUAL_CAP: break
+					if count>=budget: break
 					var phase=terrain.rand_at(x*17+i,z*13+species,seed_value+3210)*TAU
 					var a=phase+t*(.18+species*.025)
 					var radius=1.0+float(i)*.55

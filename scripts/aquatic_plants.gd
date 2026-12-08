@@ -7,6 +7,7 @@ var plants: MultiMeshInstance3D
 var material: ShaderMaterial
 var last_cell=Vector2i(-999,-999)
 var last_revision=-1
+var last_range=-1
 
 func setup(t: Node3D,seed_number: int) -> void:
 	terrain=t
@@ -39,18 +40,20 @@ func setup(t: Node3D,seed_number: int) -> void:
 	plants.extra_cull_margin=1.0
 	add_child(plants)
 
-func refresh(observer: Vector3,overview: bool,enabled: bool) -> void:
+func refresh(observer: Vector3,overview: bool,enabled: bool,view_range: float=65.0) -> void:
 	plants.visible=enabled and not overview
 	if not plants.visible: return
 	var cell=Vector2i(floori(observer.x/8.0),floori(observer.z/8.0))
-	if last_cell==cell and last_revision==terrain.water_revision: return
+	var range_cells=clampi(roundi(view_range/4.0),9,15)
+	if last_cell==cell and last_revision==terrain.water_revision and last_range==range_cells: return
+	last_range=range_cells
 	last_cell=cell
 	last_revision=terrain.water_revision
 	var mm=plants.multimesh
 	var count=0
 	# Stable candidate grid across refreshes and water-level changes.
-	for i in range(cell.x*4-15,cell.x*4+16):
-		for j in range(cell.y*4-15,cell.y*4+16):
+	for i in range(cell.x*4-range_cells,cell.x*4+range_cells+1):
+		for j in range(cell.y*4-range_cells,cell.y*4+range_cells+1):
 			if count>=CAPACITY: break
 			var x: float=(i+terrain.rand_at(i,j,seed_value+1801))*2.0
 			var z: float=(j+terrain.rand_at(i,j,seed_value+1802))*2.0
