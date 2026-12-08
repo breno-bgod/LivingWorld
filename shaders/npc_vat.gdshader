@@ -51,10 +51,10 @@ void vertex() {
 	NORMAL = length(n)>0.001 ? normalize(n) : vec3(0.0,1.0,0.0);
 	int part = int(round(UV2.x));
 	actor_part=part;
-	int packed=int(floor(clamp(COLOR.a,0.0,1.0)*255.0+0.5));
-	float elder=float((packed/128)%2);
-	actor_exposure=float((packed/64)%2);
-	actor_wet=float(packed%64)/63.0;
+	int wet_flags=int(floor(clamp(COLOR.a,0.0,1.0)*255.0+0.5));
+	float elder=float((wet_flags/128)%2);
+	actor_exposure=float((wet_flags/64)%2);
+	actor_wet=float(wet_flags%64)/63.0;
 	relative_position=mat3(MODEL_MATRIX)*VERTEX;
 	actor_detail=wet_detail*(1.0-smoothstep(12.0,22.0,distance(MODEL_MATRIX[3].xyz,weather_observer)));
 	body_color = COLOR.rgb;
