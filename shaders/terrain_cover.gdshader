@@ -8,6 +8,7 @@ uniform float pattern_scale : hint_range(0.2, 4.0) = 1.0;
 uniform float pixel_size : hint_range(0.03, 0.5) = 0.12;
 uniform float overlay_strength : hint_range(0.0, 1.0) = 0.78;
 uniform float water_offset = 0.0;
+uniform float tide_offset = 0.0;
 uniform vec2 seed_offset = vec2(0.0);
 uniform vec3 sand_color : source_color = vec3(0.66, 0.65, 0.47);
 uniform vec3 bed_color : source_color = vec3(0.45, 0.49, 0.35);
@@ -146,7 +147,7 @@ void vertex() {
 }
 
 void fragment() {
-	float depth = base_depth + flood_factor * water_offset;
+	float depth = base_depth + flood_factor * water_offset + (1.0-flood_factor)*tide_offset;
 	float shore = smoothstep(-2.2, 0.1, depth);
 	float land = 1.0 - smoothstep(-2.6, -0.2, depth);
 

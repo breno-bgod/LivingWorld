@@ -5,6 +5,8 @@ const GRID = 96
 const STEP = SIZE / GRID
 var world_seed = 7241
 var water_offset = 0.0
+var tide_offset = 0.0
+var water_revision = 0
 var water_node: MeshInstance3D
 var terrain_node: MeshInstance3D
 var water_material: ShaderMaterial
@@ -110,8 +112,45 @@ func sample(data: PackedFloat32Array,x: float,z: float) -> float:
 func height(x: float,z: float) -> float:
 	return sample(heights,x,z)
 
+func water_level(x: float,z: float) -> float:
+	var factor = sample(factors,x,z)
+	return sample(levels,x,z)+factor*water_offset+(1.0-factor)*tide_offset
+
 func signed_depth(x: float,z: float) -> float:
-	return sample(levels,x,z)+sample(factors,x,z)*water_offset-height(x,z)
+	return water_level(x,z)-height(x,z)
+
+# Approximate horizontal flow derived from the procedural river centerline.
+# Ocean flow is oscillatory, rivers carry downstream, lakes remain calm.
+func water_current(x: float,z: float,t: float,storm: float) -> Vector3:
+	var d = depth(x,z)
+	if d<.12: return Vector3.ZERO
+	var factor = sample(factors,x,z)
+	var river_mask = smoothstep(.35,.75,factor)*(1.0-smoothstep(.82,.98,factor))
+	var sea = 1.0-smoothstep(.15,.65,factor)
+	var along = clampf((z-lake.y)/(1000.0-lake.y),0.0,1.0)
+	var derivative = 28.0*(sin(along*8.0)+8.0*along*cos(along*8.0))/(1000.0-lake.y)
+	var downstream = Vector3(derivative,0,1).normalized()
+	if lake_level<.8: downstream=-downstream
+	var current = downstream*river_mask*(.30+maxf(water_offset,0.0)*.18+storm*.22)
+	var ocean_wave = sin((x*.866+z*.5)*.39-t*.95)
+	current+=Vector3(.866,0,.5)*ocean_wave*sea*(.14+storm*.36)
+	return current*smoothstep(.12,1.2,d)
+
+func wave_lift(x: float,z: float,t: float,storm: float) -> float:
+	var d = depth(x,z)
+	var factor = sample(factors,x,z)
+	var sea = 1.0-smoothstep(.15,.65,factor)
+	var river_mask = smoothstep(.35,.75,factor)*(1.0-smoothstep(.82,.98,factor))
+	var a=(x*.866+z*.5)*lerpf(1.1,.39,sea)-t*.95
+	var b=(-x*.342+z*.940)*lerpf(1.9,.71,sea)-t*1.37
+	var c=z*2.3-t*lerpf(1.0,2.4,river_mask)
+	var sa=sin(a)
+	var sb=sin(b)
+	var sc=sin(c)
+	var h=(sa+.22*sea*(sa*sa-.5))*lerpf(.025,.22,sea)
+	h+=(sb+.16*sea*(sb*sb-.5))*lerpf(.018,.105,sea)
+	h+=(sc+.06*(sc*sc-.5))*lerpf(.012,.045,river_mask)
+	return clampf(h*(1.0+storm*1.9),-.28,.28)*smoothstep(0.0,lerpf(.65,2.1,sea),d)*.48
 
 func depth(x: float,z: float) -> float:
 	return maxf(0,signed_depth(x,z))
@@ -190,7 +229,12 @@ func clip_triangle(points: Array) -> Array:
 func build_water() -> void:
 	if terrain_material:
 		terrain_material.set_shader_parameter("water_offset",water_offset)
-	if water_node: water_node.queue_free()
+		terrain_material.set_shader_parameter("tide_offset",tide_offset)
+	water_revision+=1
+	if is_instance_valid(water_node):
+		water_node.hide()
+		water_node.queue_free()
+		water_node=null
 	var st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var count = 0
@@ -199,7 +243,7 @@ func build_water() -> void:
 			var q = []
 			for k in [Vector2i(i,j),Vector2i(i+1,j),Vector2i(i,j+1),Vector2i(i+1,j+1)]:
 				var ii = idx(k.x,k.y)
-				var level = levels[ii]+factors[ii]*water_offset
+				var level = levels[ii]+factors[ii]*water_offset+(1.0-factors[ii])*tide_offset
 				q.append(Vector4(k.x*STEP,level+.025,k.y*STEP,level-heights[ii]))
 			for tri in [[q[0],q[1],q[2]],[q[1],q[3],q[2]]]:
 				var p = clip_triangle(tri)

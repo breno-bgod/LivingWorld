@@ -5,6 +5,7 @@ const Actor = preload("res://scripts/actor.gd")
 const Society = preload("res://scripts/society.gd")
 const Geo = preload("res://scripts/geometry.gd")
 const GrassAtlas = preload("res://scripts/grass_atlas.gd")
+const AquaticPlants = preload("res://scripts/aquatic_plants.gd")
 @export var use_npc_vat: bool = true
 var terrain
 var forest
@@ -36,7 +37,12 @@ var puddles_enabled = true
 var rain_quality = 1
 var character_wet_detail = true
 var hydro_clock = 0.0
-var hydro_built = 0.0
+var inland_target = 0.0
+var tide_target = 0.0
+var tides_enabled = true
+var water_motion_enabled = true
+var aquatic_enabled = true
+var aquatic: AquaticPlants
 var input_vector = Vector2.ZERO
 var touch_id = -1
 var joystick: Control
@@ -77,6 +83,9 @@ func _ready() -> void:
 	terrain=Terrain.new()
 	add_child(terrain)
 	terrain.generate(seed_value)
+	aquatic=AquaticPlants.new()
+	add_child(aquatic)
+	aquatic.setup(terrain,seed_value)
 	forest=Forest.new()
 	add_child(forest)
 	forest.setup(terrain,seed_value)
@@ -109,6 +118,7 @@ func _ready() -> void:
 	create_ui()
 	forest.update_visible(player.position)
 	update_grass()
+	aquatic.refresh(player.position,false,true)
 
 func create_grass() -> void:
 	var st=SurfaceTool.new()
@@ -232,9 +242,11 @@ func _physics_process(dt: float) -> void:
 		day+=1
 		forest.daily(day,rainfall(),temperature())
 		society.daily(day,rainfall(),temperature())
+	update_hydrology(sim_dt)
 	var old=player.position
-	var depth=terrain.depth(old.x,old.z)
+	var depth: float=terrain.depth(old.x,old.z)
 	var run=running or Input.is_physical_key_pressed(KEY_SHIFT)
+	var desired=Vector3.ZERO
 	if v.length()>.1 and not menu_open and action=="":
 		var angle=snappedf(atan2(v.y,v.x),PI/4)
 		var precise=Vector2(cos(angle),sin(angle))
@@ -242,25 +254,25 @@ func _physics_process(dt: float) -> void:
 		# Facing comes from the intended camera-relative direction, not slope correction.
 		player.orient(Vector3(precise.x+precise.y,0,-precise.x+precise.y))
 		var speed=(4.6 if run else 2.0)*minf(v.length(),1.)*(.65 if depth>1.1 else (.82 if depth>.12 else 1.))
-		player.velocity=direction*speed*rate
-		player.move_and_slide()
+		desired=direction*speed
+	if water_motion_enabled:
+		desired+=terrain.water_current(old.x,old.z,world_time,storm)
+	player.velocity=desired*rate
+	if desired.length_squared()>.000001: player.move_and_slide()
 	player.position.x=clampf(player.position.x,2,1022)
 	player.position.z=clampf(player.position.z,2,1022)
+	var now_depth: float=terrain.depth(player.position.x,player.position.z)
 	player.position.y=base_height(player.position.x,player.position.z)
-	if action=="": player.activity="swim" if depth>1.1 else "idle"
+	if water_motion_enabled and now_depth>1.1:
+		player.position.y+=terrain.wave_lift(player.position.x,player.position.z,world_time,storm)
+	if action=="": player.activity="swim" if now_depth>1.1 else "idle"
 	player.animate(sim_dt,Vector2(player.position.x-old.x,player.position.z-old.z).length(),run)
 	update_action(sim_dt)
 	forest.simulate(sim_dt)
 	society.simulate(sim_dt,clock/60.)
 	storm=lerpf(storm,1.0 if climate==3 else 0.0,minf(1.,sim_dt*.5))
 	update_ground_rain(sim_dt)
-	terrain.water_offset=clampf(terrain.water_offset+(rainfall()*.0018-(.00016+maxf(0,temperature()-15)*.000035)*(2.8 if climate==1 else 1.)-maxf(0,terrain.water_offset)*.00035)*sim_dt,-4.,4.)
-	hydro_clock+=sim_dt
-	if hydro_clock>2. and absf(terrain.water_offset-hydro_built)>.12:
-		hydro_clock=0.
-		hydro_built=terrain.water_offset
-		terrain.build_water()
-		grass_cell=Vector2i(-999,-999)
+
 	var light=clampf(minf((clock/60.-5.)/2.,(20.-clock/60.)/2.),.12,1.)
 	sun.light_energy=light*(1.-storm*.45)
 	update_character_weather(sim_dt,light*(1.0-storm*.45))
@@ -271,6 +283,8 @@ func _physics_process(dt: float) -> void:
 	update_atmosphere()
 	forest.update_visible(player.position)
 	update_grass()
+	aquatic.refresh(player.position,camera_overview,aquatic_enabled)
+	aquatic.set_weather(world_time,storm)
 	update_camera(dt)
 	society.sync_visuals(player.position,maxf(45.0,zoom*2.5+8.0),camera_overview)
 	ui_timer+=dt
@@ -362,6 +376,24 @@ func update_atmosphere() -> void:
 		mat.set_shader_parameter("water_observer",Vector2(player.position.x,player.position.z))
 		mat.set_shader_parameter("overview",1.0 if camera_overview else 0.0)
 
+# Quantize changes before rebuilding the coarse shoreline mesh. Gameplay and
+# the shader use the same applied offsets, not a continuously divergent target.
+func update_hydrology(dt: float) -> void:
+	var rain_in=rain_amount*.009
+	var evaporation=(.0015+maxf(0.0,temperature()-15.0)*.00015)*(2.4 if climate==1 else 1.0)
+	inland_target=clampf(inland_target+dt*(rain_in-evaporation-maxf(0.0,inland_target)*.0012),-4.0,4.0)
+	var lunar_phase=(float(day%28)+clock/1440.0)/28.0*TAU
+	var tidal_range=lerpf(.38,.82,absf(cos(lunar_phase)))
+	tide_target=tidal_range*sin((clock/720.0)*TAU+lunar_phase) if tides_enabled else 0.0
+	# Limit the rebuild rate in real time even at accelerated simulation speed.
+	hydro_clock+=dt/maxf(rate,1.0)
+	if hydro_clock>=2.0 and (absf(inland_target-terrain.water_offset)>.16 or absf(tide_target-terrain.tide_offset)>.16):
+		hydro_clock=0.0
+		terrain.water_offset=inland_target
+		terrain.tide_offset=tide_target
+		terrain.build_water()
+		grass_cell=Vector2i(-999,-999)
+
 func rainfall() -> float:
 	return .015 if climate==1 else (.92 if climate in [2,3] else [.68,.27,.52,.42][floori(day/90.)%4])
 func temperature() -> float:
@@ -430,6 +462,7 @@ func update_hud() -> void:
 	hud.text+="\n"+("Chuva" if rain_amount>.12 else "Sem chuva")+" · Solo %d%% úmido" % roundi(soil_wetness*100.0)
 	hud.text+=" · Acúmulo %d%%" % roundi(puddle_storage*100.0)
 	hud.text+="\nJogador %d%% molhado" % roundi(player.wetness*100.0)
+	hud.text+=" · Maré %+.2f m · Água interior %+.2f m" % [terrain.tide_offset,terrain.water_offset]
 	if society.vat_enabled:
 		hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
 	var items=[]
@@ -541,6 +574,21 @@ func create_ui() -> void:
 	water_option.select(water_quality)
 	water_option.item_selected.connect(func(index: int): water_quality=index)
 	box.add_child(water_option)
+	var tide_toggle=CheckButton.new()
+	tide_toggle.text="Marés"
+	tide_toggle.button_pressed=tides_enabled
+	tide_toggle.toggled.connect(func(enabled: bool): tides_enabled=enabled)
+	box.add_child(tide_toggle)
+	var motion_toggle=CheckButton.new()
+	motion_toggle.text="Correnteza e flutuação"
+	motion_toggle.button_pressed=water_motion_enabled
+	motion_toggle.toggled.connect(func(enabled: bool): water_motion_enabled=enabled)
+	box.add_child(motion_toggle)
+	var plants_toggle=CheckButton.new()
+	plants_toggle.text="Vegetação aquática"
+	plants_toggle.button_pressed=aquatic_enabled
+	plants_toggle.toggled.connect(func(enabled: bool): aquatic_enabled=enabled)
+	box.add_child(plants_toggle)
 	button(box,"Visitar costa",visit_coast)
 	button(box,"Visitar lago",func(): player.position=Vector3(terrain.lake.x+60,base_height(terrain.lake.x+60,terrain.lake.y),terrain.lake.y))
 	inventory_label=Label.new()

@@ -162,12 +162,45 @@ func move(p: Dictionary,target: Vector3,dt: float) -> float:
 	a.orient(v)
 	return step
 
+# Emergency movement to shallower ground when rising water reaches a resident.
+# Simple local escape search, not full pathfinding or disaster evacuation.
+func escape_flood(a: Actor,dt: float) -> float:
+	var pos: Vector3=a.position
+	var depth_here: float=terrain.depth(pos.x,pos.z)
+	var best: float=depth_here
+	var dir=Vector3.ZERO
+	for k in range(12):
+		var theta=float(k)*TAU/12.0
+		var v=Vector3(cos(theta),0,sin(theta))
+		var q=pos+v*3.0
+		if q.x<2.0 or q.x>1022.0 or q.z<2.0 or q.z>1022.0: continue
+		var d: float=terrain.depth(q.x,q.z)
+		if d<best-.001:
+			best=d
+			dir=v
+	if dir.length_squared()<.01:
+		a.position.y=terrain.height(pos.x,pos.z)+maxf(0.0,depth_here-.95)
+		a.activity="swim" if depth_here>1.1 else "idle"
+		return 0.0
+	var step=minf(1.0,dt*1.15)
+	var q=pos+dir*step
+	var d: float=terrain.depth(q.x,q.z)
+	a.position=Vector3(q.x,terrain.height(q.x,q.z)+maxf(0.0,d-.95),q.z)
+	a.orient(dir)
+	a.activity="swim" if d>1.1 else "idle"
+	return step
+
 func simulate(dt: float,hour: float) -> void:
 	for p in people:
 		if not p.alive: continue
 		var a=p.actor
 		var distance=0.0
 		a.activity="idle"
+		if terrain.depth(a.position.x,a.position.z)>.35:
+			distance=escape_flood(a,dt)
+			a.animate(dt,distance,false)
+			continue
+		a.position.y=terrain.height(a.position.x,a.position.z)
 		if p.age<2: continue
 		if hour<6 or hour>=21:
 			distance=move(p,p.home,dt)
