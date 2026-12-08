@@ -1,4 +1,5 @@
 extends Node3D
+const WeatherCycle = preload("res://scripts/weather_cycle.gd")
 const Geo = preload("res://scripts/geometry.gd")
 var terrain
 var records: Array = []
@@ -6,14 +7,11 @@ var shown: Dictionary = {}
 var rng = RandomNumberGenerator.new()
 var harvested = 0
 var radius = 65.0
-var prop_radius=6
 var season = 0
 var seed_value = 7241
 var last_cell = Vector2i(-999,-999)
 var last_season = -1
 var day = 0
-var props: Node3D
-var prop_cells: Dictionary = {}
 
 func setup(t: Node3D,seed_number: int) -> void:
 	terrain = t
@@ -27,8 +25,6 @@ func setup(t: Node3D,seed_number: int) -> void:
 		if terrain.village_path(x,z) > 0.05 or Vector2(x,z).distance_to(terrain.VILLAGE) < 17.5: continue
 		if b=="forest" or (b=="field" and rng.randf()<.14):
 			records.append({"id":records.size(),"x":x,"z":z,"age":rng.randf_range(2,65),"species":rng.randi_range(0,2),"health":100.0,"water":terrain.wet(x,z),"state":"alive","direction":Vector2.RIGHT,"angle":0.0,"broken":0,"death":-1})
-	props = Node3D.new()
-	add_child(props)
 
 func tree_height(t: Dictionary) -> float:
 	return .45+9.2*(1.-exp(-t.age/17.))
@@ -53,14 +49,31 @@ func build_tree(t: Dictionary) -> StaticBody3D:
 	if season==2 and t.species!=2: c=Color(.72,.43,.18)
 	c=c.lerp(Color(.53,.45,.24),1.-t.health/100.)
 	Geo.limb(body,Vector3.ZERO,Vector3(0,h*.86,0),r,r*.25,bark,true)
-	for k in range(3 if t.species!=2 else 6):
+	var canopy := Node3D.new()
+	body.add_child(canopy)
+	canopy.position.y = h * .44
+	body.set_meta("canopy",canopy)
+	var green: bool = t.state not in ["dead","fallen","falling"] and (season!=3 or t.species==2)
+	for k in range(4 if t.species!=2 else 5):
 		if k<t.broken: continue
-		var a = t.id*2.39996+k*2.39996
-		var y = h*(.50+k*.065)
-		var tip = Vector3(cos(a)*h*.18,y+h*.07,sin(a)*h*.18)
-		Geo.limb(body,Vector3(0,y-h*.11,0),tip,r*.5,r*.18,bark,true)
-		if t.state!="dead" and (season!=3 or t.species==2):
-			Geo.foliage(body,tip+Vector3(0,h*.07,0),h*.19,c)
+		var angle: float = t.id*2.39996+k*2.39996
+		var y: float = h*(.48+k*.073)
+		var reach: float = h * (.22 if t.species==0 else .15)
+		var tip := Vector3(cos(angle)*reach,y+h*.09,sin(angle)*reach)
+		Geo.limb(body,Vector3(0,y-h*.11,0),tip,r*.49,r*.15,bark,true)
+		if green and t.species!=2:
+			var leaves := Geo.foliage(canopy,tip-Vector3.UP*canopy.position.y,h*.19,c.lightened(k*.042))
+			leaves.scale = Vector3(1.28,.70,1.12) if t.species==0 else Vector3(.84,1.30,.86)
+	if green:
+		if t.species==2:
+			for tier in range(3):
+				var breadth: float = h * (.29-tier*.061)
+				var base := Vector3(0,h*(.15+tier*.14),0)
+				var leaves := Geo.limb(canopy,base,base+Vector3.UP*h*.32,breadth,.025,c.lightened(tier*.095))
+				leaves.rotation.y = tier * .47
+		else:
+			var top := Geo.foliage(canopy,Vector3(0,h*.43,0),h*.23,c.lightened(.07))
+			top.scale = Vector3(1.24,.78,1.16) if t.species==0 else Vector3(.82,1.18,.80)
 	if t.state in ["fallen","falling"]: apply_fall(t,body)
 	return body
 
@@ -73,10 +86,9 @@ func remove_visual(id: int) -> void:
 		n.queue_free()
 		shown.erase(id)
 
-func set_detail_range(tree_range: float,prop_range: int) -> void:
-	if absf(radius-tree_range)<.5 and prop_radius==prop_range: return
+func set_detail_range(tree_range: float) -> void:
+	if absf(radius-tree_range)<.5: return
 	radius=tree_range
-	prop_radius=prop_range
 	last_cell=Vector2i(-999,-999)
 
 func update_visible(center: Vector3) -> void:
@@ -90,49 +102,6 @@ func update_visible(center: Vector3) -> void:
 		var near = Vector2(t.x,t.z).distance_to(Vector2(center.x,center.z))<radius
 		if near and t.state!="decayed" and not shown.has(t.id): shown[t.id]=build_tree(t)
 		elif not near: remove_visual(t.id)
-	update_props(center)
-
-func update_props(center: Vector3) -> void:
-	var cx = floori(center.x/7)
-	var cz = floori(center.z/7)
-	for key in prop_cells.keys():
-		if absi(key.x-cx)>prop_radius or absi(key.y-cz)>prop_radius:
-			prop_cells[key].queue_free()
-			prop_cells.erase(key)
-	for i in range(cx-prop_radius,cx+prop_radius+1):
-		for j in range(cz-prop_radius,cz+prop_radius+1):
-			var key = Vector2i(i,j)
-			if prop_cells.has(key): continue
-			var x = (i+.2+terrain.rand_at(i,j,seed_value+701)*.6)*7
-			var z = (j+.2+terrain.rand_at(i,j,seed_value+702)*.6)*7
-			if x<2 or z<2 or x>1022 or z>1022 or terrain.depth(x,z)>.08 or terrain.village_path(x,z)>.22: continue
-			var root = Node3D.new()
-			props.add_child(root)
-			root.position = Vector3(x,terrain.height(x,z),z)
-			prop_cells[key] = root
-			var r = terrain.rand_at(i,j,seed_value+703)
-			if r<.27:
-				var radius: float = .23 + r * 2.5
-				var tint := Color("#81867c").lerp(Color("#a28e74"), r * 3.5)
-				var rock = Geo.ball(root,Vector3(0,radius*.33,0),radius,tint,5)
-				rock.scale = Vector3(1.35,.62,.90)
-				rock.rotation.y = r * 23.0
-				if r > .13:
-					Geo.ball(root, Vector3(radius,.10,-radius*.25),radius*.37,tint.darkened(.13),5)
-				root.set_meta("resource","Pedra")
-			elif r<.60:
-				for k in range(3):
-					Geo.ball(root,Vector3(sin(k*2.4)*.25,.30+float(k)*.07,cos(k*2.4)*.25),.27+r*.3,Color(.30,.49,.19))
-				if r>.48:
-					for k in range(4): Geo.ball(root,Vector3(sin(k*1.57)*.33,.5,cos(k*1.57)*.33),.07,Color(.85,.22,.12))
-					root.set_meta("resource","Fruta")
-				else: root.set_meta("resource","Erva")
-			else:
-				for k in range(4):
-					var p = Vector3(sin(k*2.4)*.2,.32+r*.25,cos(k*2.4)*.2)
-					Geo.limb(root,Vector3.ZERO,p,.023,.009,Color(.28,.46,.17))
-					if r>.75: Geo.ball(root,p,.085,Color(.96,.71,.76))
-				root.set_meta("resource","Flor" if r>.75 else "Erva")
 
 func nearest(pos: Vector3, max_distance: float, state: String = "alive") -> Dictionary:
 	var best: Dictionary = {}
@@ -184,7 +153,7 @@ func simulate(dt: float) -> void:
 
 func daily(new_day: int, rain: float, temp: float) -> void:
 	day=new_day
-	season=floori(day/90.0)%4
+	season=WeatherCycle.season(day)
 	var babies: Array = []
 	for t in records:
 		if t.state=="alive":
@@ -219,3 +188,15 @@ func take_log(tree: Dictionary) -> int:
 	remove_visual(tree.id)
 	last_cell = Vector2i(-999,-999)
 	return 2
+
+
+func apply_wind(dt: float, field: Vector2) -> void:
+	var weight := 1.0-exp(-dt*1.15)
+	for id in shown:
+		var body: Node3D = shown[id]
+		if not body.has_meta("canopy") or records[id].state!="alive": continue
+		var canopy: Node3D = body.get_meta("canopy")
+		var response := .055 if records[id].species==2 else .084
+		var local := field*response*(.85+.15*sin(id*2.39996))
+		canopy.rotation.x = lerpf(canopy.rotation.x,local.y,weight)
+		canopy.rotation.z = lerpf(canopy.rotation.z,-local.x,weight)

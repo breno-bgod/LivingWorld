@@ -53,3 +53,11 @@ Pressione **V** ou use o botão **Vila**. Perto de um morador, você pode conver
 Corte uma árvore com **C**, espere a queda e use **E** perto do tronco para recolher a madeira. Os lenhadores também recolhem troncos e carregam as peças até o depósito. O material entra no estoque da vila quando chega ao depósito. Entregue madeira pelo painel perto do centro da vila para abastecer o estoque e receber moedas. Ajuda e ameaças presenciadas podem virar assunto entre os moradores. A confiança, a satisfação e a educação influenciam a liderança. Desempregados podem receber uma oferta para trabalhar na produção de alimentos.
 
 Converse em dias diferentes para criar confiança. Encontros podem formar um casal, e uma casa familiar permite adoção. A opção **Descansar até amanhã** na sua casa avança o calendário da vila. O painel também registra os pontos do mapa que você descobriu. O estado do sandbox dura a sessão de jogo.
+
+## Ecossistema procedural
+
+Use **E** perto de uma planta com fruta visível. O morango silvestre amadurece na primavera, a amora no verão e o araçá no outono. Os frutos colhidos voltam depois de alguns dias se ainda estiverem na estação. Há plantas frutíferas ao redor da vila e em áreas silvestres. No painel **Vila**, você pode entregar as frutas para aumentar o estoque de comida.
+
+- `weather_cycle.gd` cuida das estações, da chuva e da umidade. `sky_cycle.gd` calcula luz, céu e fase lunar a partir do relógio.
+- `wind_field.gd` fornece o mesmo vento à grama e às copas. `ground_cover.gd` controla os tufos e o rastro do jogador. `flora.gd` cuida das plantas por bioma e da colheita, enquanto `trees.gd` cuida da floresta.
+- `water_motion.gd` define os perfis de mar, rio e lago e envia os parâmetros das ondas ao shader compartilhado `water_surface.gdshaderinc`. Personagens e objetos flutuantes consultam o mesmo modelo de movimento da água.

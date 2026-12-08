@@ -4,7 +4,11 @@ const Forest = preload("res://scripts/trees.gd")
 const Actor = preload("res://scripts/actor.gd")
 const Society = preload("res://scripts/society.gd")
 const Geo = preload("res://scripts/geometry.gd")
-const GrassAtlas = preload("res://scripts/grass_atlas.gd")
+const GroundCover = preload("res://scripts/ground_cover.gd")
+const WindField = preload("res://scripts/wind_field.gd")
+const WeatherCycle = preload("res://scripts/weather_cycle.gd")
+const SkyCycle = preload("res://scripts/sky_cycle.gd")
+const Flora = preload("res://scripts/flora.gd")
 const AquaticPlants = preload("res://scripts/aquatic_plants.gd")
 const Cascade = preload("res://scripts/cascade.gd")
 const FloatingDebris = preload("res://scripts/floating_debris.gd")
@@ -27,12 +31,18 @@ var water_quality = 1
 var shadow_mode=1
 var shaft_mode=0
 var sun_shafts: SunShafts
-var solar_direction=Vector3.UP
-var solar_energy=0.0
+var sky := SkyCycle.new()
+var solar_direction: Vector3:
+	get: return sky.solar_direction
+var solar_energy: float:
+	get: return sky.solar_energy
 var moon_enabled=true
-var moon_energy=0.0
-var moon_direction=Vector3.UP
-var moon_phase=0.0
+var moon_energy: float:
+	get: return sky.moon_energy
+var moon_direction: Vector3:
+	get: return sky.moon_direction
+var moon_phase: float:
+	get: return sky.moon_phase
 var local_light_mode=1
 var local_lights: LocalLights
 var torch_enabled=false
@@ -47,8 +57,6 @@ var fog_mode=1 # 0 off, 1 natural, 2 dense
 var fog_strength=0.0
 var fog_culling=true
 var detail_radius=65.0
-var grass_radius=25
-var grass_budget=1600
 var fog_update_clock=0.0
 var leaf_mode=0 # Optional, disabled at startup for stability/performance.
 var leaf_drift: LeafDrift
@@ -58,24 +66,28 @@ var outline_thickness=1.5
 var outline_intensity=.72
 var outline_quad: MeshInstance3D
 var outline_material: ShaderMaterial
-var grass: MultiMeshInstance3D
-var grass_material: ShaderMaterial
-var grass_cell = Vector2i(-999,-999)
-var grass_count = 1600
-var grass_trails: Array[Vector4] = []
-var last_grass_step = Vector3(-10000.0,0.0,-10000.0)
-var grass_step_time = -1000.0
+var ground_cover := GroundCover.new()
+var wind := WindField.new()
+var flora := Flora.new()
 var clock = 420.0
 var day = 0
 var world_time = 0.0
 var rate = 1.0
 var paused = false
 var menu_open = false
-var climate = 0
-var storm = 0.0
-var rain_amount = 0.0
-var soil_wetness = 0.0
-var puddle_storage = 0.0
+var weather := WeatherCycle.new()
+var climate: int:
+	get: return weather.climate
+	set(value): weather.climate = value
+var storm: float:
+	get: return weather.storm
+var rain_amount: float:
+	get: return weather.rain_amount
+	set(value): weather.rain_amount = value
+var soil_wetness: float:
+	get: return weather.soil_wetness
+var puddle_storage: float:
+	get: return weather.puddle_storage
 var puddles_enabled = true
 var rain_quality = 1
 var character_wet_detail = true
@@ -195,109 +207,23 @@ func _ready() -> void:
 	camera.current=true
 	create_outline()
 	update_camera(1.)
+	add_child(flora)
+	flora.setup(terrain,society.center,seed_value,society.houses)
+	add_child(ground_cover)
+	ground_cover.setup(terrain,seed_value)
 	update_fog(0.0,true)
 	update_atmosphere()
 	reflection=WaterReflection.new()
 	add_child(reflection)
 	reflection.setup(terrain,atmosphere)
 	society.sync_visuals(player.position,npc_visual_radius(),camera_overview)
-	create_grass()
 	create_ui()
 	forest.update_visible(player.position)
-	update_grass()
+	flora.visible = not camera_overview
+	if flora.visible: flora.refresh(player.position)
+	ground_cover.refresh(player.position,camera_overview,forest.season)
 	contact_ao.sync(0.0,contact_ao_enabled,player.position,terrain,forest,society)
 	aquatic.refresh(player.position,false,true,detail_radius)
-
-func create_grass() -> void:
-	var st=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Two crossed, subdivided cards; roots fixed and tips bend smoothly.
-	for card in range(2):
-		var axis = Vector3(1,0,0) if card==0 else Vector3(0,0,1)
-		for i in range(3):
-			var a=i/3.0
-			var b=(i+1)/3.0
-			for uv in [Vector2(0,a),Vector2(1,a),Vector2(0,b),Vector2(1,a),Vector2(1,b),Vector2(0,b)]:
-				st.set_uv(uv)
-				st.add_vertex(axis*((uv.x-.5)*.86)+Vector3.UP*(uv.y*.80))
-	st.generate_normals()
-	grass=MultiMeshInstance3D.new()
-	var mm=MultiMesh.new()
-	mm.transform_format=MultiMesh.TRANSFORM_3D
-	mm.use_colors=true
-	mm.use_custom_data=true
-	mm.mesh=st.commit()
-	mm.instance_count=grass_count
-	grass.multimesh=mm
-	grass_material=ShaderMaterial.new()
-	grass_material.shader=preload("res://shaders/grass.gdshader")
-	grass_material.set_shader_parameter("main_texture",GrassAtlas.make_texture())
-	grass_material.set_shader_parameter("texture_count",Vector2(4,4))
-	grass_material.set_shader_parameter("tile_pixels",48.0)
-	grass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	grass.material_override=grass_material
-	# Allow for shader-driven wind and trampling outside the unbent mesh.
-	grass.extra_cull_margin=2.0
-	add_child(grass)
-
-func update_grass_trails(old: Vector3) -> void:
-	var p: Vector3 = player.position
-	var grounded: bool = terrain.depth(p.x,p.z)<.12
-	var moved = Vector2(p.x-old.x,p.z-old.z).length()
-	var step_dist = Vector2(p.x-last_grass_step.x,p.z-last_grass_step.z).length()
-	if grounded and moved>.001 and step_dist>.40 and world_time-grass_step_time>.18:
-		grass_trails.push_front(Vector4(p.x,p.z,terrain.height(p.x,p.z),world_time))
-		if grass_trails.size()>4: grass_trails.pop_back()
-		last_grass_step=p
-		grass_step_time=world_time
-	grass_material.set_shader_parameter("player_active",1.0 if grounded else 0.0)
-	for i in range(4):
-		var value = Vector4.ZERO
-		if i<grass_trails.size():
-			var trail: Vector4 = grass_trails[i]
-			var strength = clampf(1.0-(world_time-trail.w)/3.0,0.0,1.0)
-			value=Vector4(trail.x,trail.y,trail.z,strength)
-		grass_material.set_shader_parameter("trail_%d" % i,value)
-
-func update_grass() -> void:
-	grass.visible=not camera_overview
-	if not grass.visible: return
-	var c=Vector2i(floori(player.position.x/7),floori(player.position.z/7))
-	if c==grass_cell: return
-	grass_cell=c
-	var mm=grass.multimesh
-	var count=0
-	# Select near cells first, not a truncated left-to-right strip.
-	var cells: Array[Vector2i]=[]
-	for dz in range(-grass_radius,grass_radius+1):
-		for dx in range(-grass_radius,grass_radius+1):
-			if dx*dx+dz*dz>grass_radius*grass_radius: continue
-			cells.append(Vector2i(dx,dz))
-	cells.sort_custom(func(a: Vector2i,b: Vector2i): return a.length_squared()<b.length_squared())
-	for cell in cells:
-		if count>=grass_budget: break
-		var i=c.x*7+cell.x
-		var j=c.y*7+cell.y
-		var x=i+terrain.rand_at(i,j,seed_value+601)
-		var z=j+terrain.rand_at(i,j,seed_value+602)
-		if x<1 or z<1 or x>1023 or z>1023 or terrain.depth(x,z)>.05: continue
-		if terrain.village_path(x,z) > 0.24: continue
-		var cover: float = terrain.ground_cover(x,z)*(1.0-smoothstep(-2.6,-.2,terrain.signed_depth(x,z)))
-		if terrain.rand_at(i,j,seed_value+603)>lerpf(.02,.82,cover): continue
-		var r=terrain.rand_at(i,j,seed_value+604)
-		var moisture: float = smoothstep(-5.0, -0.2, terrain.signed_depth(x,z))
-		var row := 2 if moisture > 0.55 else (1 if cover < 0.50 else 0)
-		if moisture < 0.28 and terrain.rand_at(i,j,seed_value+606) > 0.76: row = 3
-		var height: float = (0.60+r*.60) * [1.0,0.68,1.55,1.15][row]
-		var width: float = 0.46+r*.57
-		var basis=Basis(Vector3.UP,r*TAU).scaled(Vector3(width,height,width))
-		mm.set_instance_transform(count,Transform3D(basis,Vector3(x,terrain.height(x,z),z)))
-		var tint: Color = [Color("#639147"),Color("#7d9a4e"),Color("#568b64"),Color("#a79153")][row]
-		mm.set_instance_color(count,tint * lerpf(.78,1.18,r))
-		var col = mini(3,floori(terrain.rand_at(i,j,seed_value+605)*4.0))
-		mm.set_instance_custom_data(count,Color((col+.5)/4.0,(row+.5)/4.0,r,1.0))
-		count+=1
-	mm.visible_instance_count=count
 
 func screen_direction(v: Vector2) -> Vector3:
 	# Camera x right=(X-Z)/sqrt(2), screen down=(X+Z)/2-Y/sqrt(2).
@@ -334,7 +260,7 @@ func set_cel_style(index: int) -> void:
 			for mat in person.actor.wet_materials:
 				if not CelStyle.apply_shader(mat,.48,.18): ok=false
 	if not CelStyle.apply_shader(terrain.terrain_material,.24,0.0): ok=false
-	if not CelStyle.apply_shader(grass_material,0.0,0.0): ok=false
+	if not CelStyle.apply_shader(ground_cover.grass_material,0.0,0.0): ok=false
 	if not CelStyle.apply_shader(aquatic.material,0.0,0.0): ok=false
 	if not CelStyle.apply_shader(fish_ecology.visual_material,.26,.06): ok=false
 	if is_instance_valid(leaf_drift.batch):
@@ -439,26 +365,26 @@ func _physics_process(dt: float) -> void:
 	update_action(sim_dt)
 	forest.simulate(sim_dt)
 	society.simulate(sim_dt,clock/60.,player.position)
-	storm=lerpf(storm,1.0 if climate==3 else 0.0,minf(1.,sim_dt*.5))
-	update_ground_rain(sim_dt)
+	weather.update(sim_dt,sim_dt,day,clock,terrain,seed_value)
+	update_ground_rain()
 	update_fog(dt)
 	update_aquatic_ecosystem(sim_dt,dt)
 
 	update_atmosphere()
 	update_character_weather(sim_dt,clampf(solar_energy,.12,1.0))
 	landscape_effects.sync(dt, world_time, player.position, solar_energy, rain_amount, storm, temperature(), clock / 60.0, camera_overview)
-	grass_material.set_shader_parameter("world_time",world_time)
-	grass_material.set_shader_parameter("storm",storm)
-	grass_material.set_shader_parameter("player_position",player.position)
-	update_grass_trails(old)
+	wind.update(world_time,storm)
+	ground_cover.update_motion(old,player.position,world_time,wind.velocity)
 	forest.update_visible(player.position)
+	flora.visible = not camera_overview
+	if flora.visible: flora.refresh(player.position)
 	sun_shafts.sync(dt,world_time,player.position,solar_direction,sun.light_color,solar_energy,fog_strength,storm,shaft_mode,camera_overview,detail_radius)
 	local_lights.sync(dt,world_time,player.position,player.facing,solar_energy,rain_amount,storm,local_light_mode,torch_enabled,camera_overview,shadow_mode==2)
 	contact_ao.sync(dt,contact_ao_enabled and not camera_overview,player.position,terrain,forest,society)
-	grass_material.set_shader_parameter("leaf_light_direction",solar_direction if solar_energy>moon_energy else moon_direction)
-	grass_material.set_shader_parameter("leaf_light_color",sun.light_color)
-	grass_material.set_shader_parameter("leaf_light_energy",maxf(solar_energy,moon_energy) if leaf_transmission else 0.0)
-	update_grass()
+	ground_cover.update_light(solar_direction if solar_energy>moon_energy else moon_direction,
+		sun.light_color,maxf(solar_energy,moon_energy) if leaf_transmission else 0.0)
+	forest.apply_wind(dt,wind.velocity)
+	ground_cover.refresh(player.position,camera_overview,forest.season)
 	leaf_drift.simulate(dt,sim_dt,world_time,storm,rain_amount,forest.season,player.position,leaf_mode,camera_overview,detail_radius)
 	aquatic.refresh(player.position,camera_overview,aquatic_enabled,detail_radius)
 	aquatic.set_weather(world_time,storm)
@@ -475,31 +401,7 @@ func _physics_process(dt: float) -> void:
 		update_discoveries()
 		update_hud()
 
-# Visual rain episodes use seasonal rainfall as a probability; the original
-# averaged hydrology/agriculture rainfall is left unchanged.
-func target_rain() -> float:
-	if climate==1: return 0.0
-	if climate==2: return .72
-	if climate==3: return 1.0
-	var slot = floori(clock/180.0)
-	var chance: float = terrain.rand_at(day,slot,seed_value+923)
-	if chance>=rainfall(): return 0.0
-	var phase = fmod(clock,180.0)
-	return (.35+chance*.55)*smoothstep(0.0,8.0,phase)*(1.0-smoothstep(130.0,175.0,phase))
-
-func update_ground_rain(dt: float) -> void:
-	var target = target_rain()
-	rain_amount=lerpf(rain_amount,target,1.0-exp(-dt*.85))
-	# Ground gets wet gradually and dries more slowly; heat speeds evaporation.
-	var dry_rate = .012+maxf(0.0,temperature()-15.0)*.0015
-	soil_wetness=clampf(soil_wetness+dt*(rain_amount*.23*(1.0-soil_wetness)-dry_rate*(1.0-rain_amount)*soil_wetness),0.0,1.0)
-	# Once soil is saturated, excess rainfall gradually forms surface pools.
-	# A separate reservoir lets pools persist after the rainfall stops.
-	var saturation = smoothstep(.42,.82,soil_wetness)
-	var inflow = rain_amount*saturation*.12
-	var evaporation = (.004+maxf(0.0,temperature()-15.0)*.0007)*(1.0-rain_amount)
-	var drainage = .004*(1.0-saturation)
-	puddle_storage=clampf(puddle_storage+dt*(inflow*(1.0-puddle_storage)-(evaporation+drainage)*puddle_storage),0.0,1.0)
+func update_ground_rain() -> void:
 	if terrain.terrain_material:
 		terrain.terrain_material.set_shader_parameter("puddle_storage",puddle_storage)
 		terrain.terrain_material.set_shader_parameter("puddle_enabled",1.0 if puddles_enabled else 0.0)
@@ -559,16 +461,9 @@ func update_fog(dt: float,immediate: bool=false) -> void:
 		target_radius=lerpf(65.0,34.0,fog_strength)
 	detail_radius=maxf(minimum,roundf(target_radius/5.0)*5.0)
 	var tree_radius=maxf(detail_radius,65.0 if not fog_culling else 0.0)
-	forest.set_detail_range(tree_radius,mini(6,maxi(3,ceili(detail_radius/11.0))))
-	var new_grass_radius=25
-	var new_budget=grass_count
-	if fog_culling and not camera_overview:
-		new_grass_radius=clampi(roundi(lerpf(25.0,18.0,fog_strength)),18,25)
-		new_budget=mini(grass_count,roundi(lerpf(float(grass_count),850.0,fog_strength)/100.0)*100)
-	if new_grass_radius!=grass_radius or new_budget!=grass_budget:
-		grass_radius=new_grass_radius
-		grass_budget=new_budget
-		grass_cell=Vector2i(-999,-999)
+	forest.set_detail_range(tree_radius)
+	flora.set_radius(mini(6,maxi(3,ceili(detail_radius/11.0))))
+	ground_cover.set_detail(fog_strength,fog_culling and not camera_overview)
 
 func npc_visual_radius() -> float:
 	return maxf(45.0,zoom*2.5+8.0) if not fog_culling else minf(maxf(45.0,zoom*2.5+8.0),detail_radius)
@@ -609,18 +504,11 @@ func configure_shadows() -> void:
 		society.vat.set_shadow_mode(shadow_mode==2)
 
 func update_atmosphere() -> void:
-	var hour=clock/60.0
-	var angle=(hour-6.0)/12.0*PI
-	var altitude=sin(angle)
-	var solar=Vector3(cos(angle)*.85,altitude,sin(angle)*.53).normalized()
-	var day_light=smoothstep(-.16,.22,altitude)
-	var twilight=(1.0-smoothstep(.02,.34,absf(altitude)))*smoothstep(-.22,-.02,altitude)
-	var horizon=Color(.075,.095,.16).lerp(Color(.56,.70,.77),day_light)
-	horizon=horizon.lerp(Color(.86,.49,.32),twilight*.70)
-	var zenith=Color(.025,.04,.10).lerp(Color(.17,.39,.70),day_light)
-	var sunlight=Color(1.0,.94,.84).lerp(Color(1.0,.60,.31),twilight*.75)
-	horizon=horizon.lerp(Color(.37,.43,.49),storm*.55)
-	zenith=zenith.lerp(Color(.24,.30,.36),storm*.65)
+	sky.update(day,clock,storm,moon_enabled)
+	var day_light := sky.daylight
+	var horizon := sky.horizon
+	var zenith := sky.zenith
+	var sunlight := sky.sunlight
 	if atmosphere:
 		atmosphere.background_color=horizon
 		var ambient=Color(.36,.43,.62).lerp(Color(.80,.86,.84),day_light).lerp(Color(.58,.63,.70),storm*.45)
@@ -630,24 +518,10 @@ func update_atmosphere() -> void:
 		atmosphere.ambient_light_color=ambient
 		atmosphere.ambient_light_energy=lerpf(.23,.53 if shadow_mode>0 and not camera_overview else .65,day_light)
 		atmosphere.fog_light_color=horizon.lerp(Color(.68,.75,.80)*lerpf(.27,1.0,day_light),.38)
-	# Direct solar light fades to zero below the horizon. Night uses ambient light.
-	solar_direction=Vector3(solar.x,maxf(solar.y,.025),solar.z).normalized()
-	if absf(solar_direction.dot(Vector3.UP))>.999:
-		solar_direction=(solar_direction+Vector3(.01,0.0,0.0)).normalized()
-	var light_vector=solar_direction
-	solar_energy=smoothstep(0.0,.19,altitude)*(1.0-storm*.76)
-	# Approximate 28-day lunar orbit: phase controls both rise time and brightness.
-	var lunar_angle=(float(day%28)+clock/1440.0)/28.0*TAU
-	moon_phase=.5-.5*cos(lunar_angle)
-	var lunar_orbit=angle-lunar_angle
-	var lunar_alt=sin(lunar_orbit)
-	moon_direction=Vector3(cos(lunar_orbit)*.85,maxf(lunar_alt,.025),sin(lunar_orbit)*.53).normalized()
-	if absf(moon_direction.dot(Vector3.UP))>.999: moon_direction=(moon_direction+Vector3(.01,0,0)).normalized()
-	moon_energy=.24*moon_phase*smoothstep(.02,.25,lunar_alt)*(1.0-smoothstep(-.15,.08,altitude))*(1.0-storm*.85) if moon_enabled else 0.0
 	# Reuse one directional light: one set of shadow maps, no simultaneous
 	# sun and moon shadow passes.
 	var moon_active=moon_energy>solar_energy
-	var active_direction=moon_direction if moon_active else light_vector
+	var active_direction=moon_direction if moon_active else solar_direction
 	sun.look_at(sun.global_position-active_direction,Vector3.UP)
 	sun.light_color=Color(.55,.70,1.0) if moon_active else sunlight
 	sun.light_energy=moon_energy if moon_active else solar_energy
@@ -663,7 +537,7 @@ func update_atmosphere() -> void:
 		mat.set_shader_parameter("wake_position",player.position)
 		mat.set_shader_parameter("wake_strength",wake_strength)
 		mat.set_shader_parameter("daylight",day_light)
-		mat.set_shader_parameter("sun_direction",light_vector)
+		mat.set_shader_parameter("sun_direction",solar_direction)
 		mat.set_shader_parameter("solar_visibility",solar_energy)
 		mat.set_shader_parameter("moon_direction",moon_direction)
 		mat.set_shader_parameter("moon_visibility",moon_energy)
@@ -690,7 +564,8 @@ func update_hydrology(dt: float) -> void:
 		terrain.water_offset=inland_target
 		terrain.tide_offset=tide_target
 		terrain.build_water()
-		grass_cell=Vector2i(-999,-999)
+		ground_cover.invalidate()
+		flora.invalidate()
 
 func update_aquatic_ecosystem(sim_dt: float,real_dt: float) -> void:
 	# Slow ecological jobs are amortized; never remesh on every frame.
@@ -706,7 +581,8 @@ func update_aquatic_ecosystem(sim_dt: float,real_dt: float) -> void:
 	if erosion_enabled and erosion_real_clock>=18.0:
 		erosion_real_clock=0.0
 		if terrain.apply_sediment():
-			grass_cell=Vector2i(-999,-999)
+			ground_cover.invalidate()
+			flora.invalidate()
 			forest.last_cell=Vector2i(-999,-999)
 	if fish_refresh_clock>=5.0 and fish_ecology.habitat_revision!=terrain.water_revision and fish_ecology.habitat_refresh_row<0:
 		fish_refresh_clock=0.0
@@ -714,9 +590,10 @@ func update_aquatic_ecosystem(sim_dt: float,real_dt: float) -> void:
 	fish_ecology.step_habitat_refresh()
 
 func rainfall() -> float:
-	return .015 if climate==1 else (.92 if climate in [2,3] else [.68,.27,.52,.42][floori(day/90.)%4])
+	return weather.rainfall(day)
+
 func temperature() -> float:
-	return [22.,34.,19.,7.][floori(day/90.)%4]+(8. if climate==1 else (-3. if climate in [2,3] else 0.))
+	return weather.temperature(day)
 
 func begin_action(kind: String) -> void:
 	if action==kind:
@@ -756,15 +633,12 @@ func begin_action(kind: String) -> void:
 		if not found: status.text="Aproxime-se da margem."; return
 		action_timer=8.
 	else:
-		var closest: Node3D=null
-		var d=2.8
-		for node in forest.prop_cells.values():
-			if not is_instance_valid(node) or not node.visible: continue
-			var dd=player.position.distance_to(node.global_position)
-			if dd<d: d=dd; closest=node
-		if not closest: status.text="Aproxime-se de uma planta ou pedra."; return
-		action_target={"node":closest,"resource":closest.get_meta("resource","Erva")}
-		player.orient(closest.global_position-player.position)
+		action_target=flora.nearby(player.position)
+		if action_target.is_empty():
+			var plant: Dictionary = flora.nearby(player.position,false)
+			status.text="Aproxime-se de uma planta ou pedra." if plant.is_empty() else "%s ainda não está pronto para colher." % plant.kind
+			return
+		player.orient(action_target.point-player.position)
 		action_timer=1.1
 	action=kind
 	player.activity=kind
@@ -787,13 +661,15 @@ func update_action(dt: float) -> void:
 		else:
 			status.text="Nenhum peixe fisgado. Tente outra margem."
 	elif action=="gather":
-		if is_instance_valid(action_target.node): action_target.node.hide()
-		add_item(action_target.resource)
+		var crop: String = flora.collect(action_target)
+		if not crop.is_empty(): add_item(crop)
+		else: status.text="O recurso já não está disponível."
 	action=""
 	player.activity="idle"
 
 func advance_day() -> void:
 	day += 1
+	flora.daily(day)
 	forest.daily(day, rainfall(), temperature())
 	fish_ecology.daily(day, temperature(), rainfall(), terrain.sediment_load)
 	society.daily(day, rainfall(), temperature())
@@ -921,10 +797,22 @@ Aproxime-se de um morador para interagir.")
 			village_button("Comprar casa · %d moedas" % village.HOUSE_PRICE, village.buy.bind(house))
 	if player.position.distance_to(society.center) <= 24.0:
 		village_button("Entregar madeira à vila", deliver_wood)
+		if Flora.FRUITS.keys().any(func(crop): return int(bag.get(crop,0))>0):
+			village_button("Entregar frutas à vila", deliver_fruit)
 	for style in Geo.HOUSE_STYLES.size():
 		village_button("Construir %s · %d madeiras" % [Geo.HOUSE_STYLES[style], village.BUILD_WOOD], village.build.bind(player.position, bag, style))
 	village_description.text = "
 ".join(lines)
+
+func deliver_fruit() -> String:
+	var portions := 0
+	for crop in Flora.FRUITS:
+		portions += int(bag.get(crop,0))
+		bag.erase(crop)
+	if portions==0: return "Você ainda não colheu frutas."
+	society.food += portions
+	society.sandbox.spread(player.position,"ajuda","O jogador abasteceu a vila com frutas.",16.0)
+	return "Você entregou frutas à vila. Porções: %d." % portions
 
 func deliver_wood() -> String:
 	if int(bag.get("Madeira", 0)) < 1:
@@ -943,7 +831,7 @@ func update_hud() -> void:
 	var live=0
 	for p in society.people:
 		if p.alive: live+=1
-	hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,["Primavera","Verão","Outono","Inverno"][floori(day/90.)%4],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
+	hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,WeatherCycle.SEASON_NAMES[WeatherCycle.season(day)],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
 	var weather_label := "Sem precipitação"
 	if rain_amount > 0.12:
 		weather_label = "Neve" if landscape_effects.snowfall >= 0.5 else "Chuva"
@@ -953,7 +841,7 @@ func update_hud() -> void:
 	hud.text+=" · Maré %+.2f m · Água interior %+.2f m" % [terrain.tide_offset,terrain.water_offset]
 	hud.text+="\nCasas alagadas %d · Ruínas %d · Troncos %d" % [society.flooded_houses,society.ruined_houses,debris.records.size()]
 	hud.text+="\nPeixes ~%d · Capturas %d · Turbidez %d%%" % [fish_ecology.total_population,fish_ecology.total_caught,roundi(terrain.sediment_load*100.0)]
-	hud.text+="\nNeblina %d%% · Alcance %.0f m · Grama %d · Árvores %d" % [roundi(fog_strength*100.0),detail_radius,grass.multimesh.visible_instance_count if grass.visible else 0,forest.shown.size()]
+	hud.text+="\nNeblina %d%% · Alcance %.0f m · Grama %d · Árvores %d" % [roundi(fog_strength*100.0),detail_radius,ground_cover.visible_blades(),forest.shown.size()]
 	hud.text+=" · Folhas %d · %d FPS" % [leaf_drift.visible_count,Engine.get_frames_per_second()]
 	hud.text+="\nSol %d%% · Lua %d%% · Sombras %s · Feixes %d" % [roundi(solar_energy*100.0),roundi(moon_energy*100.0),"ativas" if sun.shadow_enabled else "off",sun_shafts.visible_count]
 	hud.text+=" · Luzes locais %d" % local_lights.active_count
@@ -1315,7 +1203,8 @@ func visit_cascade() -> void:
 		status.text="Margem seca da cascata não encontrada."
 		return
 	player.position=destination
-	grass_cell=Vector2i(-999,-999)
+	ground_cover.invalidate()
+	flora.invalidate()
 	status.text="Cascata do rio."
 
 func spawn_test_log() -> void:
@@ -1349,7 +1238,8 @@ func visit_coast() -> void:
 				destination=Vector3(wx,terrain.height(wx,wz),wz)
 	if best<INF:
 		player.position=destination
-		grass_cell=Vector2i(-999,-999)
+		ground_cover.invalidate()
+		flora.invalidate()
 		status.text="Costa oceânica."
 	else:
 		status.text="Nenhuma margem oceânica acessível encontrada."

@@ -8,7 +8,7 @@ uniform vec2 texture_count = vec2(4.0, 4.0);
 uniform float tile_pixels = 48.0;
 uniform float world_time = 0.0;
 uniform float wind_strength : hint_range(0.0, 1.5) = 0.55;
-uniform float storm = 0.0;
+uniform vec2 vegetation_wind = vec2(0.55, 0.19);
 uniform vec3 leaf_light_direction=vec3(0.0,1.0,0.0);
 uniform vec3 leaf_light_color : source_color=vec3(1.0,.9,.6);
 uniform float leaf_light_energy=0.0;
@@ -46,10 +46,11 @@ vec3 pressure_at(vec3 root, vec4 point) {
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	float h = clamp(UV.y,0.0,1.0);
-	vec2 wd = normalize(vec2(1.0,0.35));
+	float wind_speed = length(vegetation_wind);
+	vec2 wd = vegetation_wind / max(wind_speed,0.001);
 	float phase = INSTANCE_CUSTOM.z * 6.283185;
 	gust = noise2(root.xz*0.1-wd*world_time*1.25);
-	float sway = ((0.12+gust*0.42)*wind_strength*(1.0+storm*1.5)
+	float sway = ((0.12+gust*0.42)*wind_strength*wind_speed*1.8
 		+ sin(world_time*4.4+phase)*0.045*wind_strength);
 	vec3 push = pressure_at(root,vec4(player_position.xz,player_position.y,player_active));
 	vec3 p0 = pressure_at(root,trail_0);

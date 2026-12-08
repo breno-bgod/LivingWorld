@@ -1,5 +1,6 @@
 extends Node3D
 # Native heightfield, terrain and depth-clipped water. No external assets.
+const WaterMotion = preload("res://scripts/water_motion.gd")
 const SIZE = 1024.0
 const GRID = 96
 const STEP = SIZE / GRID
@@ -161,41 +162,11 @@ func water_level(x: float,z: float) -> float:
 func signed_depth(x: float,z: float) -> float:
 	return water_level(x,z)-height(x,z)
 
-# Approximate horizontal flow derived from the procedural river centerline.
-# Ocean flow is oscillatory, rivers carry downstream, lakes remain calm.
 func water_current(x: float,z: float,t: float,storm: float) -> Vector3:
-	var d = depth(x,z)
-	if d<.12: return Vector3.ZERO
-	var factor = sample(factors,x,z)
-	var river_mask = smoothstep(.35,.75,factor)*(1.0-smoothstep(.82,.98,factor))
-	var sea = 1.0-smoothstep(.15,.65,factor)
-	var along = clampf((z-lake.y)/(1000.0-lake.y),0.0,1.0)
-	var derivative = 28.0*(sin(along*8.0)+8.0*along*cos(along*8.0))/(1000.0-lake.y)
-	var downstream = Vector3(derivative,0,1).normalized()
-	if lake_level<.8: downstream=-downstream
-	# Steeper surface gradient gives more current near the cascade, with
-	# capped velocity for stable character and debris movement.
-	var gradient=absf(water_level(x,z+2.0)-water_level(x,z-2.0))/4.0
-	var current = downstream*river_mask*(.30+maxf(water_offset,0.0)*.18+storm*.22+minf(1.1,gradient*2.8))
-	var ocean_wave = sin((x*.866+z*.5)*.39-t*.95)
-	current+=Vector3(.866,0,.5)*ocean_wave*sea*(.14+storm*.36)
-	return current*smoothstep(.12,1.2,d)
+	return WaterMotion.current(Vector2(x,z),depth(x,z),sample(factors,x,z),self,t,storm)
 
 func wave_lift(x: float,z: float,t: float,storm: float) -> float:
-	var d = depth(x,z)
-	var factor = sample(factors,x,z)
-	var sea = 1.0-smoothstep(.15,.65,factor)
-	var river_mask = smoothstep(.35,.75,factor)*(1.0-smoothstep(.82,.98,factor))
-	var a=(x*.866+z*.5)*lerpf(1.1,.39,sea)-t*.95
-	var b=(-x*.342+z*.940)*lerpf(1.9,.71,sea)-t*1.37
-	var c=z*2.3-t*lerpf(1.0,2.4,river_mask)
-	var sa=sin(a)
-	var sb=sin(b)
-	var sc=sin(c)
-	var h=(sa+.22*sea*(sa*sa-.5))*lerpf(.025,.22,sea)
-	h+=(sb+.16*sea*(sb*sb-.5))*lerpf(.018,.105,sea)
-	h+=(sc+.06*(sc*sc-.5))*lerpf(.012,.045,river_mask)
-	return clampf(h*(1.0+storm*1.9),-.28,.28)*smoothstep(0.0,lerpf(.65,2.1,sea),d)*.48
+	return WaterMotion.lift(Vector2(x,z),depth(x,z),sample(factors,x,z),t,storm)
 
 func depth(x: float,z: float) -> float:
 	return maxf(0,signed_depth(x,z))
@@ -343,10 +314,9 @@ func build_water() -> void:
 						# Separate marine water from lake/river using the existing
 						# hydrology factor. UV2.x distinguishes river from lake.
 						var factor = sample(factors,v.x,v.z)
-						var sea = 1.0-smoothstep(.15,.65,factor)
-						var river_mask = smoothstep(.35,.75,factor)*(1.0-smoothstep(.82,.98,factor))
-						st.set_uv(Vector2(maxf(0,v.w),sea))
-						st.set_uv2(Vector2(river_mask,0.0))
+						var zones := WaterMotion.zones(factor)
+						st.set_uv(Vector2(maxf(0,v.w),zones.x))
+						st.set_uv2(Vector2(zones.y,0.0))
 						st.add_vertex(Vector3(v.x,v.y,v.z))
 						count += 1
 	if count == 0: return
@@ -356,6 +326,7 @@ func build_water() -> void:
 	if not water_material:
 		water_material = ShaderMaterial.new()
 		water_material.shader = preload("res://shaders/water.gdshader")
+		WaterMotion.apply_profile(water_material)
 	water_node.material_override = water_material
 	water_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	water_node.extra_cull_margin = 1.0
