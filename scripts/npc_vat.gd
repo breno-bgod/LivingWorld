@@ -144,6 +144,7 @@ func make_chunk(key: Vector2i) -> MultiMeshInstance3D:
 	mm.instance_count=CAPACITY
 	mm.visible_instance_count=0
 	node.multimesh=mm
+	node.set_layer_mask_value(2,true)
 	node.material_override=material
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)

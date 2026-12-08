@@ -20,6 +20,10 @@ var timber = 0
 var births = 0
 var deaths = 0
 var houses: Array = []
+var flood_damage_clock=0.0
+var flood_debris: Array[Vector3]=[]
+var flooded_houses=0
+var ruined_houses=0
 var day = 0
 var society_elapsed = 0.0
 var names = ["Ana","Bento","Clara","Davi","Eva","Félix","Helena","Ivo","Lia","Miguel","Nina","Otávio","Rosa"]
@@ -90,7 +94,14 @@ func kin(a: int,b: int) -> bool:
 
 func build_house(i: int) -> void:
 	var pos=safe_position(center.x+cos(i*2.4)*(12+i*.7),center.z+sin(i*2.4)*(12+i*.7))
-	houses.append(Geo.house(self,pos))
+	var house=Geo.house(self,pos)
+	house.set_meta("integrity",100.0)
+	house.set_meta("ruined",false)
+	var defaults: Array[Transform3D]=[]
+	for child in house.get_children():
+		if child is MeshInstance3D: defaults.append(child.transform)
+	house.set_meta("intact_transforms",defaults)
+	houses.append(house)
 
 func daily(new_day: int,rain: float,temp: float) -> void:
 	day=new_day
@@ -241,7 +252,7 @@ func sync_visuals(observer: Vector3,radius: float,overview: bool) -> void:
 # shelter test, not an interior navigation or occlusion system.
 func sheltered_at(pos: Vector3,body_height: float) -> bool:
 	for house in houses:
-		if not is_instance_valid(house): continue
+		if not is_instance_valid(house) or house.get_meta("ruined",false): continue
 		var q: Vector3=house.to_local(pos)
 		if absf(q.x)>2.25 or absf(q.z)>1.98: continue
 		var roof_height=3.35-absf(q.x)*.42
@@ -260,3 +271,52 @@ func update_character_weather(dt: float,rain: float,temp: float,t: float,observe
 			a.apply_wet_visual(rain,t,detail,daylight)
 	if vat_enabled and is_instance_valid(vat):
 		vat.set_weather(rain,t,observer,1.0 if detail_enabled else 0.0,daylight)
+
+# Accumulated inundation degrades buildings; repair is paid in existing timber.
+# Mesh transforms are derived from the intact version, not accumulated each tick.
+func update_house_floods(dt: float) -> void:
+	flood_damage_clock+=dt
+	if flood_damage_clock<1.0: return
+	var elapsed=flood_damage_clock
+	flood_damage_clock=0.0
+	flooded_houses=0
+	ruined_houses=0
+	for house in houses:
+		if not is_instance_valid(house): continue
+		var pos: Vector3=house.global_position
+		var depth: float=terrain.depth(pos.x,pos.z)
+		var integrity: float=house.get_meta("integrity",100.0)
+		var ruined: bool=house.get_meta("ruined",false)
+		if depth>.18:
+			flooded_houses+=1
+			integrity=maxf(0.0,integrity-elapsed*smoothstep(.18,1.8,depth)*.23)
+		elif integrity<100.0 and timber>=3 and depth<.05:
+			timber-=3
+			integrity=minf(100.0,integrity+25.0)
+			events.append("Construção reparada com madeira.")
+		if integrity<=0.0 and not ruined:
+			ruined=true
+			flood_debris.append(pos)
+			events.append("Uma construção desabou durante a enchente.")
+		elif ruined and integrity>=50.0:
+			ruined=false
+			events.append("Construção recuperada.")
+		house.set_meta("integrity",integrity)
+		house.set_meta("ruined",ruined)
+		if ruined: ruined_houses+=1
+		var defaults: Array=house.get_meta("intact_transforms",[])
+		var i=0
+		for child in house.get_children():
+			if not child is MeshInstance3D: continue
+			if i>=defaults.size(): break
+			var tr: Transform3D=defaults[i]
+			var damage=1.0-integrity/100.0
+			if i>=2:
+				tr.origin.y-=damage*.72
+				tr.basis=Basis(Vector3.FORWARD,damage*.26*(1.0 if i%2==0 else -1.0))*tr.basis
+			if ruined:
+				tr.origin.y*=.25
+				tr.basis=tr.basis.scaled(Vector3(1.0,.30,1.0))
+			child.transform=tr
+			i+=1
+	if events.size()>80: events=events.slice(-80)

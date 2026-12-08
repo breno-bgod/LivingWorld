@@ -12,6 +12,8 @@ static func material(c: Color) -> StandardMaterial3D:
 static func mesh(parent: Node3D, shape: Mesh, p: Vector3, c: Color) -> MeshInstance3D:
 	var n = MeshInstance3D.new()
 	n.mesh = shape
+	# Layer 2 is the optional object-reflection camera; main camera sees both.
+	n.set_layer_mask_value(2,true)
 	n.material_override = material(c)
 	parent.add_child(n)
 	n.position = p

@@ -18,6 +18,8 @@ var lake = Vector2(540, 470)
 var lake_level = 0.0
 var river = PackedVector2Array()
 var river_levels = PackedFloat32Array()
+var cascade_start = Vector2.ZERO
+var cascade_end = Vector2.ZERO
 
 func rand_at(x: int, z: int, s: int) -> float:
 	var n = (x * 374761393 + z * 668265263 + s * 1446648777) & 0xffffffff
@@ -59,7 +61,16 @@ func generate(seed_value: int) -> void:
 		var t = j/40.0
 		var p = Vector2(lake.x + sin(t*8.0)*28.0*t, lerpf(lake.y, 1000.0, t))
 		river.append(p)
-		river_levels.append(lerpf(lake_level, .8, t))
+		# Concentrate a portion of the downhill gradient into a steep cascade.
+		var fall = smoothstep(.425,.45,t)
+		var progress = t*.68+fall*.32 if lake_level>8.0 else t
+		river_levels.append(lerpf(lake_level,.8,progress))
+	if lake_level>8.0:
+		cascade_start=river[16]
+		cascade_end=river[19]
+	else:
+		cascade_start=Vector2.ZERO
+		cascade_end=Vector2.ZERO
 	heights.resize((GRID+1)*(GRID+1))
 	levels.resize(heights.size())
 	factors.resize(heights.size())

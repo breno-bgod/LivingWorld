@@ -16,6 +16,10 @@ uniform vec3 sun_color : source_color = vec3(1.0,0.91,0.75);
 uniform int water_quality : hint_range(0, 2) = 1;
 uniform vec2 water_observer = vec2(512.0);
 uniform float overview = 0.0;
+uniform sampler2D reflection_texture : filter_linear, repeat_disable;
+uniform float reflection_enabled = 0.0;
+uniform float reflection_level = 0.0;
+varying float surface_level;
 
 varying vec2 world_xz;
 varying float water_depth;
@@ -67,7 +71,9 @@ vec3 reflected_sky(vec3 ray) {
 }
 
 void vertex() {
-	world_xz=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
+	vec3 wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+	world_xz=wp.xz;
+	surface_level=wp.y;
 	water_depth=max(UV.x,0.0);
 	marine=clamp(UV.y,0.0,1.0);
 	river_weight=clamp(UV2.x,0.0,1.0);
@@ -108,6 +114,18 @@ void fragment() {
 	float fresnel=0.0204+0.9796*pow(1.0-clamp(dot(n,eye),0.0,1.0),5.0);
 	vec3 refl=reflect(-eye,n);
 	vec3 sky=reflected_sky(refl);
+	// Mirroring the camera across a horizontal plane reverses its horizontal
+	// handedness; flip X when sampling its transparent object render target.
+	if (reflection_enabled>0.5 && overview<0.5 && river<0.1) {
+		float plane_mask=(1.0-smoothstep(.12,.48,abs(surface_level-reflection_level)))*nearby;
+		if (plane_mask>0.01) {
+			vec2 uv=vec2(1.0-SCREEN_UV.x,SCREEN_UV.y)+slope*.009;
+			if (uv.x>0.0 && uv.x<1.0 && uv.y>0.0 && uv.y<1.0) {
+				vec4 objects=texture(reflection_texture,uv);
+				sky=mix(sky,objects.rgb,objects.a*plane_mask*.85*(1.0-storm*.4));
+			}
+		}
+	}
 	vec3 light=normalize(sun_direction);
 	float absorption=1.0-exp(-d/(mix(2.6,4.0,sea)*water_clarity));
 	vec3 shallow=mix(vec3(0.25,0.56,0.43),vec3(0.20,0.61,0.57),sea);

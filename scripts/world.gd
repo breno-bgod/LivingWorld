@@ -6,6 +6,9 @@ const Society = preload("res://scripts/society.gd")
 const Geo = preload("res://scripts/geometry.gd")
 const GrassAtlas = preload("res://scripts/grass_atlas.gd")
 const AquaticPlants = preload("res://scripts/aquatic_plants.gd")
+const Cascade = preload("res://scripts/cascade.gd")
+const FloatingDebris = preload("res://scripts/floating_debris.gd")
+const WaterReflection = preload("res://scripts/water_reflection.gd")
 @export var use_npc_vat: bool = true
 var terrain
 var forest
@@ -43,6 +46,11 @@ var tides_enabled = true
 var water_motion_enabled = true
 var aquatic_enabled = true
 var aquatic: AquaticPlants
+var cascade: Cascade
+var debris: FloatingDebris
+var reflection: WaterReflection
+var cascades_enabled = true
+var reflections_enabled = false
 var input_vector = Vector2.ZERO
 var touch_id = -1
 var joystick: Control
@@ -86,6 +94,12 @@ func _ready() -> void:
 	aquatic=AquaticPlants.new()
 	add_child(aquatic)
 	aquatic.setup(terrain,seed_value)
+	cascade=Cascade.new()
+	add_child(cascade)
+	cascade.setup(terrain)
+	debris=FloatingDebris.new()
+	add_child(debris)
+	debris.setup(terrain)
 	forest=Forest.new()
 	add_child(forest)
 	forest.setup(terrain,seed_value)
@@ -113,6 +127,9 @@ func _ready() -> void:
 	camera.current=true
 	update_camera(1.)
 	update_atmosphere()
+	reflection=WaterReflection.new()
+	add_child(reflection)
+	reflection.setup(terrain,atmosphere)
 	society.sync_visuals(player.position,maxf(45.0,zoom*2.5+8.0),camera_overview)
 	create_grass()
 	create_ui()
@@ -243,6 +260,9 @@ func _physics_process(dt: float) -> void:
 		forest.daily(day,rainfall(),temperature())
 		society.daily(day,rainfall(),temperature())
 	update_hydrology(sim_dt)
+	society.update_house_floods(sim_dt)
+	for origin in society.flood_debris: debris.spawn_near(origin)
+	society.flood_debris.clear()
 	var old=player.position
 	var depth: float=terrain.depth(old.x,old.z)
 	var run=running or Input.is_physical_key_pressed(KEY_SHIFT)
@@ -285,7 +305,10 @@ func _physics_process(dt: float) -> void:
 	update_grass()
 	aquatic.refresh(player.position,camera_overview,aquatic_enabled)
 	aquatic.set_weather(world_time,storm)
+	cascade.simulate(world_time,storm,player.position,cascades_enabled,camera_overview)
+	debris.simulate(sim_dt,world_time,storm,player.position,camera_overview)
 	update_camera(dt)
+	reflection.sync(camera,player.position,dt,reflections_enabled,camera_overview,atmosphere)
 	society.sync_visuals(player.position,maxf(45.0,zoom*2.5+8.0),camera_overview)
 	ui_timer+=dt
 	if ui_timer>.25:
@@ -463,6 +486,7 @@ func update_hud() -> void:
 	hud.text+=" · Acúmulo %d%%" % roundi(puddle_storage*100.0)
 	hud.text+="\nJogador %d%% molhado" % roundi(player.wetness*100.0)
 	hud.text+=" · Maré %+.2f m · Água interior %+.2f m" % [terrain.tide_offset,terrain.water_offset]
+	hud.text+="\nCasas alagadas %d · Ruínas %d · Troncos %d" % [society.flooded_houses,society.ruined_houses,debris.records.size()]
 	if society.vat_enabled:
 		hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
 	var items=[]
@@ -589,6 +613,19 @@ func create_ui() -> void:
 	plants_toggle.button_pressed=aquatic_enabled
 	plants_toggle.toggled.connect(func(enabled: bool): aquatic_enabled=enabled)
 	box.add_child(plants_toggle)
+	var cascade_toggle=CheckButton.new()
+	cascade_toggle.text="Cachoeiras e respingos"
+	cascade_toggle.button_pressed=cascades_enabled
+	cascade_toggle.toggled.connect(func(enabled: bool): cascades_enabled=enabled)
+	box.add_child(cascade_toggle)
+	var reflection_toggle=CheckButton.new()
+	reflection_toggle.text="Reflexos experimentais"
+	reflection_toggle.button_pressed=reflections_enabled
+	reflection_toggle.toggled.connect(func(enabled: bool): reflections_enabled=enabled)
+	box.add_child(reflection_toggle)
+	button(box,"Visitar cachoeira",visit_cascade)
+	button(box,"Soltar tronco na água",spawn_test_log)
+	button(box,"Recolher tronco",collect_log)
 	button(box,"Visitar costa",visit_coast)
 	button(box,"Visitar lago",func(): player.position=Vector3(terrain.lake.x+60,base_height(terrain.lake.x+60,terrain.lake.y),terrain.lake.y))
 	inventory_label=Label.new()
@@ -612,6 +649,37 @@ func create_ui() -> void:
 
 # Find an actual dry shore beside marine water rather than guessing a coast
 # coordinate. Search the coarse terrain grid only when the button is pressed.
+func visit_cascade() -> void:
+	if terrain.cascade_start==Vector2.ZERO:
+		status.text="Nenhuma cascata neste relevo."
+		return
+	var target: Vector2=terrain.cascade_start.lerp(terrain.cascade_end,.65)
+	var destination=Vector3.ZERO
+	var best=INF
+	for i in range(1,20):
+		for side in [-1,1]:
+			var q=target+Vector2(float(i)*2.0*side,0)
+			if q.x<2.0 or q.x>1022.0: continue
+			if terrain.depth(q.x,q.y)>.08: continue
+			var distance=q.distance_squared_to(target)
+			if distance<best:
+				best=distance
+				destination=Vector3(q.x,terrain.height(q.x,q.y),q.y)
+	if best==INF:
+		status.text="Margem seca da cascata não encontrada."
+		return
+	player.position=destination
+	grass_cell=Vector2i(-999,-999)
+	status.text="Cascata do rio."
+
+func spawn_test_log() -> void:
+	if debris.spawn_near(player.position): status.text="Tronco solto na água."
+	else: status.text="Aproxime-se da água ou recolha troncos existentes."
+
+func collect_log() -> void:
+	if debris.collect_near(player.position): add_item("Madeira")
+	else: status.text="Aproxime-se de um tronco flutuante ou encalhado."
+
 func visit_coast() -> void:
 	var best=INF
 	var destination: Vector3=player.position
