@@ -1,4 +1,5 @@
 extends Node3D
+const SocialMemory = preload("res://scripts/social_memory.gd")
 const WorldSave = preload("res://scripts/world_save.gd")
 const Terrain = preload("res://scripts/terrain.gd")
 const Forest = preload("res://scripts/trees.gd")
@@ -372,7 +373,7 @@ func _physics_process(dt: float) -> void:
 	player.animate(sim_dt,traveled,run)
 	update_action(sim_dt)
 	forest.simulate(sim_dt)
-	society.simulate(sim_dt,clock/60.,player.position)
+	society.simulate(sim_dt,clock/60.,player.position,storm)
 	weather.update(sim_dt,sim_dt,day,clock,terrain,seed_value)
 	update_ground_rain()
 	update_fog(dt)
@@ -783,7 +784,11 @@ Aproxime-se de um morador para interagir.")
 				relatives.append(society.people[parent].name)
 		if not relatives.is_empty():
 			lines.append("Pais: " + ", ".join(relatives))
-		for memory in person.memory.slice(-4):
+		lines.append("Decisão: " + person.get("decision_reason","Ainda estou decidindo o que fazer."))
+		lines.append("Fome %d%% · Energia %d%%" % [roundi(person.hunger),roundi(person.energy)])
+		for experience in person.get("experiences",[]).slice(-4):
+			lines.append("  • " + SocialMemory.describe(experience,society.people))
+		for memory in person.memory.slice(-3):
 			lines.append("  • " + memory)
 		village_button("Conversar", village.talk.bind(person))
 		if person.age >= 18:

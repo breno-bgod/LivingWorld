@@ -74,3 +74,9 @@ O save inclui relógio, posição, mochila, clima, moradores, memórias, proprie
 - **Depósito → serraria → obra.** O lenhador descarrega as toras no depósito. Um serrador leva uma tora de cada vez à bancada e corta duas tábuas. O transportador pega uma tábua por viagem. A obra espera pelo material e mostra quanto já recebeu.
 - **Horta → celeiro.** A produção varia com a chuva e com o número de agricultores. As caixas da horta e os peixes capturados por moradores só viram comida da vila quando chegam ao celeiro. Você também pode doar frutas e peixes pelo painel **Vila**, junto ao celeiro.
 - **Estoques e save.** As pilhas representam o que está armazenado e as placas mostram as quantidades. O save guarda estoques, cargas e serragem em andamento. Obras pagas em saves anteriores recebem crédito pelas tábuas ainda pendentes.
+
+## Memória e decisões dos moradores
+
+Abra **V** perto de um morador para ver a decisão atual, o motivo, a fome, a energia e as lembranças recentes. Testemunhas lembram do que viram. A notícia pode passar a outro morador quando os dois se encontram, e quem ouviu o relato reage com menos intensidade. Depois de uma ameaça, um morador pode se afastar ou recusar uma proposta. Depois de testemunhar ajuda, pode procurar o jogador para agradecer.
+
+Os moradores reavaliam o que fazer periodicamente. Trabalho, entregas, refeições, descanso, visitas à família e abrigo disputam a prioridade conforme as necessidades e o que está acontecendo. Um morador que escapa de uma enchente se lembra dela e procura abrigo antes de retomar a rotina. Memórias e relações acompanham a partida salva.

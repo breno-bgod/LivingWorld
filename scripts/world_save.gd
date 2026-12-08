@@ -8,7 +8,7 @@ const WORLD_FIELDS = ["day","clock","world_time","bag","discoveries","rate","zoo
 const WEATHER_FIELDS = ["climate","storm","rain_amount","soil_wetness","puddle_storage"]
 const TERRAIN_FIELDS = ["heights","water_offset","tide_offset","bed_pending","sediment_moved","sediment_load"]
 const VILLAGE_FIELDS = ["food","water","medicine","goods","treasury","timber","births","deaths","day","relations","events","community_fish","flood_damage_clock","flood_debris"]
-const SANDBOX_FIELDS = ["coins","partner","leader","rival","generosity","intimidation","news"]
+const SANDBOX_FIELDS = ["coins","partner","leader","rival","generosity","intimidation","news","next_memory_id"]
 const FISH_FIELDS = ["stocks","last_day","total_caught","total_births","total_deaths","oxygen_index","quality_index"]
 const HOUSE_FIELDS = ["grade","under_construction","phase","integrity","ruined","player_owned","tenant","player_home"]
 
@@ -75,7 +75,7 @@ static func properties(object: Object, fields: Array) -> Dictionary:
 
 static func set_properties(object: Object, values: Dictionary, fields: Array) -> void:
 	for key in fields:
-		object.set(key,values[key])
+		if values.has(key): object.set(key,values[key])
 
 static func read() -> Dictionary:
 	for path in [SaveFile.PATH, SaveFile.PATH+".bak"]:
@@ -164,6 +164,7 @@ static func restore(world, data: Dictionary) -> void:
 		record.erase("lease_index")
 		record.erase("tree_index")
 		record.erase("appearance")
+		record.decision_wait = 0.0
 		record.target = forest.records[tree] if tree>=0 else {}
 		if lease>=0: record.lease = village.houses[lease]
 		village.restore_resident(record,appearance)

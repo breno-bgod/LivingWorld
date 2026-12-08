@@ -1,5 +1,6 @@
 extends RefCounted
 
+const SocialMemory = preload("res://scripts/social_memory.gd")
 const Geo = preload("res://scripts/geometry.gd")
 
 const HOUSE_PRICE = 24
@@ -13,6 +14,7 @@ var leader := -1
 var rival := -1
 var generosity := 0
 var intimidation := 0
+var next_memory_id := 0
 var news := "A vila ainda está conhecendo você."
 
 func _init(village) -> void:
@@ -46,27 +48,25 @@ func remember(person: Dictionary, line: String, trust_change: int) -> void:
 	if person.memory.size() > 8:
 		person.memory.pop_front()
 
-func spread(at: Vector3, kind: String, line: String, radius: float) -> int:
-	var witnesses: Array[Dictionary] = []
+func spread(at: Vector3, kind: String, line: String, radius: float, subject: int = -1) -> int:
+	var event := {"id":next_memory_id,"day":society.day,"kind":kind,"line":line,"subject":subject}
+	var witnesses := 0
 	for person in society.people:
-		if person.alive and person.age >= 6 and person.actor.position.distance_to(at) <= radius:
-			witnesses.append(person)
-	if witnesses.is_empty():
-		return 0
-	if kind == "ajuda":
-		generosity += witnesses.size()
+		if person.alive and person.age>=6 and person.actor.position.distance_to(at)<=radius:
+			SocialMemory.learn(person,event,-1,0)
+			witnesses += 1
+	if witnesses==0: return 0
+	next_memory_id += 1
+	if kind=="ajuda":
+		generosity += witnesses
 	else:
-		intimidation += witnesses.size()
-	for person in society.people:
-		if not person.alive or person.age < 6:
-			continue
-		var witnessed := witnesses.has(person)
-		var change := 4 if kind == "ajuda" else (-8 if person.personality >= 0.35 else 2)
-		remember(person, line if witnessed else "Ouvi dizer: " + line, change if witnessed else signi(change))
-	news = "%d testemunha(s). A notícia circulou pela vila." % witnesses.size()
-	return witnesses.size()
+		intimidation += witnesses
+	news = "%d morador(es) presenciaram o ocorrido." % witnesses
+	return witnesses
 
 func talk(person: Dictionary) -> String:
+	if SocialMemory.attitude(person,society.day).x>=8.0:
+		return "%s prefere manter distância depois do que aconteceu." % person.name
 	if person.get("last_talk", -1) != society.day:
 		person.last_talk = society.day
 		remember(person, "Conversamos no dia %d." % (society.day + 1), 4)
@@ -75,7 +75,7 @@ func talk(person: Dictionary) -> String:
 func flirt(person: Dictionary) -> String:
 	if person.age < 18 or person.partner >= 0 or person.get("with_player", false) or person.has("lease") or partner >= 0:
 		return "Esse romance não está disponível."
-	if person.get("player_trust", 0) < 8:
+	if SocialMemory.attitude(person,society.day).x>=6.0 or person.get("player_trust", 0) < 8:
 		return "Vocês ainda precisam se conhecer melhor."
 	if person.get("last_flirt", -1) == society.day:
 		return "Vocês já tiveram um encontro hoje."
@@ -99,17 +99,19 @@ func threaten(person: Dictionary) -> String:
 		return "Essa ameaça já foi lembrada hoje."
 	person.last_threat = society.day
 	person.grievance = person.get("grievance", 0) + 3
-	spread(person.actor.position, "ameaça", "O jogador ameaçou %s." % person.name, 12.0)
+	spread(person.actor.position, "ameaça", "O jogador ameaçou %s." % person.name, 12.0,person.id)
 	return news
 
 func hire(person: Dictionary) -> String:
 	if person.age < 18 or person.age >= 65 or person.career != "desempregado" or coins < 8:
 		return "A contratação custa 8 moedas e exige um adulto desempregado."
+	if SocialMemory.attitude(person,society.day).x>=8.0:
+		return "%s recusou o trabalho por causa da ameaça que lembra." % person.name
 	coins -= 8
 	person.money += 8
 	person.career = "agricultor"
 	remember(person, "O jogador me deu trabalho.", 16)
-	spread(person.actor.position, "ajuda", "O jogador contratou %s." % person.name, 12.0)
+	spread(person.actor.position, "ajuda", "O jogador contratou %s." % person.name, 12.0,person.id)
 	return "%s começou a produzir alimentos para a vila." % person.name
 
 func buy(house: Node3D) -> String:

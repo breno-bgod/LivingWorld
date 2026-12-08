@@ -1,6 +1,8 @@
 extends Node3D
 const Geo = preload("res://scripts/geometry.gd")
 const Actor = preload("res://scripts/actor.gd")
+const ResidentMind = preload("res://scripts/resident_mind.gd")
+const SocialMemory = preload("res://scripts/social_memory.gd")
 const NPCVAT = preload("res://scripts/npc_vat.gd")
 var sandbox = preload("res://scripts/village_sandbox.gd").new(self)
 var vat: NPCVAT
@@ -24,6 +26,8 @@ var births = 0
 var deaths = 0
 var houses: Array = []
 var sites: Array[Dictionary] = []
+var mind := ResidentMind.new()
+var gossip_clock := 0.0
 var player_obstacle := Vector3(INF,0,INF)
 var economy = preload("res://scripts/village_economy.gd").new()
 const BUILD_ROLES = ["Terraplenagem", "Transporte", "Carpintaria", "Escada"]
@@ -183,6 +187,7 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 	var live=people.filter(func(p): return p.alive)
 	var babies=[]
 	for p in live:
+		SocialMemory.prune(p,day)
 		p.age+=1./360.
 		if p.age>105 or (p.age>65 and rng.randf()<.00003*exp((p.age-65)/12.)) or p.health<=0:
 			if p.get("mill_cargo",false):
@@ -335,46 +340,136 @@ func escape_flood(a: Actor,dt: float) -> float:
 	a.activity="swim" if d>1.1 else "idle"
 	return step
 
-func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF)) -> void:
+func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), storm: float = 0.0) -> void:
 	player_obstacle = observer
+	gossip_clock += dt
+	if gossip_clock>=4.5:
+		gossip_clock = fmod(gossip_clock,4.5)
+		SocialMemory.exchange(people,day)
 	assign_crew()
 	var sawyer: int = economy.sawmill_worker() if hour>=6 and hour<21 else -1
-	for p in people:
-		if not p.alive: continue
-		var a=p.actor
-		var distance=0.0
-		a.activity="idle"
-		if terrain.depth(a.position.x,a.position.z)>.35:
-			distance=escape_flood(a,dt)
-			a.animate(dt,distance,false)
+	for person in people:
+		if not person.alive: continue
+		var actor: Actor = person.actor
+		actor.activity = "idle"
+		if terrain.depth(actor.position.x,actor.position.z)>.35:
+			if person.task!="escape": SocialMemory.remember_flood(person,day,actor.position)
+			person.task = "escape"
+			person.decision_reason = "A água subiu aqui. Preciso ir para um lugar mais seco."
+			person.decision_wait = 0.0
+			var escaped := escape_flood(actor,dt)
+			actor.animate(dt,escaped,false)
 			continue
-		a.position.y=walk_height(a.position.x,a.position.z,terrain.height(a.position.x,a.position.z))
-		if p.age<2: continue
-		if p.get("cargo",0)>0:
-			distance = haul_timber(p,dt)
-		elif p.get("food_cargo",0)>0:
-			distance = economy.deliver_food(p,dt)
-		elif p.get("mill_cargo",false):
-			distance = economy.saw_work(p,dt)
-		elif not sites.is_empty() and p.id in sites[0].crew:
-			distance = work_site(p,dt)
-		elif hour<6 or hour>=21:
-			distance=move(p,p.home,dt)
-		elif p.id==sawyer:
-			distance = economy.saw_work(p,dt)
-		elif economy.field_food>0 and p.age>=18 and p.age<65 and (p.career=="agricultor" or (food<26 and p.career=="desempregado")):
-			distance = economy.farm_work(p,dt)
-		elif p.career=="pescador" and p.age>=18 and p.age<65 and hour>=7 and hour<18 and is_instance_valid(fish_ecology):
-			distance=fish_work(p,dt)
-		elif p.career=="lenhador" and p.age>=18 and p.age<65 and hour>=7 and hour<18:
-			distance=wood_work(p,dt)
-		else:
-			if a.position.distance_to(p.goal)<1.5 or rng.randf()<dt*.008:
-				p.goal=safe_position(center.x+rng.randf_range(-15,15),center.z+rng.randf_range(-15,15))
-			distance=move(p,p.goal,dt)
-		a.animate(dt,distance,false)
+		actor.position.y = walk_height(actor.position.x,actor.position.z,terrain.height(actor.position.x,actor.position.z))
+		if person.age<2: continue
+		person.decision_wait = float(person.get("decision_wait",0.0))-dt
+		if person.get("recovery_left",0.0)>0.0:
+			person.recovery_left = maxf(0.0,person.recovery_left-dt)
+		if person.decision_wait<=0.0:
+			var decision := mind.decide(person,self,hour,observer,storm,sawyer)
+			person.task = decision.task
+			person.decision_reason = decision.reason
+			person.decision_target = decision.target
+			person.decision_wait = .65+float(person.id%6)*.12
+		var moved := act(person,dt,observer,sawyer)
+		if moved>.001 or actor.activity!="idle":
+			person.energy = maxf(0.0,person.energy-dt*.068)
+		actor.animate(dt,moved,false)
 	finish_site()
 	economy.sync_visuals()
+
+func act(person: Dictionary, dt: float, observer: Vector3, sawyer: int) -> float:
+	var actor: Actor = person.actor
+	match person.task:
+		"haul_logs":
+			return haul_timber(person,dt) if person.get("cargo",0)>0 else reconsider(person)
+		"haul_food":
+			return economy.deliver_food(person,dt) if person.get("food_cargo",0)>0 else reconsider(person)
+		"site":
+			return work_site(person,dt) if not sites.is_empty() and person.id in sites[0].crew else reconsider(person)
+		"saw":
+			return economy.saw_work(person,dt) if person.id==sawyer or person.get("mill_cargo",false) else reconsider(person)
+		"farm":
+			return economy.farm_work(person,dt) if person.get("food_cargo",0)==0 else reconsider(person)
+		"fish":
+			return fish_work(person,dt) if person.get("food_cargo",0)==0 else reconsider(person)
+		"wood":
+			return wood_work(person,dt) if person.get("cargo",0)==0 else reconsider(person)
+		"rest","shelter":
+			var home: Vector3 = person.home
+			if not economy.dry(home):
+				home = dry_refuge(actor.position,center)
+			if flat_distance(actor.position,home)>.98:
+				return move(person,home,dt)
+			person.energy = minf(100.0,person.energy+dt*.54)
+		"eat":
+			if food<1 or person.get("last_extra_meal",-1)==day:
+				return reconsider(person)
+			if not economy.nearby(actor.position,economy.granary_position,1.45):
+				return move(person,economy.granary_position,dt)
+			if economy.dry(economy.granary_position):
+				food-=1
+				person.hunger=maxf(0.0,person.hunger-28.0)
+				person.last_extra_meal=day
+				return reconsider(person)
+		"family":
+			var relative: Dictionary = people[person.decision_target]
+			if not relative.alive: return reconsider(person)
+			return move(person,dry_refuge(actor.position,relative.actor.position),dt)
+		"visit_family":
+			var relative: Dictionary = people[person.decision_target]
+			if not relative.alive: return reconsider(person)
+			var near: Vector3 = relative.actor.position
+			if not economy.dry(near): return reconsider(person)
+			if flat_distance(actor.position,near)>1.9:
+				return move(person,near,dt,1.65)
+			person.last_family_visit = day
+			person.happiness = minf(100.0,person.happiness+5.0)
+			actor.orient(near-actor.position)
+			return reconsider(person)
+		"avoid_player":
+			if not observer.is_finite(): return reconsider(person)
+			var away := Vector3(actor.position.x-observer.x,0,actor.position.z-observer.z)
+			if away.length_squared()<.01:
+				away = Vector3.FORWARD.rotated(Vector3.UP,person.id*2.4)
+			return move(person,actor.position+away.normalized()*4.0,dt,.65)
+		"thank_player":
+			if not observer.is_finite(): return reconsider(person)
+			if flat_distance(actor.position,observer)>1.9:
+				return move(person,observer,dt,1.65)
+			actor.orient(observer-actor.position)
+			person.last_thanks = day
+			sandbox.remember(person,"Agradeci ao jogador pela ajuda.",1)
+			sandbox.news = "%s veio agradecer pela sua ajuda." % person.name
+			return reconsider(person)
+		_:
+			if actor.position.distance_to(person.goal)<1.5 or rng.randf()<dt*.008:
+				person.goal=safe_position(center.x+rng.randf_range(-15,15),center.z+rng.randf_range(-15,15))
+			return move(person,person.goal,dt)
+	return 0.0
+
+func reconsider(person: Dictionary) -> float:
+	person.decision_wait = 0.0
+	return 0.0
+
+func flat_distance(a: Vector3,b: Vector3) -> float:
+	return Vector2(a.x-b.x,a.z-b.z).length()
+
+func dry_refuge(origin: Vector3, near: Vector3) -> Vector3:
+	if economy.dry(near): return near
+	var best := origin
+	var cost := INF
+	for radius in [2.0,4.0,7.0,10.0]:
+		for i in range(8):
+			var angle := i*TAU/8.0
+			var point := near+Vector3(cos(angle)*radius,0,sin(angle)*radius)
+			if not economy.dry(point): continue
+			var score: float = flat_distance(origin,point)+radius*.65
+			if score<cost:
+				cost = score
+				best = point
+		if cost<INF: break
+	return best
 
 func sync_visuals(observer: Vector3,radius: float,overview: bool) -> void:
 	for p in people:

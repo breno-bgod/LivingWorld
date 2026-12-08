@@ -1,0 +1,71 @@
+extends RefCounted
+
+const Memory = preload("res://scripts/social_memory.gd")
+
+func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: float, sawyer: int) -> Dictionary:
+	var result := {"task":"wander","score":10.0,"reason":"Quero circular pela vila.","target":-1}
+	var adult: bool = person.age>=18.0 and person.age<65.0
+	var night := hour<6.0 or hour>=21.0
+	var actor: Node3D = person.actor
+	var economy = village.economy
+	var attitude := Memory.attitude(person,village.day)
+	var fatigue := 100.0-float(person.energy)
+	var home_dry: bool = economy.dry(person.home)
+	if night or fatigue>43.0 or storm>.78:
+		var score := 26.0 + fatigue*.54 + (34.0 if night else 0.0) + (15.0 if storm>.78 else 0.0)
+		offer(result,"rest",score, "Preciso descansar." if fatigue>43.0 or night else "Quero me abrigar da tempestade.")
+	if person.hunger>=42.0 and village.food>=1.0 and person.get("last_extra_meal",-1)!=village.day and economy.dry(economy.granary_position):
+		offer(result,"eat",65.0+person.hunger*.25,"Estou com fome e há comida no celeiro.")
+	if not home_dry:
+		offer(result,"shelter",76.0,"Minha casa está alagada. Vou ficar em terreno seco.")
+	if person.get("recovery_left",0.0)>0.0:
+		offer(result,"shelter",91.0,"Acabei de escapar da enchente. Preciso me recompor em abrigo.")
+	for relative in village.people:
+		if not relative.alive or relative.id==person.id: continue
+		if relative.id!=person.partner and relative.id not in person.parents and person.id not in relative.parents: continue
+		if actor.position.distance_squared_to(relative.actor.position)>420.0: continue
+		var position: Vector3 = relative.actor.position
+		if village.terrain.depth(position.x,position.z)>.35:
+			offer(result,"family",108.0,"Vi %s perto da enchente. Vou acompanhá-lo da margem." % relative.name,relative.id)
+		elif not night and person.get("last_family_visit",-1)!=village.day:
+			var need: float = (100.0-person.happiness)*.38 + person.personality*9.0
+			offer(result,"visit_family",17.0+need,"Quero passar um tempo com %s." % relative.name,relative.id)
+	if person.get("cargo",0)>0:
+		offer(result,"haul_logs",88.0,"Já estou levando toras ao depósito.")
+	if person.get("food_cargo",0)>0:
+		offer(result,"haul_food",88.0,"Vou descarregar a caixa no celeiro.")
+	if person.get("mill_cargo",false):
+		offer(result,"saw",88.0,"Estou levando a tora à bancada da serraria.")
+	if not village.sites.is_empty() and person.id in village.sites[0].crew:
+		var site: Dictionary = village.sites[0]
+		var role: int = site.crew.find(person.id)
+		var waiting: bool = role==1 and not site.load and (economy.planks==0 or not economy.dry(economy.mill_position))
+		waiting = waiting or (role==2 and (site.level<8.0 or site.delivered<2)) or (role==3 and (site.level<8.0 or site.delivered<3))
+		if not waiting:
+			offer(result,"site",87.0 if role==1 and site.load else 53.0,"Minha função na obra é %s." % village.BUILD_ROLES[role].to_lower())
+	if not night and adult:
+		var diligence: float = person.personality*7.0
+		if person.id==sawyer:
+			offer(result,"saw",52.0+diligence,"O depósito tem toras para a serraria.")
+		if economy.field_food>0 and (person.career=="agricultor" or (village.food<26 and person.career=="desempregado")):
+			offer(result,"farm",49.0+diligence+(18.0 if village.food<26 else 0.0),"O celeiro precisa de comida." if village.food<26 else "A colheita está pronta para levar.")
+		if person.career=="pescador" and hour>=7.0 and hour<18.0 and is_instance_valid(village.fish_ecology):
+			offer(result,"fish",41.0+diligence+(13.0 if village.food<26 else 0.0),"Quero trazer peixe para o celeiro.")
+		if person.career=="lenhador" and hour>=7.0 and hour<18.0:
+			var scarcity: bool = village.timber<3 and economy.planks<4
+			offer(result,"wood",42.0+diligence+(12.0 if scarcity else 0.0),"Falta madeira na vila." if scarcity else "Vou trabalhar no bosque.")
+	if observer.is_finite():
+		var gap := actor.position.distance_to(observer)
+		var avoiding: bool = person.get("task","")=="avoid_player"
+		if attitude.x>=4.0 and gap<(10.0 if avoiding else 7.0):
+			offer(result,"avoid_player",68.0+attitude.x*1.5,"Ainda me lembro da ameaça. Vou manter distância do jogador.")
+		elif not night and attitude.y>=3.0 and attitude.x<2.0 and gap<11.0 and person.age>=6 and person.get("last_thanks",-10)<village.day:
+			offer(result,"thank_player",59.0+minf(10.0,attitude.y),"Lembro da ajuda que o jogador deu. Quero agradecer.")
+	return result
+
+func offer(result: Dictionary, task: String, score: float, reason: String, target: int = -1) -> void:
+	if score<=result.score: return
+	result.task = task
+	result.score = score
+	result.reason = reason
+	result.target = target
