@@ -321,7 +321,7 @@ func _physics_process(dt: float) -> void:
 	update_grass()
 	aquatic.refresh(player.position,camera_overview,aquatic_enabled)
 	aquatic.set_weather(world_time,storm)
-	cascade.simulate(world_time,storm,player.position,cascades_enabled,camera_overview)
+	cascade.simulate(world_time,storm,player.position,cascades_enabled,camera_overview,clampf(sun.light_energy,.12,1.0),water_quality)
 	debris.simulate(sim_dt,world_time,storm,player.position,camera_overview)
 	fish_ecology.render_near(player.position,dt,world_time,fish_visuals_enabled,camera_overview)
 	update_camera(dt)
