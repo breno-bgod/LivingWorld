@@ -8,6 +8,7 @@ var water_offset = 0.0
 var water_node: MeshInstance3D
 var terrain_node: MeshInstance3D
 var water_material: ShaderMaterial
+var terrain_material: ShaderMaterial
 var heights = PackedFloat32Array()
 var levels = PackedFloat32Array()
 var factors = PackedFloat32Array()
@@ -124,14 +125,24 @@ func biome(x: float,z: float) -> String:
 	if height(x,z)>105: return "mountain"
 	return "field" if wet(x,z)<.37 else "forest"
 
-func ground_color(x: float,z: float) -> Color:
+# Shared broad vegetation potential for the ground material and grass placement.
+# Water coverage is applied separately so flood/drought can update the shoreline.
+func ground_cover(x: float,z: float) -> float:
+	var moisture = wet(x,z)
+	var patch = noise_at(x/19.0,z/19.0,world_seed+849)
+	var alpine = 1.0-smoothstep(95.0,116.0,height(x,z))
+	return smoothstep(.22,.80,moisture*.70+patch*.45)*alpine
+
+func ground_dry_color(x: float,z: float) -> Color:
 	var y = height(x,z)
 	var n = noise_at(x/19,z/19,world_seed+49)
 	var grass = Color(.37,.54,.31).lerp(Color(.64,.65,.35),1.0-smoothstep(.27,.48,wet(x,z)))
 	grass = grass.lerp(Color(.49,.50,.46),smoothstep(95.,116.,y))
+	return grass * (0.87+n*.23)
+
+func ground_color(x: float,z: float) -> Color:
 	var sand = Color(.66,.65,.47).lerp(Color(.45,.49,.35),smoothstep(0.,3.,depth(x,z)))
-	var c = grass.lerp(sand,smoothstep(-2.2,0.1,signed_depth(x,z)))
-	return c * (0.87+n*.23)
+	return ground_dry_color(x,z).lerp(sand,smoothstep(-2.2,0.1,signed_depth(x,z)))
 
 func build_terrain() -> void:
 	if terrain_node: terrain_node.queue_free()
@@ -144,17 +155,19 @@ func build_terrain() -> void:
 			var c = Vector3(i*STEP,heights[idx(i,j+1)],(j+1)*STEP)
 			var d = Vector3((i+1)*STEP,heights[idx(i+1,j+1)],(j+1)*STEP)
 			for p in [a,b,c,b,d,c]:
-				st.set_color(ground_color(p.x,p.z))
+				st.set_color(ground_dry_color(p.x,p.z))
+				st.set_uv(Vector2(ground_cover(p.x,p.z),sample(levels,p.x,p.z)-p.y))
+				st.set_uv2(Vector2(sample(factors,p.x,p.z),0.0))
 				st.add_vertex(p)
 	st.generate_normals()
 	var mesh = st.commit()
 	terrain_node = MeshInstance3D.new()
 	terrain_node.mesh = mesh
-	var mat = StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = .95
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	terrain_node.material_override = mat
+	terrain_material = ShaderMaterial.new()
+	terrain_material.shader = preload("res://shaders/terrain_cover.gdshader")
+	terrain_material.set_shader_parameter("seed_offset",Vector2(float(world_seed % 997)*.137,float(world_seed % 613)*.271))
+	terrain_material.set_shader_parameter("water_offset",water_offset)
+	terrain_node.material_override = terrain_material
 	add_child(terrain_node)
 
 func clip_triangle(points: Array) -> Array:
@@ -168,6 +181,8 @@ func clip_triangle(points: Array) -> Array:
 	return out
 
 func build_water() -> void:
+	if terrain_material:
+		terrain_material.set_shader_parameter("water_offset",water_offset)
 	if water_node: water_node.queue_free()
 	var st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

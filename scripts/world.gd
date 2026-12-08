@@ -128,7 +128,8 @@ func update_grass() -> void:
 			var x=i+terrain.rand_at(i,j,seed_value+601)
 			var z=j+terrain.rand_at(i,j,seed_value+602)
 			if x<1 or z<1 or x>1023 or z>1023 or terrain.depth(x,z)>.05: continue
-			if terrain.rand_at(i,j,seed_value+603)<.36: continue
+			var cover: float = terrain.ground_cover(x,z)*(1.0-smoothstep(-2.6,-.2,terrain.signed_depth(x,z)))
+			if terrain.rand_at(i,j,seed_value+603)>lerpf(.02,.82,cover): continue
 			var r=terrain.rand_at(i,j,seed_value+604)
 			var basis=Basis(Vector3.UP,r*TAU).scaled(Vector3.ONE*(.5+r*.6))
 			mm.set_instance_transform(count,Transform3D(basis,Vector3(x,terrain.height(x,z),z)))
