@@ -4,6 +4,7 @@ const Forest = preload("res://scripts/trees.gd")
 const Actor = preload("res://scripts/actor.gd")
 const Society = preload("res://scripts/society.gd")
 const Geo = preload("res://scripts/geometry.gd")
+const GrassAtlas = preload("res://scripts/grass_atlas.gd")
 var terrain
 var forest
 var player
@@ -14,6 +15,9 @@ var grass: MultiMeshInstance3D
 var grass_material: ShaderMaterial
 var grass_cell = Vector2i(-999,-999)
 var grass_count = 1600
+var grass_trails: Array[Vector4] = []
+var last_grass_step = Vector3(-10000.0,0.0,-10000.0)
+var grass_step_time = -1000.0
 var clock = 420.0
 var day = 0
 var world_time = 0.0
@@ -96,25 +100,53 @@ func _ready() -> void:
 func create_grass() -> void:
 	var st=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(4):
-		var a=i/4.
-		var b=(i+1)/4.
-		for uv in [Vector2(0,a),Vector2(1,a),Vector2(0,b),Vector2(1,a),Vector2(1,b),Vector2(0,b)]:
-			st.set_uv(uv)
-			st.add_vertex(Vector3((uv.x-.5)*.12*(1.-uv.y),uv.y*.68,0))
+	# Two crossed, subdivided cards; roots fixed and tips bend smoothly.
+	for card in range(2):
+		var axis = Vector3(1,0,0) if card==0 else Vector3(0,0,1)
+		for i in range(3):
+			var a=i/3.0
+			var b=(i+1)/3.0
+			for uv in [Vector2(0,a),Vector2(1,a),Vector2(0,b),Vector2(1,a),Vector2(1,b),Vector2(0,b)]:
+				st.set_uv(uv)
+				st.add_vertex(axis*((uv.x-.5)*.86)+Vector3.UP*(uv.y*.80))
 	st.generate_normals()
 	grass=MultiMeshInstance3D.new()
 	var mm=MultiMesh.new()
 	mm.transform_format=MultiMesh.TRANSFORM_3D
 	mm.use_colors=true
+	mm.use_custom_data=true
 	mm.mesh=st.commit()
 	mm.instance_count=grass_count
 	grass.multimesh=mm
 	grass_material=ShaderMaterial.new()
 	grass_material.shader=preload("res://shaders/grass.gdshader")
-	grass.material_override=grass_material
+	grass_material.set_shader_parameter("main_texture",GrassAtlas.make_texture())
+	grass_material.set_shader_parameter("texture_count",Vector2(4,4))
+	grass_material.set_shader_parameter("tile_pixels",48.0)
 	grass.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	grass.material_override=grass_material
+	# Allow for shader-driven wind and trampling outside the unbent mesh.
+	grass.extra_cull_margin=2.0
 	add_child(grass)
+
+func update_grass_trails(old: Vector3) -> void:
+	var p: Vector3 = player.position
+	var grounded: bool = terrain.depth(p.x,p.z)<.12
+	var moved = Vector2(p.x-old.x,p.z-old.z).length()
+	var step_dist = Vector2(p.x-last_grass_step.x,p.z-last_grass_step.z).length()
+	if grounded and moved>.001 and step_dist>.40 and world_time-grass_step_time>.18:
+		grass_trails.push_front(Vector4(p.x,p.z,terrain.height(p.x,p.z),world_time))
+		if grass_trails.size()>4: grass_trails.pop_back()
+		last_grass_step=p
+		grass_step_time=world_time
+	grass_material.set_shader_parameter("player_active",1.0 if grounded else 0.0)
+	for i in range(4):
+		var value = Vector4.ZERO
+		if i<grass_trails.size():
+			var trail: Vector4 = grass_trails[i]
+			var strength = clampf(1.0-(world_time-trail.w)/3.0,0.0,1.0)
+			value=Vector4(trail.x,trail.y,trail.z,strength)
+		grass_material.set_shader_parameter("trail_%d" % i,value)
 
 func update_grass() -> void:
 	var c=Vector2i(floori(player.position.x/7),floori(player.position.z/7))
@@ -134,6 +166,9 @@ func update_grass() -> void:
 			var basis=Basis(Vector3.UP,r*TAU).scaled(Vector3.ONE*(.5+r*.6))
 			mm.set_instance_transform(count,Transform3D(basis,Vector3(x,terrain.height(x,z),z)))
 			mm.set_instance_color(count,Color(.24+r*.15,.48+r*.20,.17+r*.10))
+			var col = mini(3,floori(terrain.rand_at(i,j,seed_value+605)*4.0))
+			var row = mini(3,floori(terrain.rand_at(i,j,seed_value+606)*4.0))
+			mm.set_instance_custom_data(count,Color((col+.5)/4.0,(row+.5)/4.0,r,1.0))
 			count+=1
 	mm.visible_instance_count=count
 
@@ -217,6 +252,7 @@ func _physics_process(dt: float) -> void:
 	grass_material.set_shader_parameter("world_time",world_time)
 	grass_material.set_shader_parameter("storm",storm)
 	grass_material.set_shader_parameter("player_position",player.position)
+	update_grass_trails(old)
 	if terrain.water_material:
 		terrain.water_material.set_shader_parameter("world_time",world_time)
 		terrain.water_material.set_shader_parameter("storm",storm)

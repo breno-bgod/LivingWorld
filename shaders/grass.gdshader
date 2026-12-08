@@ -1,30 +1,78 @@
-// Adapted wind concept: gennai, Grass Wind Shader (MIT), 2026.
+// Atlas selection and trampling adapted from the user's supplied shader.
+// Retains the prior wind concept (gennai, Grass Wind Shader, MIT).
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
-uniform float world_time = 0.;
-uniform float wind_strength = .55;
-uniform float storm = 0.;
+
+uniform sampler2D main_texture : source_color, filter_nearest, repeat_disable;
+uniform vec2 texture_count = vec2(4.0, 4.0);
+uniform float tile_pixels = 48.0;
+uniform float world_time = 0.0;
+uniform float wind_strength : hint_range(0.0, 1.5) = 0.55;
+uniform float storm = 0.0;
 uniform vec3 player_position;
+uniform float player_active = 1.0;
+// xz position, ground height, remaining strength
+uniform vec4 trail_0 = vec4(0.0);
+uniform vec4 trail_1 = vec4(0.0);
+uniform vec4 trail_2 = vec4(0.0);
+uniform vec4 trail_3 = vec4(0.0);
+
+varying vec2 atlas_uv;
+varying vec3 blade_color;
 varying float blade_h;
 varying float gust;
-varying vec3 blade_color;
-float hash2(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
-float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash2(i),hash2(i+vec2(1.,0.)),f.x),mix(hash2(i+vec2(0.,1.)),hash2(i+vec2(1.,1.)),f.x),f.y);}
-void vertex(){
- vec3 root=MODEL_MATRIX[3].xyz;
- float h=UV.y;
- vec2 wd=normalize(vec2(1.,.35));
- gust=noise2(root.xz*.10-wd*world_time*1.6);
- float bend=(.12+gust)*wind_strength*(1.+storm*1.5)+sin(world_time*6.+hash2(root.xz)*40.)*.08;
- vec2 delta=root.xz-player_position.xz;
- float near=1.-smoothstep(.1,1.1,length(delta));
- vec2 push=delta/max(length(delta),.01)*near*.55;
- vec2 off=(wd*bend+push)*h*h;
- VERTEX+=inverse(mat3(MODEL_MATRIX))*vec3(off.x,-dot(off,off)*.35,off.y);
- blade_h=h;
- blade_color=COLOR.rgb;
+
+float hash2(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
 }
-void fragment(){
- ALBEDO=mix(vec3(.055,.18,.055),blade_color,blade_h)+vec3(.09,.14,.03)*gust*blade_h;
- ROUGHNESS=.9;
+float noise2(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f*f*(3.0-2.0*f);
+	return mix(mix(hash2(i),hash2(i+vec2(1.0,0.0)),f.x),
+		mix(hash2(i+vec2(0.0,1.0)),hash2(i+vec2(1.0,1.0)),f.x),f.y);
+}
+vec3 pressure_at(vec3 root, vec4 point) {
+	vec2 d = root.xz - point.xy;
+	float dist = length(d);
+	float pressure = (1.0-smoothstep(0.15,1.05,dist))
+		*(1.0-smoothstep(0.5,1.6,abs(root.y-point.z)))*point.w;
+	return vec3(d/max(dist,0.12)*pressure,pressure);
+}
+void vertex() {
+	vec3 root = MODEL_MATRIX[3].xyz;
+	float h = clamp(UV.y,0.0,1.0);
+	vec2 wd = normalize(vec2(1.0,0.35));
+	float phase = INSTANCE_CUSTOM.z * 6.283185;
+	gust = noise2(root.xz*0.1-wd*world_time*1.25);
+	float sway = ((0.12+gust*0.42)*wind_strength*(1.0+storm*1.5)
+		+ sin(world_time*4.4+phase)*0.045*wind_strength);
+	vec3 push = pressure_at(root,vec4(player_position.xz,player_position.y,player_active));
+	vec3 p0 = pressure_at(root,trail_0);
+	vec3 p1 = pressure_at(root,trail_1);
+	vec3 p2 = pressure_at(root,trail_2);
+	vec3 p3 = pressure_at(root,trail_3);
+	if (p0.z > push.z) { push = p0; }
+	if (p1.z > push.z) { push = p1; }
+	if (p2.z > push.z) { push = p2; }
+	if (p3.z > push.z) { push = p3; }
+	float press = clamp(push.z,0.0,1.0);
+	vec2 away = push.xy + wd*0.12*press;
+	vec2 off = (wd*sway*(1.0-press*0.72)+away*0.47)*h*h;
+	VERTEX.y *= 1.0-press*0.72*h;
+	VERTEX += inverse(mat3(MODEL_MATRIX))*vec3(off.x,0.0,off.y);
+	// Instance custom channels select cells independently of vegetation tint.
+	vec2 tile = clamp(floor(INSTANCE_CUSTOM.xy*texture_count),vec2(0.0),texture_count-vec2(1.0));
+	vec2 local_uv = vec2(UV.x,1.0-UV.y);
+	atlas_uv = (tile + mix(vec2(0.5/tile_pixels),vec2(1.0-0.5/tile_pixels),local_uv))/texture_count;
+	blade_h = h;
+	blade_color = COLOR.rgb;
+}
+void fragment() {
+	vec4 texel = texture(main_texture,atlas_uv);
+	if (texel.a < 0.5) { discard; }
+	vec3 tint = mix(vec3(0.64,0.72,0.55),blade_color*1.6,0.70);
+	ALBEDO = clamp(texel.rgb*tint*(0.87+blade_h*0.20)+vec3(0.035,0.05,0.015)*gust*blade_h,vec3(0.0),vec3(1.0));
+	ROUGHNESS = 0.95;
 }
