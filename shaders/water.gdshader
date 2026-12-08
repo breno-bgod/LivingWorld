@@ -1,31 +1,143 @@
+// World-space ocean shading inspired by the supplied ray-marched sea/sky demo.
+// Native 3D water mesh, analytical wave gradients and an inexpensive sky model.
+// Optional local ray refinement is shading-only, not a full-screen ray marcher.
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never;
+render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
+
 uniform float world_time = 0.0;
 uniform float storm = 0.0;
-uniform float water_clarity = 1.1;
+uniform float rain_amount = 0.0;
+uniform float water_clarity : hint_range(0.2, 3.0) = 1.1;
 uniform float daylight = 1.0;
+uniform vec3 sun_direction = vec3(0.45,0.70,0.55);
+uniform vec3 horizon_color : source_color = vec3(0.55,0.68,0.70);
+uniform vec3 zenith_color : source_color = vec3(0.15,0.37,0.68);
+uniform vec3 sun_color : source_color = vec3(1.0,0.91,0.75);
+uniform int water_quality : hint_range(0, 2) = 1;
+uniform vec2 water_observer = vec2(512.0);
+uniform float overview = 0.0;
+
 varying vec2 world_xz;
 varying float water_depth;
-void vertex(){
- world_xz=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
- water_depth=UV.x;
- VERTEX.y+=sin(dot(world_xz,vec2(1.2,.65))-world_time*1.8)*.035*smoothstep(0.,.65,water_depth)*(1.+storm*2.);
+varying float marine;
+varying float river_weight;
+varying float vertex_wave;
+
+float hash21(vec2 p) {
+	vec3 h=fract(vec3(p.xyx)*0.1031);
+	h+=dot(h,h.yzx+33.33);
+	return fract((h.x+h.y)*h.z);
 }
-void fragment(){
- float d=max(water_depth,0.0);
- float a=dot(world_xz,vec2(1.2,.65))-world_time*1.8;
- float b=dot(world_xz,vec2(-.8,1.85))-world_time*2.4;
- float wet=smoothstep(0.,.45,d);
- vec3 n=normalize(vec3(-cos(a)*.10*(1.+storm),1.,-cos(b)*.12*(1.+storm)));
- float f=.0204+.9796*pow(1.-clamp(dot(n,vec3(.5,.707,.5)),0.,1.),5.);
- float absorption=1.-exp(-d/(2.6*water_clarity));
- vec3 c=mix(vec3(.29,.60,.48),vec3(.035,.23,.28),absorption);
- c=mix(c,vec3(.55,.73,.79),f*.6*wet);
- float foam=(1.-smoothstep(.04,.43+storm*.25,d))*smoothstep(.25,.85,sin(a*.7+sin(b))*.5+.5)*wet;
- float caustic=pow(max(0.,sin(a+sin(b))*sin(b+cos(a))),6.)*exp(-d*.9);
- c+=vec3(.13,.20,.11)*caustic*wet;
- c=mix(c,vec3(.83,.90,.84),foam*.42);
- c+=pow(max(0.,sin(a)*.5+.5),16.)*.04*wet;
- ALBEDO=c*mix(.35,1.,daylight);
- ALPHA=clamp(.10+absorption*.89+foam*.25,0.,.98);
+
+// x = displacement, yz = analytical gradient in world XZ.
+vec3 wave(vec2 p,vec2 dir,float k,float amp,float speed,float chop) {
+	float a=dot(p,dir)*k-world_time*speed;
+	float s=sin(a);
+	float c=cos(a);
+	float h=s+chop*(s*s-0.5);
+	float dh=(1.0+2.0*chop*s)*c;
+	return vec3(h*amp,dir*k*amp*dh);
+}
+
+vec3 wave_field(vec2 p,float sea,float river,float detail) {
+	float wind=1.0+storm*1.9;
+	vec3 w=wave(p,vec2(0.866,0.5),mix(1.1,0.39,sea),mix(0.025,0.22,sea)*wind,0.95,0.22*sea);
+	w+=wave(p,vec2(-0.342,0.940),mix(1.9,0.71,sea),mix(0.018,0.105,sea)*wind,1.37,0.16*sea);
+	w+=wave(p,vec2(0.0,1.0),2.3,mix(0.012,0.045,river)*wind,mix(1.0,2.4,river),0.06);
+	if (detail>0.001) {
+		w+=wave(p,vec2(0.6,-0.8),3.9,mix(0.012,0.028,sea)*wind*detail,2.8,0.08);
+		w+=wave(p,vec2(-0.8,-0.6),6.4,0.009*wind*detail,3.5,0.0);
+	}
+	return w;
+}
+
+vec3 reflected_sky(vec3 ray) {
+	float up=clamp(ray.y,0.0,1.0);
+	float haze=pow(1.0-up,3.0);
+	vec3 c=mix(zenith_color,horizon_color,haze);
+	float mu=max(dot(normalize(ray),normalize(sun_direction)),0.0);
+	// Broad blue-sky phase plus a forward sun lobe, rather than hundreds of
+	// atmospheric optical-depth integration samples per pixel.
+	float rayleigh=0.75+0.25*mu*mu;
+	float glow=pow(mu,12.0)*0.19+pow(mu,180.0)*0.55;
+	c*=rayleigh;
+	c+=sun_color*glow*daylight*(1.0-storm*0.85);
+	vec3 overcast=mix(horizon_color,vec3(0.32,0.39,0.44),0.65);
+	return mix(c,overcast,storm*0.48)*mix(0.28,1.0,daylight);
+}
+
+void vertex() {
+	world_xz=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
+	water_depth=max(UV.x,0.0);
+	marine=clamp(UV.y,0.0,1.0);
+	river_weight=clamp(UV2.x,0.0,1.0);
+	float edge=smoothstep(0.0,mix(0.65,2.1,marine),water_depth);
+	// The hydrology mesh is coarse: keep displacement restrained to avoid
+	// opening holes at the clipped shoreline or altering gameplay depth.
+	float h=wave_field(world_xz,marine,river_weight,0.0).x;
+	vertex_wave=clamp(h,-0.28,0.28)*edge*0.48;
+	VERTEX.y+=vertex_wave;
+}
+
+void fragment() {
+	float d=max(water_depth,0.0);
+	float sea=clamp(marine,0.0,1.0);
+	float river=clamp(river_weight,0.0,1.0);
+	float edge=smoothstep(0.0,mix(0.65,2.1,sea),d);
+	float footprint=length(fwidth(world_xz));
+	float nearby=1.0-smoothstep(24.0,55.0,length(world_xz-water_observer));
+	float detail=(1.0-smoothstep(0.08,0.34,footprint))*(1.0-overview);
+	detail*=water_quality>0?1.0:0.0;
+	vec3 eye=normalize((INV_VIEW_MATRIX*vec4(VIEW,0.0)).xyz);
+	vec2 p=world_xz;
+	// Three bounded local ray steps approximate the intersection with the
+	// wave height field, solely for surface shading in Detailed mode.
+	// Uses the actual orthographic camera view; never moves the shoreline.
+	if (water_quality==2 && sea>0.3 && nearby>0.01 && detail>0.01 && eye.y>0.15) {
+		vec2 along=eye.xz/max(eye.y,0.25);
+		float offset=0.0;
+		for (int step_index=0;step_index<3;step_index++) {
+			float h=wave_field(world_xz+along*offset,sea,river,0.0).x*edge;
+			offset=clamp(h-vertex_wave,-0.55,0.55);
+		}
+		p+=along*offset*nearby*detail;
+	}
+	vec3 wf=wave_field(p,sea,river,detail);
+	vec2 slope=wf.yz*edge*(1.0-overview*0.65);
+	vec3 n=normalize(vec3(-slope.x,1.0,-slope.y));
+	float fresnel=0.0204+0.9796*pow(1.0-clamp(dot(n,eye),0.0,1.0),5.0);
+	vec3 refl=reflect(-eye,n);
+	vec3 sky=reflected_sky(refl);
+	vec3 light=normalize(sun_direction);
+	float absorption=1.0-exp(-d/(mix(2.6,4.0,sea)*water_clarity));
+	vec3 shallow=mix(vec3(0.25,0.56,0.43),vec3(0.20,0.61,0.57),sea);
+	vec3 deep=mix(vec3(0.035,0.22,0.25),vec3(0.018,0.10,0.22),sea);
+	vec3 base=mix(shallow,deep,absorption)*mix(0.25,1.0,daylight);
+	base*=mix(1.0,0.72,storm);
+	vec3 color=mix(base,sky,clamp((0.12+fresnel*0.82)*edge,0.0,0.95));
+	// Fine crests and shallow caustic highlights are independent of the mesh.
+	float a=dot(p,vec2(1.2,0.65))-world_time*1.8;
+	float b=dot(p,vec2(-0.8,1.85))-world_time*2.4;
+	float coast=(1.0-smoothstep(0.08,0.7+storm*0.35,d))*smoothstep(0.02,0.16,d);
+	float foam_line=smoothstep(0.25,0.87,sin(a*0.7+sin(b))*0.5+0.5);
+	float crest=smoothstep(0.24,0.47,wf.x)*sea*smoothstep(0.5,1.0,storm+0.25)*edge;
+	float foam=clamp(coast*foam_line*mix(0.55,0.95,sea)+crest*0.7,0.0,1.0);
+	float caustic=pow(max(0.0,sin(a+sin(b))*sin(b+cos(a))),6.0)*exp(-d*0.9);
+	color+=vec3(0.10,0.16,0.10)*caustic*edge*detail*daylight;
+	float glint=pow(max(dot(refl,light),0.0),mix(120.0,35.0,storm))*daylight;
+	color+=sun_color*glint*0.38*edge*(1.0-storm*0.65);
+	color=mix(color,vec3(0.82,0.89,0.86)*mix(0.28,1.0,daylight),foam*0.65);
+	// Cheap rain-impact ripple on nearby water, separate from terrain ripples.
+	if (rain_amount>0.02 && nearby*detail>0.01) {
+		vec2 cell=p*2.2;
+		vec2 id=floor(cell);
+		float phase=fract(world_time*0.9+hash21(id));
+		float r=length(fract(cell)-vec2(0.5));
+		float ring=(1.0-smoothstep(0.014,0.065,abs(r-phase*0.43)))*(1.0-phase);
+		color+=vec3(0.16,0.23,0.26)*ring*rain_amount*nearby*detail*edge;
+	}
+	float haze=smoothstep(55.0,370.0,length(world_xz-water_observer))*0.26*(1.0-overview);
+	color=mix(color,horizon_color*mix(0.28,1.0,daylight),haze);
+	ALBEDO=clamp(color,vec3(0.0),vec3(1.0));
+	ALPHA=clamp(0.08+absorption*0.92+foam*0.45+fresnel*edge*0.18,0.0,0.99);
 }

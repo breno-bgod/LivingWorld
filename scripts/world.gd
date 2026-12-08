@@ -12,6 +12,8 @@ var player
 var society
 var camera: Camera3D
 var sun: DirectionalLight3D
+var atmosphere: Environment
+var water_quality = 1
 var grass: MultiMeshInstance3D
 var grass_material: ShaderMaterial
 var grass_cell = Vector2i(-999,-999)
@@ -65,6 +67,7 @@ func _ready() -> void:
 	e.ambient_light_color=Color(.80,.86,.84)
 	e.ambient_light_energy=.65
 	env.environment=e
+	atmosphere=e
 	add_child(env)
 	sun=DirectionalLight3D.new()
 	sun.rotation_degrees=Vector3(-50,-35,0)
@@ -100,6 +103,7 @@ func _ready() -> void:
 	add_child(camera)
 	camera.current=true
 	update_camera(1.)
+	update_atmosphere()
 	society.sync_visuals(player.position,maxf(45.0,zoom*2.5+8.0),camera_overview)
 	create_grass()
 	create_ui()
@@ -264,10 +268,7 @@ func _physics_process(dt: float) -> void:
 	grass_material.set_shader_parameter("storm",storm)
 	grass_material.set_shader_parameter("player_position",player.position)
 	update_grass_trails(old)
-	if terrain.water_material:
-		terrain.water_material.set_shader_parameter("world_time",world_time)
-		terrain.water_material.set_shader_parameter("storm",storm)
-		terrain.water_material.set_shader_parameter("daylight",light)
+	update_atmosphere()
 	forest.update_visible(player.position)
 	update_grass()
 	update_camera(dt)
@@ -321,6 +322,45 @@ func update_character_weather(dt: float,daylight: float) -> void:
 	player.update_wetness(dt,rain_amount,temp,society.sheltered_at(pos,1.8),terrain.depth(pos.x,pos.z))
 	player.apply_wet_visual(rain_amount,t,1.0 if detail else 0.0,daylight)
 	society.update_character_weather(dt,rain_amount,temp,t,pos,detail,daylight)
+
+# Approximate atmosphere shared by the background, light and water reflections.
+# No cubemap generation, no screen sampling and no optical-depth marching.
+func update_atmosphere() -> void:
+	var hour=clock/60.0
+	var angle=(hour-6.0)/12.0*PI
+	var altitude=sin(angle)
+	var solar=Vector3(cos(angle)*.85,altitude,sin(angle)*.53).normalized()
+	var day_light=smoothstep(-.16,.22,altitude)
+	var twilight=(1.0-smoothstep(.02,.34,absf(altitude)))*smoothstep(-.22,-.02,altitude)
+	var horizon=Color(.075,.095,.16).lerp(Color(.56,.70,.77),day_light)
+	horizon=horizon.lerp(Color(.86,.49,.32),twilight*.70)
+	var zenith=Color(.025,.04,.10).lerp(Color(.17,.39,.70),day_light)
+	var sunlight=Color(1.0,.94,.84).lerp(Color(1.0,.60,.31),twilight*.75)
+	horizon=horizon.lerp(Color(.37,.43,.49),storm*.55)
+	zenith=zenith.lerp(Color(.24,.30,.36),storm*.65)
+	if atmosphere:
+		atmosphere.background_color=horizon
+		atmosphere.ambient_light_color=Color(.36,.43,.62).lerp(Color(.80,.86,.84),day_light).lerp(Color(.58,.63,.70),storm*.45)
+		atmosphere.ambient_light_energy=lerpf(.27,.65,day_light)
+	# DirectionalLight3D shines along local -Z. The sun is lowered at night;
+	# the small residual light keeps exploration readable.
+	var light_vector=Vector3(solar.x,maxf(solar.y,.08),solar.z).normalized()
+	sun.look_at(sun.global_position-light_vector,Vector3.UP)
+	sun.light_color=sunlight
+	sun.light_energy=lerpf(.12,1.0,day_light)*(1.0-storm*.45)
+	if terrain.water_material:
+		var mat: ShaderMaterial=terrain.water_material
+		mat.set_shader_parameter("world_time",fmod(world_time,8192.0))
+		mat.set_shader_parameter("storm",storm)
+		mat.set_shader_parameter("rain_amount",rain_amount)
+		mat.set_shader_parameter("daylight",day_light)
+		mat.set_shader_parameter("sun_direction",light_vector)
+		mat.set_shader_parameter("horizon_color",horizon)
+		mat.set_shader_parameter("zenith_color",zenith)
+		mat.set_shader_parameter("sun_color",sunlight)
+		mat.set_shader_parameter("water_quality",water_quality)
+		mat.set_shader_parameter("water_observer",Vector2(player.position.x,player.position.z))
+		mat.set_shader_parameter("overview",1.0 if camera_overview else 0.0)
 
 func rainfall() -> float:
 	return .015 if climate==1 else (.92 if climate in [2,3] else [.68,.27,.52,.42][floori(day/90.)%4])
@@ -494,6 +534,14 @@ func create_ui() -> void:
 	wet_toggle.button_pressed=character_wet_detail
 	wet_toggle.toggled.connect(func(enabled: bool): character_wet_detail=enabled)
 	box.add_child(wet_toggle)
+	var water_option=OptionButton.new()
+	water_option.add_item("Água: leve",0)
+	water_option.add_item("Água: equilibrada",1)
+	water_option.add_item("Água: detalhada",2)
+	water_option.select(water_quality)
+	water_option.item_selected.connect(func(index: int): water_quality=index)
+	box.add_child(water_option)
+	button(box,"Visitar costa",visit_coast)
 	button(box,"Visitar lago",func(): player.position=Vector3(terrain.lake.x+60,base_height(terrain.lake.x+60,terrain.lake.y),terrain.lake.y))
 	inventory_label=Label.new()
 	box.add_child(inventory_label)
@@ -513,6 +561,36 @@ func create_ui() -> void:
 	msg.add_theme_font_size_override("font_size",24)
 	rotate_prompt.hide()
 	update_hud()
+
+# Find an actual dry shore beside marine water rather than guessing a coast
+# coordinate. Search the coarse terrain grid only when the button is pressed.
+func visit_coast() -> void:
+	var best=INF
+	var destination: Vector3=player.position
+	for z in range(1,terrain.GRID):
+		for x in range(1,terrain.GRID):
+			var wx: float=x*terrain.STEP
+			var wz: float=z*terrain.STEP
+			var sd: float=terrain.signed_depth(wx,wz)
+			if sd>-.12 or sd<-5.0: continue
+			if terrain.sample(terrain.factors,wx,wz)>.12: continue
+			var near_sea=false
+			for offset in [Vector2(terrain.STEP,0),Vector2(-terrain.STEP,0),Vector2(0,terrain.STEP),Vector2(0,-terrain.STEP)]:
+				var q=Vector2(wx,wz)+offset
+				if terrain.depth(q.x,q.y)>.3 and terrain.sample(terrain.factors,q.x,q.y)<.15:
+					near_sea=true
+					break
+			if not near_sea: continue
+			var dist=Vector2(wx-player.position.x,wz-player.position.z).length_squared()
+			if dist<best:
+				best=dist
+				destination=Vector3(wx,terrain.height(wx,wz),wz)
+	if best<INF:
+		player.position=destination
+		grass_cell=Vector2i(-999,-999)
+		status.text="Costa oceânica."
+	else:
+		status.text="Nenhuma margem oceânica acessível encontrada."
 
 func toggle_menu() -> void:
 	menu_open=not menu_open

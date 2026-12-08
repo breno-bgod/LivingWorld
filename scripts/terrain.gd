@@ -205,7 +205,13 @@ func build_water() -> void:
 				var p = clip_triangle(tri)
 				for k in range(1,p.size()-1):
 					for v in [p[0],p[k],p[k+1]]:
-						st.set_uv(Vector2(maxf(0,v.w),0))
+						# Separate marine water from lake/river using the existing
+						# hydrology factor. UV2.x distinguishes river from lake.
+						var factor = sample(factors,v.x,v.z)
+						var sea = 1.0-smoothstep(.15,.65,factor)
+						var river_mask = smoothstep(.35,.75,factor)*(1.0-smoothstep(.82,.98,factor))
+						st.set_uv(Vector2(maxf(0,v.w),sea))
+						st.set_uv2(Vector2(river_mask,0.0))
 						st.add_vertex(Vector3(v.x,v.y,v.z))
 						count += 1
 	if count == 0: return
@@ -217,4 +223,5 @@ func build_water() -> void:
 		water_material.shader = preload("res://shaders/water.gdshader")
 	water_node.material_override = water_material
 	water_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	water_node.extra_cull_margin = 1.0
 	add_child(water_node)
