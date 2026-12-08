@@ -122,7 +122,12 @@ func buy(house: Node3D) -> String:
 	if coins < HOUSE_PRICE:
 		return "A casa custa %d moedas." % HOUSE_PRICE
 	coins -= HOUSE_PRICE
-	society.treasury += HOUSE_PRICE
+	var old_owner: int = house.get_meta("owner_id",-1)
+	if old_owner>=0 and old_owner<society.people.size() and society.people[old_owner].alive:
+		society.people[old_owner].money += HOUSE_PRICE
+	else:
+		society.treasury += HOUSE_PRICE
+	house.remove_meta("owner_id")
 	house.set_meta("player_owned", true)
 	return "Casa comprada. Você pode morar nela ou alugá-la."
 
@@ -164,7 +169,8 @@ func rent(house: Node3D, person: Dictionary) -> String:
 	for member_id in household:
 		if society.people[member_id].has("lease"):
 			return "A família já tem um contrato de aluguel."
-	if person.money < RENT:
+	var rate: int = house.get_meta("rent_rate",RENT)
+	if person.money < rate:
 		return "%s não tem renda para o aluguel de hoje." % person.name
 	house.set_meta("tenant", person.id)
 	for member_id in household:
@@ -172,8 +178,21 @@ func rent(house: Node3D, person: Dictionary) -> String:
 		member.previous_home = member.home
 		member.lease = house
 		member.home = society.household_spot(house,member.id)
-	remember(person, "Aluguei uma casa do jogador.", 8)
-	return "A família de %s mudou de casa. Aluguel diário: %d moedas." % [person.name, RENT]
+	if rate==0:
+		remember(person,"O jogador ofereceu moradia à minha família.",12)
+		spread(person.actor.position,"ajuda","O jogador ofereceu moradia à família de %s." % person.name,10.0,person.id)
+	else:
+		remember(person, "Aluguei uma casa do jogador.", 8)
+	return "A família de %s mudou de casa. Aluguel diário: %d moedas." % [person.name, rate]
+
+func cycle_rent(house: Node3D) -> String:
+	if not is_instance_valid(house) or not house.get_meta("player_owned",false):
+		return "Somente o proprietário pode definir o aluguel."
+	var options := [0,2,4]
+	var old: int = house.get_meta("rent_rate",RENT)
+	var rate: int = options[(options.find(old)+1)%options.size()]
+	house.set_meta("rent_rate",rate)
+	return "Aluguel atualizado para %d moedas por dia." % rate
 
 func settle(house: Node3D) -> String:
 	if not is_instance_valid(house) or not house.get_meta("player_owned", false) or house.get_meta("ruined", false) or house.get_meta("tenant", -1) >= 0:
@@ -213,7 +232,8 @@ func daily(day: int) -> void:
 		if tenant < 0:
 			continue
 		var person: Dictionary = society.people[tenant]
-		if house.get_meta("ruined", false) or not person.alive or person.money < RENT:
+		var rate: int = house.get_meta("rent_rate",RENT)
+		if house.get_meta("ruined", false) or not person.alive or person.money < rate:
 			for member in society.people:
 				if member.get("lease") == house:
 					member.home = member.previous_home
@@ -221,8 +241,8 @@ func daily(day: int) -> void:
 			house.remove_meta("tenant")
 			news = "O contrato da família de %s terminou." % person.name
 		else:
-			person.money -= RENT
-			coins += RENT
+			person.money -= rate
+			coins += rate
 	if day % 3 == 0 or leader < 0 or not society.people[leader].alive:
 		elect()
 

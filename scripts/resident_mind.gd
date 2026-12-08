@@ -14,7 +14,7 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 	if night or fatigue>43.0 or storm>.78:
 		var score := 26.0 + fatigue*.54 + (34.0 if night else 0.0) + (15.0 if storm>.78 else 0.0)
 		offer(result,"rest",score, "Preciso descansar." if fatigue>43.0 or night else "Quero me abrigar da tempestade.")
-	if person.hunger>=42.0 and village.food>=1.0 and person.get("last_extra_meal",-1)!=village.day and economy.dry(economy.granary_position):
+	if person.hunger>=42.0 and economy.has_meal() and person.get("last_extra_meal",-1)!=village.day and economy.dry(economy.granary_position):
 		offer(result,"eat",65.0+person.hunger*.25,"Estou com fome e há comida no celeiro.")
 	if not home_dry:
 		offer(result,"shelter",76.0,"Minha casa está alagada. Vou ficar em terreno seco.")

@@ -1,4 +1,6 @@
 extends Node3D
+const FarmCycle = preload("res://scripts/farm_cycle.gd")
+const RegionalRoute = preload("res://scripts/regional_route.gd")
 const SocialMemory = preload("res://scripts/social_memory.gd")
 const WorldSave = preload("res://scripts/world_save.gd")
 const Terrain = preload("res://scripts/terrain.gd")
@@ -132,6 +134,7 @@ var seed_value = 7241
 var rng = RandomNumberGenerator.new()
 var zoom = 18.0
 
+var salina := RegionalRoute.new()
 var landscape_effects = preload("res://scripts/landscape_effects.gd").new()
 var village_panel: PanelContainer
 var village_actions: VBoxContainer
@@ -198,6 +201,8 @@ func _ready() -> void:
 	add_child(society)
 	society.setup(terrain,forest,player.position,seed_value,use_npc_vat)
 	society.fish_ecology=fish_ecology
+	add_child(salina)
+	salina.setup(terrain,society.center)
 	add_child(flora)
 	flora.setup(terrain,society.center,seed_value,society.houses)
 	if not resume.is_empty(): WorldSave.restore(self,resume.data)
@@ -682,6 +687,7 @@ func advance_day() -> void:
 	forest.daily(day, rainfall(), temperature())
 	fish_ecology.daily(day, temperature(), rainfall(), terrain.sediment_load)
 	society.daily(day, rainfall(), temperature())
+	salina.daily()
 
 func rest_at_home(house: Node3D) -> String:
 	if house.get_meta("ruined", false) or terrain.depth(house.position.x, house.position.z) > 0.18:
@@ -695,7 +701,9 @@ func rest_at_home(house: Node3D) -> String:
 func update_discoveries() -> void:
 	var location := Vector2(player.position.x, player.position.z)
 	var place := ""
-	if player.position.distance_to(society.center) < 30.0:
+	if salina.nearby(player.position,8.0):
+		place = RegionalRoute.NAME
+	elif player.position.distance_to(society.center) < 30.0:
 		place = "Vila"
 	elif terrain.cascade_start != Vector2.ZERO and location.distance_to(terrain.cascade_start) < 28.0:
 		place = "Cachoeira"
@@ -757,7 +765,8 @@ func refresh_village() -> void:
 	var house: Node3D = village.nearest_house(player.position)
 	var lines: Array[String] = [
 		"Vila · %d moedas · %d toras na mochila" % [village.coins, bag.get("Madeira", 0)],
-		"Estoque · %d toras · %d tábuas · %d porções no celeiro" % [society.timber,society.economy.planks,floori(society.food)],
+		"Estoque · %d toras · %d tábuas · %d frescas · %d conservas" % [society.timber,society.economy.planks,floori(society.food),society.economy.farm.preserved],
+		salina.directions(player.position),
 		"Reputação · Ajuda %d · Intimidação %d" % [village.generosity, village.intimidation],
 		village.news,
 		"Lugares descobertos: " + ", ".join(discoveries),
@@ -786,6 +795,14 @@ Aproxime-se de um morador para interagir.")
 			lines.append("Pais: " + ", ".join(relatives))
 		lines.append("Decisão: " + person.get("decision_reason","Ainda estou decidindo o que fazer."))
 		lines.append("Fome %d%% · Energia %d%%" % [roundi(person.hunger),roundi(person.energy)])
+		var mentor: int = person.get("mentor",-1)
+		if mentor>=0:
+			lines.append("Aprendiz de %s · %d dias" % [society.people[mentor].name,person.apprentice_days])
+		var skills: Dictionary = person.get("trade_skills",{})
+		var progress: Array[String] = []
+		for skill in skills:
+			progress.append("%s %d" % [skill.capitalize(),roundi(skills[skill])])
+		if not progress.is_empty(): lines.append("Ofícios · " + " · ".join(progress))
 		for experience in person.get("experiences",[]).slice(-4):
 			lines.append("  • " + SocialMemory.describe(experience,society.people))
 		for memory in person.memory.slice(-3):
@@ -798,8 +815,13 @@ Aproxime-se de um morador para interagir.")
 			village_button("Oferecer emprego · 8 moedas", village.hire.bind(person))
 	if is_instance_valid(house):
 		lines.append("Casa próxima · %s" % ("sua propriedade" if house.get_meta("player_owned", false) else "à venda"))
-		lines.append(str(house.get_meta("style", "Casa")))
+		lines.append("%s · qualidade %d%%" % [house.get_meta("style","Casa"),roundi(house.get_meta("build_quality",70.0))])
+		var owner: int = house.get_meta("owner_id",-1)
+		if owner>=0: lines.append("Proprietário: " + str(society.people[owner].name))
 		if house.get_meta("player_owned", false):
+			var tenant: int = house.get_meta("tenant",-1)
+			if tenant>=0: lines.append("Inquilino: " + str(society.people[tenant].name))
+			village_button("Ajustar aluguel · %d moedas/dia" % house.get_meta("rent_rate",village.RENT),village.cycle_rent.bind(house))
 			village_button("Morar nesta casa", village.settle.bind(house))
 			if not person.is_empty():
 				village_button("Alugar à família próxima", village.rent.bind(house, person))
@@ -810,9 +832,28 @@ Aproxime-se de um morador para interagir.")
 		else:
 			village_button("Comprar casa · %d moedas" % village.HOUSE_PRICE, village.buy.bind(house))
 	var economy = society.economy
+	if economy.nearby(player.position,society.center,16.0):
+		lines.append("Conselho · " + society.council.report)
+		if society.council.vote_day>=0:
+			lines.append("Votação marcada para o dia %d." % (society.council.vote_day+1))
+		else:
+			village_button("Propor conservas ao conselho",society.council.propose.bind("food",day))
+			village_button("Propor prioridade às moradias",society.council.propose.bind("homes",day))
+	if economy.nearby(player.position,economy.field_position):
+		lines.append(economy.field_label())
+		for crop in FarmCycle.CROPS:
+			if economy.farm.suitability(crop,day):
+				village_button("Escolher plantio: " + crop,economy.farm.choose.bind(crop,day))
+	if salina.nearby(player.position):
+		village_button("Comprar sal · 3 moedas",salina.buy_salt.bind(bag,village,player.position))
+		village_button("Vender tora · 6 moedas",salina.sell_log.bind(bag,village,player.position))
 	if economy.nearby(player.position,economy.depot_position):
 		village_button("Entregar tora ao depósito", deliver_wood)
 	if economy.nearby(player.position,economy.granary_position):
+		lines.append("Sal no celeiro: %d · na mochila: %d" % [economy.farm.salt,bag.get("Sal",0)])
+		village_button("Conservar 4 porções com sal",economy.farm.conserve.bind(economy,bag))
+		if int(bag.get("Sal",0))>0:
+			village_button("Doar 1 sal ao celeiro",donate_salt)
 		if Flora.FRUITS.keys().any(func(crop): return int(bag.get(crop,0))>0):
 			village_button("Entregar frutas ao celeiro", deliver_fruit)
 		if FishEcology.SPECIES.any(func(fish): return int(bag.get(fish,0))>0):
@@ -821,6 +862,13 @@ Aproxime-se de um morador para interagir.")
 		village_button("Encomendar %s · %d tábuas" % [Geo.HOUSE_STYLES[style], village.BUILD_BOARDS], village.build.bind(player.position, style))
 	village_description.text = "
 ".join(lines)
+
+func donate_salt() -> String:
+	if int(bag.get("Sal",0))<1: return "Você ainda não tem sal."
+	if not society.economy.dry(society.economy.granary_position): return "O celeiro está alagado."
+	bag["Sal"] -= 1
+	society.economy.farm.salt += 1
+	return "Sal guardado para o próximo lote de conservas do conselho."
 
 func deliver_fruit() -> String:
 	if not society.economy.nearby(player.position,society.economy.granary_position) or not society.economy.dry(society.economy.granary_position):

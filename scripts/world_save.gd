@@ -10,7 +10,7 @@ const TERRAIN_FIELDS = ["heights","water_offset","tide_offset","bed_pending","se
 const VILLAGE_FIELDS = ["food","water","medicine","goods","treasury","timber","births","deaths","day","relations","events","community_fish","flood_damage_clock","flood_debris"]
 const SANDBOX_FIELDS = ["coins","partner","leader","rival","generosity","intimidation","news","next_memory_id"]
 const FISH_FIELDS = ["stocks","last_day","total_caught","total_births","total_deaths","oxygen_index","quality_index"]
-const HOUSE_FIELDS = ["grade","under_construction","phase","integrity","ruined","player_owned","tenant","player_home"]
+const HOUSE_FIELDS = ["grade","under_construction","phase","integrity","ruined","player_owned","tenant","player_home","owner_id","rent_rate","build_quality"]
 
 static var pending: Dictionary = {}
 
@@ -62,6 +62,9 @@ static func snapshot(world) -> Dictionary:
 		"village":properties(village,VILLAGE_FIELDS),
 		"sandbox":properties(village.sandbox,SANDBOX_FIELDS),
 		"economy":properties(village.economy,village.economy.FIELDS),
+		"farm":properties(village.economy.farm,village.economy.farm.FIELDS),
+		"council":properties(village.council,village.council.FIELDS),
+		"salina":properties(world.salina,world.salina.FIELDS),
 		"houses":houses,"people":people,"sites":sites,"floating":floating,
 		"fish":properties(world.fish_ecology,FISH_FIELDS),
 		"random": [world.rng.state, village.rng.state, world.forest.rng.state, world.fish_ecology.rng.state],
@@ -111,6 +114,8 @@ static func valid(data: Dictionary) -> bool:
 		if not data.economy is Dictionary: return false
 		for key in preload("res://scripts/village_economy.gd").FIELDS:
 			if not data.economy.has(key): return false
+	for section in ["farm","council","salina"]:
+		if data.has(section) and not data[section] is Dictionary: return false
 	for site in data.sites:
 		if not site is Dictionary or not valid_index(site.get("house_index",-2),data.houses.size()) or site.house_index<0:
 			return false
@@ -150,10 +155,17 @@ static func restore(world, data: Dictionary) -> void:
 		# piece once so an existing order keeps its funded materials.
 		for site in data.sites:
 			village.economy.planks += maxi(0,site.wood-site.delivered-int(site.load))
+	set_properties(village.economy.farm,data.get("farm",{}),village.economy.farm.FIELDS)
+	set_properties(village.council,data.get("council",{}),village.council.FIELDS)
+	set_properties(world.salina,data.get("salina",{}),world.salina.FIELDS)
+	world.salina.update_sign()
 	for record in data.houses:
 		var house: Node3D = village.add_house_at(record.position,record.yaw,record.style,record.under_construction,record.grade)
-		for key in ["player_owned","tenant","player_home"]:
+		for key in ["player_owned","tenant","player_home","owner_id","rent_rate","build_quality"]:
 			if record.has(key): house.set_meta(key,record[key])
+		var index: int = village.houses.size()-1
+		if not data.has("farm") and index<6 and index<data.people.size() and data.people[index].alive and not record.get("player_owned",false):
+			house.set_meta("owner_id",index)
 		house.set_meta("integrity",record.integrity)
 		Geo.show_house_phase(house,record.phase)
 		village.apply_house_condition(house,record.ruined)

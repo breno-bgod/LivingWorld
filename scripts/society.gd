@@ -1,6 +1,8 @@
 extends Node3D
 const Geo = preload("res://scripts/geometry.gd")
 const Actor = preload("res://scripts/actor.gd")
+const HouseholdTrades = preload("res://scripts/household_trades.gd")
+const Council = preload("res://scripts/village_council.gd")
 const ResidentMind = preload("res://scripts/resident_mind.gd")
 const SocialMemory = preload("res://scripts/social_memory.gd")
 const NPCVAT = preload("res://scripts/npc_vat.gd")
@@ -26,6 +28,7 @@ var births = 0
 var deaths = 0
 var houses: Array = []
 var sites: Array[Dictionary] = []
+var council := Council.new()
 var mind := ResidentMind.new()
 var gossip_clock := 0.0
 var player_obstacle := Vector3(INF,0,INF)
@@ -65,9 +68,11 @@ func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int,enable_vat: bool = tru
 	pair(6,7)
 	for i in [10,11,12]: people[i].parents=[4,5]
 	people[5].parents=[6,7]
-	for i in range(6): build_house(i)
+	for i in range(6):
+		build_house(i)
+		houses[-1].set_meta("owner_id",i)
 	for person in people:
-		var household: int = person.parents[0] if not person.parents.is_empty() else person.id
+		var household: int = person.id if person.partner>=0 or person.parents.is_empty() else person.parents[0]
 		var leader: Dictionary = people[household]
 		if leader.partner >= 0:
 			household = mini(household, leader.partner)
@@ -173,6 +178,7 @@ func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool 
 	house.set_meta("under_construction", staged)
 	Geo.show_house_phase(house,-1 if staged else 3)
 	house.set_meta("integrity",100.0)
+	house.set_meta("build_quality",70.0)
 	house.set_meta("ruined",false)
 	var defaults: Array[Transform3D]=[]
 	for child in house.get_children():
@@ -193,12 +199,12 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 			if p.get("mill_cargo",false):
 				timber += 1
 				p.mill_cargo = false
+			HouseholdTrades.inherit(self,p)
 			p.alive=false
 			p.erase("lease")
 			p.actor.queue_free()
 			if p.partner>=0:
 				people[p.partner].partner=-1
-				people[p.partner].money+=p.money
 			p.partner=-1
 			deaths+=1
 			events.append(p.name+" faleceu.")
@@ -211,7 +217,8 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 			if people[p.partner].alive and people[p.partner].age>=18: p.due=day+270
 		if p.age>=18 and p.age<65 and p.career=="artesão": goods+=.8
 		if p.age>=6 and p.age<18: p.education=minf(100,p.education+.05)
-		if food>=1: food-=1; p.hunger=maxf(0,p.hunger-20)
+		HouseholdTrades.learn_from_family(p,people)
+		if economy.take_meal(): p.hunger=maxf(0,p.hunger-20)
 		else: p.hunger=minf(100,p.hunger+18)
 		if water>1: water-=1; p.thirst=maxf(0,p.thirst-20)
 		else: p.thirst=minf(100,p.thirst+23)
@@ -238,7 +245,9 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 				pair(a.id,b.id)
 				events.append(a.name+" e "+b.name+" formaram uma família.")
 	if day%90==0: events.append(["Festa das Sementes","Feira do Sol","Festa da Colheita","Encontro de Inverno"][floori(day/90.)%4])
-	if economy.planks>=6 and houses.size()<14 and sites.is_empty():
+	council.daily(self)
+	var reserve := 9 if council.policy=="homes" and houses.any(func(house): return house.get_meta("integrity",100.0)<100.0) else 6
+	if economy.planks>=reserve and houses.size()<14 and sites.is_empty():
 		var i := houses.size()
 		var x := center.x + (-16.0 if i % 2 == 0 else 16.0)
 		var z := center.z - 10.0 + floorf(i/2.0-3.0)*10.0
@@ -403,12 +412,11 @@ func act(person: Dictionary, dt: float, observer: Vector3, sawyer: int) -> float
 				return move(person,home,dt)
 			person.energy = minf(100.0,person.energy+dt*.54)
 		"eat":
-			if food<1 or person.get("last_extra_meal",-1)==day:
+			if not economy.has_meal() or person.get("last_extra_meal",-1)==day:
 				return reconsider(person)
 			if not economy.nearby(actor.position,economy.granary_position,1.45):
 				return move(person,economy.granary_position,dt)
-			if economy.dry(economy.granary_position):
-				food-=1
+			if economy.dry(economy.granary_position) and economy.take_meal():
 				person.hunger=maxf(0.0,person.hunger-28.0)
 				person.last_extra_meal=day
 				return reconsider(person)
@@ -532,10 +540,10 @@ func update_house_floods(dt: float) -> void:
 		var ruined: bool=house.get_meta("ruined",false)
 		if depth>.18:
 			flooded_houses+=1
-			integrity=maxf(0.0,integrity-elapsed*smoothstep(.18,1.8,depth)*.23)
+			integrity=maxf(0.0,integrity-elapsed*smoothstep(.18,1.8,depth)*.23*lerpf(1.35,.65,clampf(house.get_meta("build_quality",70.0)/100.0,0.0,1.0)))
 		elif integrity<100.0 and economy.planks>=3 and depth<.05:
 			economy.planks-=3
-			integrity=minf(100.0,integrity+25.0)
+			integrity=minf(100.0,integrity+(40.0 if council.policy=="homes" else 25.0))
 			events.append("Construção reparada com madeira.")
 		if integrity<=0.0 and not ruined:
 			ruined=true
@@ -694,6 +702,7 @@ func assign_crew() -> void:
 			var score: float = p.actor.position.distance_squared_to(site.house.position)
 			if p.career in ["lenhador","artesão","agricultor","pescador"]: score += 650.0
 			if p.career in ["artesão","agricultor"]: score += 1500.0
+			score -= float(p.get("trade_skills",{}).get(HouseholdTrades.TRACKS[role],0.0))*5.0
 			if score<best:
 				best = score
 				crew[role] = p.id
@@ -719,10 +728,12 @@ func work_site(p: Dictionary,dt: float) -> float:
 			if site.level<8.0:
 				actor.activity = "gather"
 				site.level += dt
+				HouseholdTrades.practice(p,role,dt*.55)
 		1:
 			if site.delivered<site.wood:
 				if site.load:
 					site.delivered += 1
+					HouseholdTrades.practice(p,role,2.0)
 					site.load = false
 					actor.set_carrying(false)
 				elif economy.take_board():
@@ -733,11 +744,14 @@ func work_site(p: Dictionary,dt: float) -> float:
 				actor.activity = "build"
 				if site.frame<12.0:
 					site.frame += dt
+					HouseholdTrades.practice(p,role,dt*.62)
 				elif site.stairs>=9.0 and site.delivered>=site.wood:
 					site.roof += dt
+					HouseholdTrades.practice(p,role,dt*.62)
 		3:
 			if site.level>=8.0 and site.delivered>=3:
 				actor.activity = "build" if site.stairs<9.0 else "idle"
+				if site.stairs<9.0: HouseholdTrades.practice(p,role,dt*.64)
 				site.stairs += dt
 	return 0.0
 
@@ -773,6 +787,7 @@ func finish_site() -> void:
 	if phase==3:
 		site.house.set_meta("under_construction",false)
 		site.house.set_meta("player_owned",site.owned)
+		site.house.set_meta("build_quality",HouseholdTrades.quality(site.crew,people))
 		site.marker.queue_free()
 		stack.hide()
 		stack.queue_free()

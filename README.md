@@ -80,3 +80,11 @@ O save inclui relógio, posição, mochila, clima, moradores, memórias, proprie
 Abra **V** perto de um morador para ver a decisão atual, o motivo, a fome, a energia e as lembranças recentes. Testemunhas lembram do que viram. A notícia pode passar a outro morador quando os dois se encontram, e quem ouviu o relato reage com menos intensidade. Depois de uma ameaça, um morador pode se afastar ou recusar uma proposta. Depois de testemunhar ajuda, pode procurar o jogador para agradecer.
 
 Os moradores reavaliam o que fazer periodicamente. Trabalho, entregas, refeições, descanso, visitas à família e abrigo disputam a prioridade conforme as necessidades e o que está acontecendo. Um morador que escapa de uma enchente se lembra dela e procura abrigo antes de retomar a rotina. Memórias e relações acompanham a partida salva.
+
+## Agricultura, famílias, conselho e regiões
+
+- **Horta e conservas.** Abra **V** junto à horta para escolher o próximo plantio entre as espécies da estação. Agricultores e chuva influenciam o crescimento. A comida fresca guardada acima da reserva mínima pode estragar. No celeiro, use 1 sal da mochila para preservar 4 porções. A vila come as conservas quando a comida fresca acaba.
+- **Obras e ofícios.** Moradores ganham prática no serviço que executam. A equipe influencia a qualidade da casa e sua resistência à água. Jovens podem aprender com os pais e, ao atingir a idade de trabalhar, seguir o ofício.
+- **Famílias e imóveis.** Casas registram proprietário, inquilino e aluguel. O jogador pode cobrar 0, 2 ou 4 moedas por dia. Quando um proprietário morre, o imóvel e as economias passam ao par sobrevivente ou a um filho.
+- **Conselho.** Proponha uma prioridade em **V**, perto da vila. Os adultos votam no dia seguinte conforme as necessidades da vila e a confiança no jogador. Conservação usa sal do celeiro. A prioridade de moradias reserva tábuas e torna o reparo mais eficiente.
+- **Posto da Salina.** Siga a trilha indicada em **V** e as estacas do mapa. No posto, compre sal ou venda uma tora. O saldo e as mercadorias são limitados e a descoberta fica registrada no save.
