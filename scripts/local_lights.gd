@@ -12,6 +12,7 @@ var torch_flame: MeshInstance3D
 var fire_position=Vector3.ZERO
 var fire_valid=false
 var active_count=0
+var used_slots: Array[bool]=[false,false,false,false]
 var timer=1.0
 var selected_homes: Array[Node3D]=[]
 
@@ -113,8 +114,9 @@ func activate_light(i: int,p: Vector3,energy: float,reach: float,color: Color,sh
 	light.light_color=color
 	light.omni_range=reach
 	light.light_energy=energy
-	light.shadow_enabled=shadow
-	light.show()
+	if light.shadow_enabled!=shadow: light.shadow_enabled=shadow
+	if not light.visible: light.show()
+	used_slots[i]=true
 	active_count+=1
 
 func sync(dt: float,t: float,observer: Vector3,facing: Vector3,solar: float,rain: float,storm: float,mode: int,torch: bool,overview: bool,allow_shadow: bool) -> void:
@@ -125,9 +127,7 @@ func sync(dt: float,t: float,observer: Vector3,facing: Vector3,solar: float,rain
 	if darkness<.02 and not torch and lamps.is_empty(): return
 	ensure_pool()
 	active_count=0
-	for light in lamps:
-		light.hide()
-		light.shadow_enabled=false
+	used_slots.fill(false)
 	var flicker=.87+.10*sin(t*11.0)+.03*sin(t*23.0)
 	var shadow_available=mode==2 and allow_shadow
 	var torch_on=torch and terrain.depth(observer.x,observer.z)<.9 and rain<.88
@@ -159,3 +159,9 @@ func sync(dt: float,t: float,observer: Vector3,facing: Vector3,solar: float,rain
 			activate_light(i,home.to_global(Vector3(0,1.65,.45)),.88*darkness,4.5,Color(1.0,.76,.43),shadow_available)
 			shadow_available=false
 			i+=1
+	# Only deactivate unused slots after selection; do not churn shadow maps.
+	for i in range(lamps.size()):
+		if used_slots[i]: continue
+		var light=lamps[i]
+		if light.visible: light.hide()
+		if light.shadow_enabled: light.shadow_enabled=false
