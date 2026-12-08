@@ -1,6 +1,6 @@
 # Living World — Godot | migração inicial da versão HTML 0.17
 
-Projeto nativo Godot 4.3 ou posterior, GDScript, renderizador Compatibility. Não utiliza imagens, modelos, sprites, plugins nem bibliotecas externas. A versão HTML original permanece em `reference/` para comparação e continuidade; não é utilizada na execução do projeto.
+Projeto nativo Godot 4.7, GDScript, renderizador Compatibility. Não utiliza imagens, modelos, sprites, plugins nem bibliotecas externas. A versão HTML original permanece em `reference/` para comparação e continuidade; não é utilizada na execução do projeto.
 
 ## Abrir
 1. Extraia o ZIP inteiro.
