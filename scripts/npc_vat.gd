@@ -16,6 +16,7 @@ var vertex_count = 0
 var chunks: Dictionary = {}
 var visible_count = 0
 var draw_batches = 0
+var cast_npc_shadows=false
 
 func material_id(color: Color) -> int:
 	if color.is_equal_approx(TEMPLATE_SHIRT): return 0
@@ -146,7 +147,7 @@ func make_chunk(key: Vector2i) -> MultiMeshInstance3D:
 	node.multimesh=mm
 	node.set_layer_mask_value(2,true)
 	node.material_override=material
-	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_npc_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	chunks[key]=node
 	return node
@@ -208,3 +209,8 @@ func set_weather(rain: float,t: float,observer: Vector3,detail: float,daylight: 
 	material.set_shader_parameter("weather_observer",observer)
 	material.set_shader_parameter("wet_detail",detail)
 	material.set_shader_parameter("wet_daylight",daylight)
+
+func set_shadow_mode(enabled: bool) -> void:
+	cast_npc_shadows=enabled
+	for node in chunks.values():
+		if is_instance_valid(node): node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

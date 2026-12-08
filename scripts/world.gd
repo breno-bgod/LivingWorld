@@ -12,6 +12,7 @@ const WaterReflection = preload("res://scripts/water_reflection.gd")
 const FishEcology = preload("res://scripts/fish_ecology.gd")
 const LeafDrift = preload("res://scripts/leaf_drift.gd")
 const CelStyle=preload("res://scripts/cel_style.gd")
+const SunShafts=preload("res://scripts/sun_shafts.gd")
 @export var use_npc_vat: bool = true
 var terrain
 var forest
@@ -21,6 +22,11 @@ var camera: Camera3D
 var sun: DirectionalLight3D
 var atmosphere: Environment
 var water_quality = 1
+var shadow_mode=1
+var shaft_mode=0
+var sun_shafts: SunShafts
+var solar_direction=Vector3.UP
+var solar_energy=0.0
 var fog_mode=1 # 0 off, 1 natural, 2 dense
 var fog_strength=0.0
 var fog_culling=true
@@ -114,7 +120,9 @@ func _ready() -> void:
 	sun.rotation_degrees=Vector3(-50,-35,0)
 	sun.light_energy=1.0
 	sun.shadow_enabled=false
+	sun.light_bake_mode=Light3D.BAKE_DISABLED
 	add_child(sun)
+	configure_shadows()
 	terrain=Terrain.new()
 	add_child(terrain)
 	terrain.generate(seed_value)
@@ -133,6 +141,9 @@ func _ready() -> void:
 	forest=Forest.new()
 	add_child(forest)
 	forest.setup(terrain,seed_value)
+	sun_shafts=SunShafts.new()
+	add_child(sun_shafts)
+	sun_shafts.setup(terrain,forest)
 	leaf_drift=LeafDrift.new()
 	add_child(leaf_drift)
 	leaf_drift.setup(terrain,forest,seed_value)
@@ -153,6 +164,7 @@ func _ready() -> void:
 	add_child(society)
 	society.setup(terrain,forest,player.position,seed_value,use_npc_vat)
 	society.fish_ecology=fish_ecology
+	configure_shadows()
 	camera=Camera3D.new()
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.size=zoom
@@ -340,7 +352,10 @@ func update_camera(dt: float) -> void:
 	if camera_overview:
 		target=Vector3(512,0,512)
 		camera.size=1100.
-	else: camera.size=zoom
+		camera.far=1500.0
+	else:
+		camera.size=zoom
+		camera.far=maxf(215.0,165.0+zoom*2.5)
 	var off=Vector3(1,1.41421356,1).normalized()*120.
 	if camera_overview: off*=4.
 	camera.position=camera.position.lerp(target+off,minf(1.,dt*12.))
@@ -403,15 +418,14 @@ func _physics_process(dt: float) -> void:
 	update_fog(dt)
 	update_aquatic_ecosystem(sim_dt,dt)
 
-	var light=clampf(minf((clock/60.-5.)/2.,(20.-clock/60.)/2.),.12,1.)
-	sun.light_energy=light*(1.-storm*.45)
-	update_character_weather(sim_dt,light*(1.0-storm*.45))
+	update_atmosphere()
+	update_character_weather(sim_dt,clampf(solar_energy,.12,1.0))
 	grass_material.set_shader_parameter("world_time",world_time)
 	grass_material.set_shader_parameter("storm",storm)
 	grass_material.set_shader_parameter("player_position",player.position)
 	update_grass_trails(old)
-	update_atmosphere()
 	forest.update_visible(player.position)
+	sun_shafts.sync(dt,world_time,player.position,solar_direction,sun.light_color,solar_energy,fog_strength,storm,shaft_mode,camera_overview,detail_radius)
 	update_grass()
 	leaf_drift.simulate(dt,sim_dt,world_time,storm,rain_amount,forest.season,player.position,leaf_mode,camera_overview,detail_radius)
 	aquatic.refresh(player.position,camera_overview,aquatic_enabled,detail_radius)
@@ -526,6 +540,18 @@ func update_fog(dt: float,immediate: bool=false) -> void:
 func npc_visual_radius() -> float:
 	return maxf(45.0,zoom*2.5+8.0) if not fog_culling else minf(maxf(45.0,zoom*2.5+8.0),detail_radius)
 
+func configure_shadows() -> void:
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if shadow_mode==2 else DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance=260.0
+	sun.directional_shadow_fade_start=.90
+	sun.directional_shadow_split_1=.58
+	sun.directional_shadow_blend_splits=false
+	sun.shadow_bias=.08
+	sun.shadow_normal_bias=.7
+	sun.shadow_enabled=shadow_mode>0 and not camera_overview and solar_energy>.035
+	if is_instance_valid(society) and society.vat_enabled and is_instance_valid(society.vat):
+		society.vat.set_shadow_mode(shadow_mode==2)
+
 func update_atmosphere() -> void:
 	var hour=clock/60.0
 	var angle=(hour-6.0)/12.0*PI
@@ -542,14 +568,20 @@ func update_atmosphere() -> void:
 	if atmosphere:
 		atmosphere.background_color=horizon
 		atmosphere.ambient_light_color=Color(.36,.43,.62).lerp(Color(.80,.86,.84),day_light).lerp(Color(.58,.63,.70),storm*.45)
-		atmosphere.ambient_light_energy=lerpf(.27,.65,day_light)
+		atmosphere.ambient_light_energy=lerpf(.23,.53 if shadow_mode>0 and not camera_overview else .65,day_light)
 		atmosphere.fog_light_color=horizon.lerp(Color(.68,.75,.80)*lerpf(.27,1.0,day_light),.38)
-	# DirectionalLight3D shines along local -Z. The sun is lowered at night;
-	# the small residual light keeps exploration readable.
-	var light_vector=Vector3(solar.x,maxf(solar.y,.08),solar.z).normalized()
+	# Direct solar light fades to zero below the horizon. Night uses ambient light.
+	solar_direction=Vector3(solar.x,maxf(solar.y,.025),solar.z).normalized()
+	if absf(solar_direction.dot(Vector3.UP))>.999:
+		solar_direction=(solar_direction+Vector3(.01,0.0,0.0)).normalized()
+	var light_vector=solar_direction
+	solar_energy=smoothstep(0.0,.19,altitude)*(1.0-storm*.76)
 	sun.look_at(sun.global_position-light_vector,Vector3.UP)
 	sun.light_color=sunlight
-	sun.light_energy=lerpf(.12,1.0,day_light)*(1.0-storm*.45)
+	sun.light_energy=solar_energy
+	sun.shadow_enabled=shadow_mode>0 and not camera_overview and solar_energy>.035
+	sun.shadow_opacity=lerpf(.88,.34,storm)
+	sun.shadow_blur=lerpf(1.0,1.7,storm)
 	if terrain.water_material:
 		var mat: ShaderMaterial=terrain.water_material
 		mat.set_shader_parameter("world_time",fmod(world_time,8192.0))
@@ -560,6 +592,7 @@ func update_atmosphere() -> void:
 		mat.set_shader_parameter("wake_strength",wake_strength)
 		mat.set_shader_parameter("daylight",day_light)
 		mat.set_shader_parameter("sun_direction",light_vector)
+		mat.set_shader_parameter("solar_visibility",solar_energy)
 		mat.set_shader_parameter("horizon_color",horizon)
 		mat.set_shader_parameter("zenith_color",zenith)
 		mat.set_shader_parameter("sun_color",sunlight)
@@ -690,6 +723,7 @@ func update_hud() -> void:
 	hud.text+="\nPeixes ~%d · Capturas %d · Turbidez %d%%" % [fish_ecology.total_population,fish_ecology.total_caught,roundi(terrain.sediment_load*100.0)]
 	hud.text+="\nNeblina %d%% · Alcance %.0f m · Grama %d · Árvores %d" % [roundi(fog_strength*100.0),detail_radius,grass.multimesh.visible_instance_count if grass.visible else 0,forest.shown.size()]
 	hud.text+=" · Folhas %d · %d FPS" % [leaf_drift.visible_count,Engine.get_frames_per_second()]
+	hud.text+="\nSol %d%% · Sombras %s · Feixes %d" % [roundi(solar_energy*100.0),"ativas" if sun.shadow_enabled else "off",sun_shafts.visible_count]
 	if society.vat_enabled:
 		hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
 	var items=[]
@@ -831,6 +865,26 @@ func create_ui() -> void:
 	cel_option.select(cel_mode)
 	cel_option.item_selected.connect(set_cel_style)
 	box.add_child(cel_option)
+	var shadow_option=OptionButton.new()
+	shadow_option.add_item("Sombras solares: desligadas",0)
+	shadow_option.add_item("Sombras solares: leves",1)
+	shadow_option.add_item("Sombras solares: detalhadas",2)
+	shadow_option.select(shadow_mode)
+	shadow_option.item_selected.connect(func(index: int):
+		shadow_mode=index
+		configure_shadows()
+	)
+	box.add_child(shadow_option)
+	var shaft_option=OptionButton.new()
+	shaft_option.add_item("Raios solares: desligados",0)
+	shaft_option.add_item("Raios solares: leves",1)
+	shaft_option.add_item("Raios solares: detalhados",2)
+	shaft_option.select(shaft_mode)
+	shaft_option.item_selected.connect(func(index: int):
+		shaft_mode=index
+		if index==0: sun_shafts.disable()
+	)
+	box.add_child(shaft_option)
 	var outline_option=OptionButton.new()
 	outline_option.add_item("Contorno: desligado",0)
 	outline_option.add_item("Contorno: leve",1)
