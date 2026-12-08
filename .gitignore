@@ -1,0 +1,18 @@
+# Godot generated files
+.godot/
+.import/
+.export/
+export/
+builds/
+*.tmp
+*.translation
+# Local credentials and signing keys
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+export_credentials.cfg
+# OS files
+Thumbs.db
+.DS_Store
