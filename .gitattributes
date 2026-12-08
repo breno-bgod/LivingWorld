@@ -1,0 +1,8 @@
+# Keep Godot source and metadata in LF on every platform.
+*.godot text eol=lf
+*.gd text eol=lf
+*.gdshader text eol=lf
+*.gdshaderinc text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.uid text eol=lf
