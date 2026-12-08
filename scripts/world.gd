@@ -755,7 +755,8 @@ func refresh_village() -> void:
 	var person: Dictionary = village.nearest_person(player.position)
 	var house: Node3D = village.nearest_house(player.position)
 	var lines: Array[String] = [
-		"Vila · %d moedas · %d madeiras na mochila" % [village.coins, bag.get("Madeira", 0)],
+		"Vila · %d moedas · %d toras na mochila" % [village.coins, bag.get("Madeira", 0)],
+		"Estoque · %d toras · %d tábuas · %d porções no celeiro" % [society.timber,society.economy.planks,floori(society.food)],
 		"Reputação · Ajuda %d · Intimidação %d" % [village.generosity, village.intimidation],
 		village.news,
 		"Lugares descobertos: " + ", ".join(discoveries),
@@ -803,16 +804,22 @@ Aproxime-se de um morador para interagir.")
 					village_button("Adotar uma criança", village.adopt.bind(house))
 		else:
 			village_button("Comprar casa · %d moedas" % village.HOUSE_PRICE, village.buy.bind(house))
-	if player.position.distance_to(society.center) <= 24.0:
-		village_button("Entregar madeira à vila", deliver_wood)
+	var economy = society.economy
+	if economy.nearby(player.position,economy.depot_position):
+		village_button("Entregar tora ao depósito", deliver_wood)
+	if economy.nearby(player.position,economy.granary_position):
 		if Flora.FRUITS.keys().any(func(crop): return int(bag.get(crop,0))>0):
-			village_button("Entregar frutas à vila", deliver_fruit)
+			village_button("Entregar frutas ao celeiro", deliver_fruit)
+		if FishEcology.SPECIES.any(func(fish): return int(bag.get(fish,0))>0):
+			village_button("Entregar peixes ao celeiro", donate_fish)
 	for style in Geo.HOUSE_STYLES.size():
-		village_button("Construir %s · %d madeiras" % [Geo.HOUSE_STYLES[style], village.BUILD_WOOD], village.build.bind(player.position, bag, style))
+		village_button("Encomendar %s · %d tábuas" % [Geo.HOUSE_STYLES[style], village.BUILD_BOARDS], village.build.bind(player.position, style))
 	village_description.text = "
 ".join(lines)
 
 func deliver_fruit() -> String:
+	if not society.economy.nearby(player.position,society.economy.granary_position) or not society.economy.dry(society.economy.granary_position):
+		return "Leve as frutas até o celeiro quando a entrada estiver seca."
 	var portions := 0
 	for crop in Flora.FRUITS:
 		portions += int(bag.get(crop,0))
@@ -823,13 +830,17 @@ func deliver_fruit() -> String:
 	return "Você entregou frutas à vila. Porções: %d." % portions
 
 func deliver_wood() -> String:
+	if not society.economy.nearby(player.position,society.depot()) or not society.economy.dry(society.depot()):
+		return "Leve a tora até o depósito quando a entrada estiver seca."
 	if int(bag.get("Madeira", 0)) < 1:
 		return "Corte uma árvore com C, espere cair e recolha a madeira com E."
 	bag["Madeira"] -= 1
 	society.timber += 1
-	society.sandbox.coins += 4
+	var payment := mini(society.economy.LOG_PRICE,floori(society.treasury))
+	society.treasury -= payment
+	society.sandbox.coins += payment
 	var observed: int = society.sandbox.spread(player.position, "ajuda", "O jogador entregou madeira à vila.", 16.0)
-	return "A vila recebeu madeira. Você ganhou 4 moedas. Testemunhas: %d." % observed
+	return "Tora entregue. Você recebeu %d moedas. Testemunhas: %d." % [payment,observed]
 
 func add_item(item: String) -> void:
 	bag[item]=int(bag.get(item,0))+1
@@ -865,7 +876,7 @@ func update_hud() -> void:
 		hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
 	var items=[]
 	for k in bag: items.append(str(k)+": "+str(bag[k]))
-	inventory_label.text="Mochila: "+(", ".join(items) if not items.is_empty() else "vazia")+"\nComida %.0f · Água %.0f · Madeira %d\nNascimentos %d · Falecimentos %d" % [society.food,society.water,society.timber,society.births,society.deaths]
+	inventory_label.text="Mochila: "+(", ".join(items) if not items.is_empty() else "vazia")+"\nCeleiro %.0f · Água %.0f · Toras %d · Tábuas %d\nNascimentos %d · Falecimentos %d" % [society.food,society.water,society.timber,society.economy.planks,society.births,society.deaths]
 	inventory_label.text+="\nPesca da comunidade: %d · Oxigênio %.0f%%" % [society.community_fish,fish_ecology.oxygen_index*100.0]
 
 func save_game() -> void:
@@ -1169,7 +1180,7 @@ func create_ui() -> void:
 	erosion_toggle.button_pressed=erosion_enabled
 	erosion_toggle.toggled.connect(func(enabled: bool): erosion_enabled=enabled)
 	box.add_child(erosion_toggle)
-	button(box,"Doar peixes à comunidade",donate_fish)
+	button(box,"Doar peixes no celeiro",func(): status.text = donate_fish())
 	button(box,"Visitar cachoeira",visit_cascade)
 	button(box,"Soltar tronco na água",spawn_test_log)
 	button(box,"Recolher tronco",collect_log)
@@ -1197,7 +1208,9 @@ func create_ui() -> void:
 
 # Find an actual dry shore beside marine water rather than guessing a coast
 # coordinate. Search the coarse terrain grid only when the button is pressed.
-func donate_fish() -> void:
+func donate_fish() -> String:
+	if not society.economy.nearby(player.position,society.economy.granary_position) or not society.economy.dry(society.economy.granary_position):
+		return "Leve os peixes até o celeiro quando a entrada estiver seca."
 	var donated=0
 	for species in FishEcology.SPECIES:
 		var count: int=int(bag.get(species,0))
@@ -1207,9 +1220,8 @@ func donate_fish() -> void:
 	if donated>0:
 		society.food+=float(donated)*2.0
 		society.sandbox.spread(player.position, "ajuda", "O jogador doou peixes.", 16.0)
-		status.text="Doação: %d peixes à comunidade." % donated
-	else:
-		status.text="Nenhum peixe na mochila."
+		return "Doação: %d peixes ao celeiro." % donated
+	return "Nenhum peixe na mochila."
 
 func visit_cascade() -> void:
 	if terrain.cascade_start==Vector2.ZERO:

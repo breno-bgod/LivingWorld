@@ -48,9 +48,9 @@ Grass Wind Shader — MIT License, Copyright (c) 2026 gennai (https://gennai.itc
 
 ## Sandbox social
 
-Pressione **V** ou use o botão **Vila**. Perto de um morador, você pode conversar e ver o que ele lembra. Perto de uma casa, pode comprar por **24 moedas**, escolher onde morar ou alugar a uma família disponível. Você começa com 30 moedas. Encomende uma casa em terreno seco e livre usando **4 madeiras**. Em um lote inclinado, a equipe coloca uma fundação plana acima do solo e monta a escada até a entrada. Acompanhe o canteiro e os quatro responsáveis pelo painel do jogo. A casa fica disponível para morar ou alugar depois da conclusão.
+Pressione **V** ou use o botão **Vila**. Perto de um morador, você pode conversar e ver o que ele lembra. Perto de uma casa, pode comprar por **24 moedas**, escolher onde morar ou alugar a uma família disponível. Você começa com 30 moedas. Encomende uma casa em terreno seco e livre. A equipe precisa receber **4 tábuas** da serraria para concluir a obra. Em um lote inclinado, a equipe coloca uma fundação plana acima do solo e monta a escada até a entrada. Acompanhe o canteiro e os quatro responsáveis pelo painel do jogo. A casa fica disponível para morar ou alugar depois da conclusão.
 
-Corte uma árvore com **C**, espere a queda e use **E** perto do tronco para recolher a madeira. Os lenhadores também recolhem troncos e carregam as peças até o depósito. O material entra no estoque da vila quando chega ao depósito. Entregue madeira pelo painel perto do centro da vila para abastecer o estoque e receber moedas. Ajuda e ameaças presenciadas podem virar assunto entre os moradores. A confiança, a satisfação e a educação influenciam a liderança. Desempregados podem receber uma oferta para trabalhar na produção de alimentos.
+Corte uma árvore com **C**, espere a queda e use **E** perto do tronco para recolher a madeira. Os lenhadores também recolhem troncos e carregam as peças até o depósito. O material entra no estoque da vila quando chega ao depósito. Entregue toras pelo painel **Vila** junto ao depósito. A vila paga até 4 moedas por tora, conforme o saldo do tesouro. Ajuda e ameaças presenciadas podem virar assunto entre os moradores. A confiança, a satisfação e a educação influenciam a liderança. Desempregados podem receber uma oferta para trabalhar na produção de alimentos.
 
 Converse em dias diferentes para criar confiança. Encontros podem formar um casal, e uma casa familiar permite adoção. A opção **Descansar até amanhã** na sua casa avança o calendário da vila. O painel também registra os pontos do mapa que você descobriu. O estado do sandbox dura a sessão de jogo.
 
@@ -67,3 +67,10 @@ Use **E** perto de uma planta com fruta visível. O morango silvestre amadurece 
 Abra **Menu → Salvar partida** antes de fechar o jogo. Ao voltar, use **Menu → Carregar partida**. Há um slot local. Cada gravação válida mantém o save anterior como cópia de segurança. Se o arquivo principal falhar na leitura, o jogo tenta a cópia e avisa quando a recuperação ocorre.
 
 O save inclui relógio, posição, mochila, clima, moradores, memórias, propriedades, obras, árvores, colheitas e populações de peixes. Os arquivos ficam em `user://` no Godot e não são publicados junto do projeto no GitHub.
+
+
+## Economia física
+
+- **Depósito → serraria → obra.** O lenhador descarrega as toras no depósito. Um serrador leva uma tora de cada vez à bancada e corta duas tábuas. O transportador pega uma tábua por viagem. A obra espera pelo material e mostra quanto já recebeu.
+- **Horta → celeiro.** A produção varia com a chuva e com o número de agricultores. As caixas da horta e os peixes capturados por moradores só viram comida da vila quando chegam ao celeiro. Você também pode doar frutas e peixes pelo painel **Vila**, junto ao celeiro.
+- **Estoques e save.** As pilhas representam o que está armazenado e as placas mostram as quantidades. O save guarda estoques, cargas e serragem em andamento. Obras pagas em saves anteriores recebem crédito pelas tábuas ainda pendentes.

@@ -254,10 +254,22 @@ func apply_wet_visual(rain: float,t: float,detail: float,daylight: float) -> voi
 		mat.set_shader_parameter("actor_origin",global_position)
 
 
-func set_carrying(active: bool) -> void:
+var cargo_kind := ""
+
+func set_carrying(active: bool, kind: String = "log") -> void:
+	if not active:
+		if is_instance_valid(cargo_mesh): cargo_mesh.hide()
+		return
+	if is_instance_valid(cargo_mesh) and cargo_kind!=kind:
+		cargo_mesh.hide()
+		cargo_mesh.queue_free()
+		cargo_mesh = null
 	if not is_instance_valid(cargo_mesh):
-		if not active: return
+		cargo_kind = kind
 		cargo_mesh = pivot(self,Vector3(0,1.15,0))
-		Geo.limb(cargo_mesh, Vector3(-.63,0,.27),Vector3(.63,0,.27),.125,.11,Color("#815331"))
+		match kind:
+			"food": Geo.box(cargo_mesh,Vector3(0,0,.28),Vector3(.47,.30,.31),Color("#b99a65"))
+			"board": Geo.box(cargo_mesh,Vector3(0,0,.27),Vector3(1.2,.10,.21),Color("#c68b52"))
+			_: Geo.limb(cargo_mesh, Vector3(-.63,0,.27),Vector3(.63,0,.27),.125,.11,Color("#815331"))
 		cargo_mesh.rotation.y = atan2(facing.x,facing.z)
 	cargo_mesh.visible = active

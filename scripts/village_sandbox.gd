@@ -3,7 +3,7 @@ extends RefCounted
 const Geo = preload("res://scripts/geometry.gd")
 
 const HOUSE_PRICE = 24
-const BUILD_WOOD = 4
+const BUILD_BOARDS = 4
 const RENT = 2
 
 var society
@@ -124,9 +124,7 @@ func buy(house: Node3D) -> String:
 	house.set_meta("player_owned", true)
 	return "Casa comprada. Você pode morar nela ou alugá-la."
 
-func build(at: Vector3, bag: Dictionary, style: int = -1) -> String:
-	if int(bag.get("Madeira", 0)) < BUILD_WOOD:
-		return "A construção exige %d madeiras. Corte e recolha árvores com C e E." % BUILD_WOOD
+func build(at: Vector3, style: int = -1) -> String:
 	var terrain = society.terrain
 	if at.x < 5 or at.z < 5 or at.x > 1019 or at.z > 1019:
 		return "Escolha um terreno dentro do mapa."
@@ -142,9 +140,8 @@ func build(at: Vector3, bag: Dictionary, style: int = -1) -> String:
 		return "Deixe o caminho da vila livre."
 	if not society.forest.nearest(at, 4.0).is_empty():
 		return "Limpe o terreno ao redor antes de construir."
-	society.queue_work(at,chosen,true,BUILD_WOOD)
-	bag["Madeira"] -= BUILD_WOOD
-	return "Obra encomendada: %s. A equipe vai preparar a base, levar a madeira, montar as paredes e fazer a escada." % Geo.HOUSE_STYLES[chosen]
+	society.queue_work(at,chosen,true,BUILD_BOARDS)
+	return "Obra encomendada: %s. A equipe vai buscar %d tábuas na serraria." % [Geo.HOUSE_STYLES[chosen],BUILD_BOARDS]
 
 func rent(house: Node3D, person: Dictionary) -> String:
 	if not is_instance_valid(house) or not house.get_meta("player_owned", false) or house.get_meta("ruined", false):
@@ -249,10 +246,8 @@ func elect() -> void:
 			news = "%s assumiu a liderança da vila." % society.people[leader].name
 
 func apply_policy() -> void:
-	if leader >= 0 and society.treasury >= 6 and society.food < 26:
-		society.treasury -= 6
-		society.food += 13
-		news = "%s comprou mantimentos para a vila." % society.people[leader].name
+	if leader >= 0 and society.food < 26 and society.economy.field_food > 0:
+		news = "%s pediu ajuda para levar a colheita ao celeiro." % society.people[leader].name
 	if rival >= 0 and society.goods >= 1:
 		society.goods -= 1
 		news = "%s desviou mercadorias da vila." % society.people[rival].name

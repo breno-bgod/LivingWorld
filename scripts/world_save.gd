@@ -61,6 +61,7 @@ static func snapshot(world) -> Dictionary:
 		"depleted_plants":world.flora.depleted_until.duplicate(),
 		"village":properties(village,VILLAGE_FIELDS),
 		"sandbox":properties(village.sandbox,SANDBOX_FIELDS),
+		"economy":properties(village.economy,village.economy.FIELDS),
 		"houses":houses,"people":people,"sites":sites,"floating":floating,
 		"fish":properties(world.fish_ecology,FISH_FIELDS),
 		"random": [world.rng.state, village.rng.state, world.forest.rng.state, world.fish_ecology.rng.state],
@@ -106,6 +107,10 @@ static func valid(data: Dictionary) -> bool:
 		if person.get("alive",false) and not person.get("appearance") is Dictionary: return false
 		if not valid_index(person.get("lease_index",-1),data.houses.size()): return false
 		if not valid_index(person.get("tree_index",-1),data.trees.size()): return false
+	if data.has("economy"):
+		if not data.economy is Dictionary: return false
+		for key in preload("res://scripts/village_economy.gd").FIELDS:
+			if not data.economy.has(key): return false
 	for site in data.sites:
 		if not site is Dictionary or not valid_index(site.get("house_index",-2),data.houses.size()) or site.house_index<0:
 			return false
@@ -138,6 +143,13 @@ static func restore(world, data: Dictionary) -> void:
 	village.houses.clear()
 	set_properties(village,data.village,VILLAGE_FIELDS)
 	set_properties(village.sandbox,data.sandbox,SANDBOX_FIELDS)
+	if data.has("economy"):
+		set_properties(village.economy,data.economy,village.economy.FIELDS)
+	else:
+		# Older saves prepaid their orders in wood. Credit each undelivered
+		# piece once so an existing order keeps its funded materials.
+		for site in data.sites:
+			village.economy.planks += maxi(0,site.wood-site.delivered-int(site.load))
 	for record in data.houses:
 		var house: Node3D = village.add_house_at(record.position,record.yaw,record.style,record.under_construction,record.grade)
 		for key in ["player_owned","tenant","player_home"]:
@@ -163,7 +175,8 @@ static func restore(world, data: Dictionary) -> void:
 	var active_site: Dictionary = village.sites.front() if not village.sites.is_empty() else {}
 	if not active_site.is_empty() and active_site.load and active_site.crew[1]>=0:
 		var carrier: Dictionary = village.people[active_site.crew[1]]
-		if carrier.alive: carrier.actor.set_carrying(true)
+		if carrier.alive: carrier.actor.set_carrying(true,"board")
+	village.economy.sync_visuals()
 	set_properties(world.fish_ecology,data.fish,FISH_FIELDS)
 	world.fish_ecology.update_totals()
 	world.fish_ecology.refresh_habitats()

@@ -25,11 +25,11 @@ var deaths = 0
 var houses: Array = []
 var sites: Array[Dictionary] = []
 var player_obstacle := Vector3(INF,0,INF)
-var depot_logs: Array[MeshInstance3D] = []
+var economy = preload("res://scripts/village_economy.gd").new()
 const BUILD_ROLES = ["Terraplenagem", "Transporte", "Carpintaria", "Escada"]
 
 func depot() -> Vector3:
-	return center + Vector3(0,0,5.6)
+	return economy.depot_position
 
 var flood_damage_clock=0.0
 var flood_debris: Array[Vector3]=[]
@@ -68,12 +68,8 @@ func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int,enable_vat: bool = tru
 		if leader.partner >= 0:
 			household = mini(household, leader.partner)
 		person.home = household_spot(houses[household % houses.size()],person.id)
-	var pile := depot() + Vector3(2.2,0,0)
-	pile.y = terrain.height(pile.x,pile.z)
-	for i in range(8):
-		var offset := Vector3(float(i%3)*.31,.17+floorf(i/3.0)*.24,0)
-		depot_logs.append(Geo.limb(self,pile+offset+Vector3(0,0,-.68),pile+offset+Vector3(0,0,.68),.14,.13,Color("#815331")))
-		depot_logs[-1].hide()
+	add_child(economy)
+	economy.setup(self)
 	events.append("Comunidade fundada com 13 habitantes.")
 	sandbox.elect()
 
@@ -183,11 +179,15 @@ func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool 
 
 func daily(new_day: int,rain: float,temp: float) -> void:
 	day=new_day
+	economy.harvest_day(rain)
 	var live=people.filter(func(p): return p.alive)
 	var babies=[]
 	for p in live:
 		p.age+=1./360.
 		if p.age>105 or (p.age>65 and rng.randf()<.00003*exp((p.age-65)/12.)) or p.health<=0:
+			if p.get("mill_cargo",false):
+				timber += 1
+				p.mill_cargo = false
 			p.alive=false
 			p.erase("lease")
 			p.actor.queue_free()
@@ -204,10 +204,9 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 			p.last_birth=day
 		if p.sex==1 and p.age>=18 and p.age<46 and p.partner>=0 and p.due<0 and day-p.last_birth>540 and rng.randf()<.004:
 			if people[p.partner].alive and people[p.partner].age>=18: p.due=day+270
-		if p.age>=18 and p.age<65 and p.career=="agricultor": food+=rain*4.0
 		if p.age>=18 and p.age<65 and p.career=="artesão": goods+=.8
 		if p.age>=6 and p.age<18: p.education=minf(100,p.education+.05)
-		if food>1: food-=1; p.hunger=maxf(0,p.hunger-20)
+		if food>=1: food-=1; p.hunger=maxf(0,p.hunger-20)
 		else: p.hunger=minf(100,p.hunger+18)
 		if water>1: water-=1; p.thirst=maxf(0,p.thirst-20)
 		else: p.thirst=minf(100,p.thirst+23)
@@ -234,20 +233,20 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 				pair(a.id,b.id)
 				events.append(a.name+" e "+b.name+" formaram uma família.")
 	if day%90==0: events.append(["Festa das Sementes","Feira do Sol","Festa da Colheita","Encontro de Inverno"][floori(day/90.)%4])
-	if timber>=12 and houses.size()<14 and sites.is_empty():
+	if economy.planks>=6 and houses.size()<14 and sites.is_empty():
 		var i := houses.size()
 		var x := center.x + (-16.0 if i % 2 == 0 else 16.0)
 		var z := center.z - 10.0 + floorf(i/2.0-3.0)*10.0
 		var lot := Vector3(x,terrain.height(x,z),z)
 		var grade := plot(lot,0.0,i%3)
 		if grade.depth < .08 and grade.level-grade.low < 3.0 and plot_clear(lot):
-			timber -= 12
 			queue_work(lot,i%3,false,4)
 	if events.size()>80: events=events.slice(-80)
 	sandbox.daily(day)
 	sandbox.apply_policy()
 
 func plot_clear(at: Vector3) -> bool:
+	if economy.reserves_plot(at): return false
 	for house in houses:
 		var delta := Vector2(at.x-house.position.x,at.z-house.position.z)
 		if delta.length_squared() < 38.0: return false
@@ -338,10 +337,8 @@ func escape_flood(a: Actor,dt: float) -> float:
 
 func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF)) -> void:
 	player_obstacle = observer
-	var allocated: int = sites[0].wood-sites[0].delivered if not sites.is_empty() else 0
-	for i in depot_logs.size():
-		depot_logs[i].visible = i<timber+allocated
 	assign_crew()
+	var sawyer: int = economy.sawmill_worker() if hour>=6 and hour<21 else -1
 	for p in people:
 		if not p.alive: continue
 		var a=p.actor
@@ -355,10 +352,18 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF)) -> 
 		if p.age<2: continue
 		if p.get("cargo",0)>0:
 			distance = haul_timber(p,dt)
+		elif p.get("food_cargo",0)>0:
+			distance = economy.deliver_food(p,dt)
+		elif p.get("mill_cargo",false):
+			distance = economy.saw_work(p,dt)
 		elif not sites.is_empty() and p.id in sites[0].crew:
 			distance = work_site(p,dt)
 		elif hour<6 or hour>=21:
 			distance=move(p,p.home,dt)
+		elif p.id==sawyer:
+			distance = economy.saw_work(p,dt)
+		elif economy.field_food>0 and p.age>=18 and p.age<65 and (p.career=="agricultor" or (food<26 and p.career=="desempregado")):
+			distance = economy.farm_work(p,dt)
 		elif p.career=="pescador" and p.age>=18 and p.age<65 and hour>=7 and hour<18 and is_instance_valid(fish_ecology):
 			distance=fish_work(p,dt)
 		elif p.career=="lenhador" and p.age>=18 and p.age<65 and hour>=7 and hour<18:
@@ -369,6 +374,7 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF)) -> 
 			distance=move(p,p.goal,dt)
 		a.animate(dt,distance,false)
 	finish_site()
+	economy.sync_visuals()
 
 func sync_visuals(observer: Vector3,radius: float,overview: bool) -> void:
 	for p in people:
@@ -432,8 +438,8 @@ func update_house_floods(dt: float) -> void:
 		if depth>.18:
 			flooded_houses+=1
 			integrity=maxf(0.0,integrity-elapsed*smoothstep(.18,1.8,depth)*.23)
-		elif integrity<100.0 and timber>=3 and depth<.05:
-			timber-=3
+		elif integrity<100.0 and economy.planks>=3 and depth<.05:
+			economy.planks-=3
 			integrity=minf(100.0,integrity+25.0)
 			events.append("Construção reparada com madeira.")
 		if integrity<=0.0 and not ruined:
@@ -501,9 +507,9 @@ func fish_work(p: Dictionary,dt: float) -> float:
 		p.timer=0.0
 		var species: String=fish_ecology.catch_at(spot.water,true)
 		if species!="":
-			food+=2.0
-			community_fish+=1
-			p.money+=1.0
+			p.food_cargo=2
+			p.fish_cargo=true
+			a.set_carrying(true,"food")
 		else:
 			p.fish_spot={}
 			p.fish_retry=20.0
@@ -563,6 +569,14 @@ func register_site(house: Node3D, site: Dictionary) -> void:
 	house.add_child(marker)
 	site.house=house
 	site.marker=marker
+	var stack := Node3D.new()
+	stack.name = "DeliveredBoards"
+	house.add_child(stack)
+	var footprint: Vector2 = house.get_meta("footprint")
+	stack.position = Vector3(footprint.x*.5+1.05,-.05,1.85)
+	stack.position.y = terrain.height(stack.global_position.x,stack.global_position.z)-house.position.y
+	for i in site.wood:
+		Geo.box(stack,Vector3(0,.08+float(i)*.07,0),Vector3(.34,.065,1.12),Color("#c68b52")).hide()
 	sites.append(site)
 
 func assign_crew() -> void:
@@ -573,14 +587,18 @@ func assign_crew() -> void:
 		crew.assign([-1,-1,-1,-1])
 	for role in BUILD_ROLES.size():
 		if crew[role]>=0 and people[crew[role]].alive: continue
-		if role==1: site.load = false
+		if role==1 and site.load:
+			# Recover a plank from the interrupted haul before reassigning it.
+			economy.planks += 1
+			site.load = false
 		crew[role] = -1
 		var best := INF
 		for p in people:
-			if not p.alive or p.age<18 or p.age>=65 or p.id in crew or p.get("cargo",0)>0:
+			if not p.alive or p.age<18 or p.age>=65 or p.id in crew or p.get("cargo",0)>0 or p.get("food_cargo",0)>0 or p.get("mill_cargo",false):
 				continue
 			var score: float = p.actor.position.distance_squared_to(site.house.position)
-			if role!=1 and p.career=="lenhador": score += 500.0
+			if p.career in ["lenhador","artesão","agricultor","pescador"]: score += 650.0
+			if p.career in ["artesão","agricultor"]: score += 1500.0
 			if score<best:
 				best = score
 				crew[role] = p.id
@@ -594,7 +612,8 @@ func work_site(p: Dictionary,dt: float) -> float:
 	var points := [Vector3(-size.x*.5-.9,0,-1), Vector3(size.x*.5+1.3,0,1.0), Vector3(size.x*.5+.9,0,-1.1), Vector3(-1.55,0,size.y*.5+maxf(1.2,house.get_meta("entry_length")*.55))]
 	var target := house.to_global(points[role])
 	if role==1 and not site.load and site.delivered<site.wood:
-		target = depot()
+		if economy.planks<1 or not economy.dry(economy.mill_position): return 0.0
+		target = economy.mill_position
 	var distance := Vector2(actor.position.x-target.x,actor.position.z-target.z).length()
 	if distance>1.15:
 		return move(p,target,dt,1.02)
@@ -611,9 +630,9 @@ func work_site(p: Dictionary,dt: float) -> float:
 					site.delivered += 1
 					site.load = false
 					actor.set_carrying(false)
-				else:
+				elif economy.take_board():
 					site.load = true
-					actor.set_carrying(true)
+					actor.set_carrying(true,"board")
 		2:
 			if site.level>=8.0 and site.delivered>=2:
 				actor.activity = "build"
@@ -634,23 +653,34 @@ func finish_site() -> void:
 	var label := "Nivelando a fundação"
 	if site.level>=8.0:
 		phase = 0
-		label = "Base plana · madeira %d/%d" % [site.delivered,site.wood]
+		label = "Base plana · tábuas %d/%d" % [site.delivered,site.wood]
 	if site.frame>=12.0:
 		phase = 1
-		label = "Paredes montadas · madeira %d/%d" % [site.delivered,site.wood]
+		label = "Paredes montadas · tábuas %d/%d" % [site.delivered,site.wood]
 	if phase>=1 and site.stairs>=9.0:
 		phase = 2
-		label = "Escada pronta · madeira %d/%d" % [site.delivered,site.wood]
+		label = "Escada pronta · tábuas %d/%d" % [site.delivered,site.wood]
+	if site.delivered<site.wood and not site.load:
+		if not economy.dry(economy.mill_position):
+			label += " · serraria alagada"
+		elif economy.planks==0:
+			label += " · faltam toras" if timber==0 and not economy.saw_input and not people.any(func(person): return person.alive and person.get("mill_cargo",false)) else " · aguardando tábuas"
 	if site.roof>=8.0:
 		phase = 3
 	if phase!=site.phase:
 		site.phase = phase
 		Geo.show_house_phase(site.house,phase)
 	if site.marker.text!=label: site.marker.text = label
+	var stack: Node3D = site.house.get_node("DeliveredBoards")
+	var used := 3 if phase>=2 else (2 if phase>=1 else 0)
+	for i in stack.get_child_count():
+		stack.get_child(i).visible = i < site.delivered-used
 	if phase==3:
 		site.house.set_meta("under_construction",false)
 		site.house.set_meta("player_owned",site.owned)
 		site.marker.queue_free()
+		stack.hide()
+		stack.queue_free()
 		events.append("A equipe concluiu: " + str(site.house.get_meta("style")))
 		sites.pop_front()
 
@@ -663,7 +693,7 @@ func restore_resident(person: Dictionary, appearance: Dictionary) -> void:
 		actor.setup(false,person.age,appearance.shirt,false)
 		actor.orient(appearance.facing)
 		actor.wetness = appearance.wetness
-		actor.set_carrying(person.get("cargo",0)>0)
+		actor.set_carrying(person.get("cargo",0)>0 or person.get("food_cargo",0)>0 or person.get("mill_cargo",false),"food" if person.get("food_cargo",0)>0 else "log")
 		person.actor = actor
 	else:
 		person.actor = null
