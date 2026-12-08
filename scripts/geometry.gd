@@ -1,4 +1,7 @@
 extends RefCounted
+const HOUSE_WIDTHS = [3.8, 4.8, 3.6]
+const HOUSE_DEPTHS = [3.3, 3.8, 4.0]
+const HOUSE_STYLES = ["Chalé", "Casa com alpendre", "Sobrado"]
 const CelStyle=preload("res://scripts/cel_style.gd")
 # All meshes created in code. A shared material cache avoids duplicate resources.
 static var materials: Dictionary = {}
@@ -82,24 +85,97 @@ static func limb(parent: Node3D,a: Vector3,b: Vector3,r: float,rt: float,c: Colo
 		col.quaternion = n.quaternion
 	return n
 
-static func house(parent: Node3D,p: Vector3) -> Node3D:
-	var root = Node3D.new()
+static func house(parent: Node3D, p: Vector3, variant: int) -> Node3D:
+	var root := Node3D.new()
 	parent.add_child(root)
 	root.position = p
-	# Hollow shell with open doorway and window. Existing houses had a solid box.
-	var wall=Color(.53,.36,.21)
-	box(root,Vector3(0,.06,0),Vector3(4,.12,3.5),Color(.34,.24,.16))
-	box(root,Vector3(0,1.36,-1.67),Vector3(4,2.6,.16),wall)
-	box(root,Vector3(-1.92,1.36,0),Vector3(.16,2.6,3.34),wall)
-	for z in [-1.12,1.12]:
-		box(root,Vector3(1.92,1.36,z),Vector3(.16,2.6,1.10),wall)
-	box(root,Vector3(1.92,.54,0),Vector3(.16,.96,1.14),wall)
-	box(root,Vector3(1.92,2.27,0),Vector3(.16,.78,1.14),wall)
-	for side in [-1,1]:
-		box(root,Vector3(side*1.22,1.36,1.67),Vector3(1.55,2.6,.16),wall)
-	box(root,Vector3(0,2.25,1.67),Vector3(.90,.82,.16),wall)
-	for side in [-1,1]:
-		var roof = box(root,Vector3(side*1.08,3.0,0),Vector3(2.7,.18,4.0),Color(.30,.20,.16))
-		roof.rotation.z = side*-.42
+	var style := posmod(variant, 3)
+	var width: float = HOUSE_WIDTHS[style]
+	var depth: float = HOUSE_DEPTHS[style]
+	var wall_height: float = [2.35, 2.65, 3.75][style]
+	var roof_angle: float = [0.63, 0.32, 0.51][style]
+	var wall: Color = [Color("#cfb190"), Color("#a87852"), Color("#a6a99d")][style]
+	var tile: Color = [Color("#7f4938"), Color("#416064"), Color("#575e78")][style]
+	var beam := Color("#553b30")
+	root.set_meta("footprint", Vector2(width, depth))
+	root.set_meta("wall_height", wall_height)
+	root.set_meta("style", HOUSE_STYLES[style])
+	var floor_piece := box(root, Vector3(0,-.14,0), Vector3(width,.28,depth), Color("#69645b"))
+	floor_piece.set_meta("phase", 0)
+	solid(floor_piece)
+	solid(box(root, Vector3(0,wall_height*.5,-depth*.5), Vector3(width,wall_height,.16),wall))
+	for side in [-1.0,1.0]:
+		solid(box(root, Vector3(side*width*.5,wall_height*.5,0), Vector3(.16,wall_height,depth),wall))
+		var frontage := (width - .94) * .5
+		solid(box(root, Vector3(side*(.47+frontage*.5),wall_height*.5,depth*.5),Vector3(frontage,wall_height,.16),wall))
+		box(root, Vector3(side*(width*.5-.12),wall_height*.5,depth*.5+.09),Vector3(.16,wall_height,.17),beam)
+		var lens := Vector3(side*width*.32,1.48,depth*.5+.09)
+		box(root,lens,Vector3(.58,.58,.055),Color("#344954"))
+		box(root,lens+Vector3(0,-.32,.03),Vector3(.72,.09,.16),beam)
+		box(root,lens+Vector3(0,0,.035),Vector3(.056,.58,.035),beam)
+		if style == 2:
+			box(root,lens+Vector3(0,1.39,0),Vector3(.55,.69,.06),Color("#344954"))
+		var slope_span := width*.5+.28
+		var roof := box(root,Vector3(side*slope_span*.5,wall_height+tan(roof_angle)*slope_span*.5,0),Vector3(slope_span/cos(roof_angle),.17,depth+.55),tile)
+		roof.rotation.z = -side*roof_angle
 		roof.set_meta("roof",true)
+		roof.set_meta("phase", 3)
+	var gable := PrismMesh.new()
+	var rise := tan(roof_angle) * width * .5
+	gable.size = Vector3(width, rise, depth)
+	mesh(root, gable, Vector3(0,wall_height+rise*.5,0), wall.darkened(.1)).set_meta("phase", 3)
+	var lintel_height := wall_height - 1.95
+	box(root,Vector3(0,1.95+lintel_height*.5,depth*.5),Vector3(.94,lintel_height,.16),wall)
+
+	if style == 1:
+		for side in [-1.0,1.0]:
+			box(root,Vector3(side*1.15,1.05,depth*.5+1.08),Vector3(.16,2.10,.16),beam)
+		var awning := box(root,Vector3(0,2.19,depth*.5+.66),Vector3(2.72,.17,1.56),tile)
+		awning.rotation.x = .13
+		awning.set_meta("roof",true)
+		awning.set_meta("phase", 3)
+	else:
+		box(root,Vector3(-width*.32,wall_height+.63,-depth*.25),Vector3(.52,1.28,.52),Color("#846d5c")).set_meta("phase", 3)
 	return root
+
+static func doorstep(house: Node3D) -> Vector3:
+	var footprint: Vector2 = house.get_meta("footprint")
+	return house.to_global(Vector3(0,0,footprint.y*.5+house.get_meta("entry_length", 0.0)+.65))
+
+
+static func solid(piece: MeshInstance3D) -> void:
+	var body := StaticBody3D.new()
+	body.collision_mask = 0
+	var collider := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = (piece.mesh as BoxMesh).size
+	collider.shape = shape
+	body.add_child(collider)
+	piece.add_child(body)
+
+static func foundation(house: Node3D, ground: float, approach: float, length: float) -> void:
+	var size: Vector2 = house.get_meta("footprint")
+	var y := house.position.y
+	var fill := maxf(.30, y-ground+.10)
+	var base := box(house, Vector3(0,-fill*.5,0),Vector3(size.x,fill,size.y),Color("#777264"))
+	base.set_meta("phase", 0)
+	solid(base)
+	house.set_meta("entry_length", length)
+	house.set_meta("entry_ground", approach)
+	var steps := maxi(1, ceili((y-approach)/.19))
+	for i in range(steps):
+		var depth := length / float(steps)
+		var top := lerpf(y, approach, float(i)/float(steps))
+		var height := maxf(.15,top-approach+.15)
+		var stair := box(house, Vector3(0,top-y-height*.5,size.y*.5+(i+.5)*depth),Vector3(1.35,height,depth+.02),Color("#847869"))
+		stair.set_meta("phase", 2)
+
+static func show_house_phase(house: Node3D, phase: int) -> void:
+	house.set_meta("phase", phase)
+	for piece in house.get_children():
+		if piece is MeshInstance3D:
+			var visible_now: bool = piece.get_meta("phase", 1) <= phase
+			piece.visible = visible_now
+			for child in piece.get_children():
+				if child is StaticBody3D:
+					child.set_deferred("collision_layer", 1 if visible_now else 0)

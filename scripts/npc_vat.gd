@@ -132,6 +132,7 @@ func pose_source(a: Actor,clip: int,cycle: float) -> void:
 	if clip==Actor.VAT_FISH: a.action_phase=cycle*PI
 	if clip==Actor.VAT_SWIM: a.action_phase=cycle*TAU/5.0
 	var moving: bool=clip in [Actor.VAT_WALK,Actor.VAT_RUN]
+	a.walk_blend = 1.0 if moving else 0.0
 	a.animate(0.0,.0002 if moving else 0.0,clip==Actor.VAT_RUN)
 
 func make_chunk(key: Vector2i) -> MultiMeshInstance3D:
@@ -161,7 +162,8 @@ func sync(people: Array,observer: Vector3,radius: float,overview: bool) -> void:
 	if not overview:
 		for p in people:
 			if not p.alive or not is_instance_valid(p.actor): continue
-			var a: Node3D=p.actor
+			var a: Actor=p.actor
+			if is_instance_valid(a.rig) and a.rig.visible: continue
 			var delta=Vector2(a.global_position.x-observer.x,a.global_position.z-observer.z)
 			if delta.length_squared()>radius*radius: continue
 			var key=Vector2i(floori(a.global_position.x/CHUNK),floori(a.global_position.z/CHUNK))

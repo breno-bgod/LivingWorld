@@ -1,6 +1,8 @@
 extends Node3D
 # Bounded real local lights. A single optional local shadow caster.
 const COUNT=4
+const FlameShader = preload("res://shaders/village_flame.gdshader")
+const SmokeShader = preload("res://shaders/village_smoke.gdshader")
 const Geo=preload("res://scripts/geometry.gd")
 var terrain
 var society
@@ -8,6 +10,7 @@ var forest
 var lamps: Array[OmniLight3D]=[]
 var fire: Node3D
 var flame: MeshInstance3D
+var smoke: MeshInstance3D
 var torch_flame: MeshInstance3D
 var fire_position=Vector3.ZERO
 var fire_valid=false
@@ -44,21 +47,18 @@ func setup(t: Node3D,s: Node3D,f: Node3D) -> void:
 				fire_valid=true
 				break
 
-func flame_mesh(parent: Node3D) -> MeshInstance3D:
-	var m=MeshInstance3D.new()
-	var shape=SphereMesh.new()
-	shape.radius=.20
-	shape.height=.78
-	shape.radial_segments=6
-	shape.rings=3
-	m.mesh=shape
-	var mat=StandardMaterial3D.new()
-	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color=Color(1.0,.52,.09)
-	m.material_override=mat
-	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(m)
-	return m
+func effect_quad(parent: Node3D, shader: Shader, dimensions: Vector2) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = dimensions
+	mesh.mesh = quad
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	mesh.material_override = material
+	mesh.extra_cull_margin = 2.0
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mesh)
+	return mesh
 
 func ensure_pool() -> void:
 	if not lamps.is_empty(): return
@@ -84,10 +84,15 @@ func ensure_pool() -> void:
 			var a=float(i)*PI*.5
 			var v=Vector3(cos(a)*.40,.16,sin(a)*.40)
 			Geo.limb(fire,Vector3(-v.x,v.y,-v.z),v,.07,.07,Color(.30,.17,.09))
-		flame=flame_mesh(fire)
-		flame.position.y=.48
+		flame=effect_quad(fire, FlameShader, Vector2(1.2, 1.2))
+		flame.position.y = 0.68
+		smoke = effect_quad(fire, SmokeShader, Vector2(2.2, 3.4))
+		smoke.position.y = 2.35
+		smoke.material_override.set_shader_parameter("density", 0.48)
+		smoke.material_override.set_shader_parameter("ember_strength", 0.55)
 		fire.hide()
-	torch_flame=flame_mesh(self)
+	torch_flame=effect_quad(self, FlameShader, Vector2(0.32, 0.55))
+	torch_flame.material_override.set_shader_parameter("seed", 24.0)
 	torch_flame.hide()
 
 func disable() -> void:
@@ -136,15 +141,19 @@ func sync(dt: float,t: float,observer: Vector3,facing: Vector3,solar: float,rain
 		var direction=Vector3(facing.x,0,facing.z).normalized()
 		var p=observer+Vector3.UP*1.25+direction*.58
 		torch_flame.global_position=p
-		torch_flame.scale=Vector3(.44,.53*flicker,.44)
+		torch_flame.scale.y = flicker
+		torch_flame.material_override.set_shader_parameter("effect_time", t)
 		activate_light(0,p,1.30*flicker,6.0,Color(1.0,.65,.30),shadow_available)
 		shadow_available=false
 	var fire_on=fire_valid and darkness>.06 and rain<.70 and terrain.depth(fire_position.x,fire_position.z)<.10 and fire_position.distance_to(observer)<26.0
 	if is_instance_valid(fire):
 		fire.visible=fire_position.distance_to(observer)<26.0
 		flame.visible=fire_on
+		smoke.visible = fire_on
 		if fire_on:
 			flame.scale=Vector3(.85+.08*sin(t*8.0),flicker,1.0)
+			flame.material_override.set_shader_parameter("effect_time", t)
+			smoke.material_override.set_shader_parameter("effect_time", t)
 			activate_light(1,fire_position+Vector3.UP*.78,1.65*darkness*flicker,8.0,Color(1.0,.60,.25),shadow_available)
 			shadow_available=false
 	timer+=dt

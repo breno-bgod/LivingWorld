@@ -45,3 +45,11 @@ O projeto foi criado e conferido estruturalmente (arquivos e referências). Não
 
 ## Licença da adaptação da grama
 Grass Wind Shader — MIT License, Copyright (c) 2026 gennai (https://gennai.itch.io). Texto da licença preservado em `LICENSE_grass.txt`. O HTML original conserva seus créditos e os trechos que serviram de referência.
+
+## Sandbox social
+
+Pressione **V** ou use o botão **Vila**. Perto de um morador, você pode conversar e ver o que ele lembra. Perto de uma casa, pode comprar por **24 moedas**, escolher onde morar ou alugar a uma família disponível. Você começa com 30 moedas. Encomende uma casa em terreno seco e livre usando **4 madeiras**. Em um lote inclinado, a equipe coloca uma fundação plana acima do solo e monta a escada até a entrada. Acompanhe o canteiro e os quatro responsáveis pelo painel do jogo. A casa fica disponível para morar ou alugar depois da conclusão.
+
+Corte uma árvore com **C**, espere a queda e use **E** perto do tronco para recolher a madeira. Os lenhadores também recolhem troncos e carregam as peças até o depósito. O material entra no estoque da vila quando chega ao depósito. Entregue madeira pelo painel perto do centro da vila para abastecer o estoque e receber moedas. Ajuda e ameaças presenciadas podem virar assunto entre os moradores. A confiança, a satisfação e a educação influenciam a liderança. Desempregados podem receber uma oferta para trabalhar na produção de alimentos.
+
+Converse em dias diferentes para criar confiança. Encontros podem formar um casal, e uma casa familiar permite adoção. A opção **Descansar até amanhã** na sua casa avança o calendário da vila. O painel também registra os pontos do mapa que você descobriu. O estado do sandbox dura a sessão de jogo.

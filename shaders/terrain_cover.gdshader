@@ -4,6 +4,12 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx;
 
+// World-space moving cloud patches adapted from thatisuday (CC0 1.0).
+// Slope-based snow coverage adapted from rrh (CC0 1.0).
+uniform float cloud_shadow_strength = 0.0;
+uniform float cloud_time = 0.0;
+uniform float snow_cover = 0.0;
+uniform vec2 village_center = vec2(512.0, 533.0);
 uniform float pattern_scale : hint_range(0.2, 4.0) = 1.0;
 uniform float pixel_size : hint_range(0.03, 0.5) = 0.12;
 uniform float overlay_strength : hint_range(0.0, 1.0) = 0.78;
@@ -149,6 +155,15 @@ void vertex() {
 	basin_potential = UV2.y;
 }
 
+float village_path(vec2 p) {
+	vec2 q = p - village_center;
+	float street = (1.0-smoothstep(1.25, 2.1, abs(q.x))) * (1.0-smoothstep(19.0,27.0,abs(q.y)));
+	float lanes = 1.0-smoothstep(0.85,1.65,abs(mod(q.y+5.0,10.0)-5.0));
+	lanes *= (1.0-smoothstep(7.5,12.5,abs(q.x))) * (1.0-smoothstep(12.0,14.0,abs(q.y)));
+	float square = 1.0-smoothstep(3.2,4.5,length(q));
+	return max(square, max(street, lanes));
+}
+
 void fragment() {
 	float depth = base_depth + flood_factor * water_offset + (1.0-flood_factor)*tide_offset;
 	float shore = smoothstep(-2.2, 0.1, depth);
@@ -176,6 +191,10 @@ void fragment() {
 	vec3 sand = mix(sand_color, bed_color, smoothstep(0.0, 3.0, depth));
 	sand *= mix(0.90, 1.10, mix(patch, clump, 0.45));
 	vec3 dry_color = clamp(mix(dry_ground,sand,shore),vec3(0.0),vec3(1.0));
+	float path = village_path(ground_xz) * (1.0-smoothstep(0.0,0.12,depth));
+	vec3 dusty_clay = vec3(0.56,0.42,0.28) * mix(0.94,1.04,clump);
+	dusty_clay *= mix(0.85,1.05,grain);
+	dry_color = mix(dry_color, dusty_clay, path * 0.92);
 	// Use the actual terrain normal, not the source shader's flat +Y floor.
 	vec3 n_world = normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.0)).xyz);
 	float flatness = smoothstep(0.65,0.97,abs(n_world.y));
@@ -185,13 +204,20 @@ void fragment() {
 	float wet_patch = damp*bare*flatness;
 	// Keep the wet film even if the optional puddle effect is turned off.
 	vec3 film_color = dry_color*mix(1.0,0.58,damp);
+	float snow_mask = snow_cover * exposed * flatness * smoothstep(0.20, 0.68, patch);
+	film_color = mix(film_color, vec3(0.78, 0.86, 0.91), snow_mask);
+	if (cloud_shadow_strength > 0.001) {
+		vec2 cloud_uv = ground_xz * vec2(0.035, 0.059) + vec2(-0.065, 0.029) * cloud_time;
+		float cloud = smoothstep(0.35, 0.68, noise2(cloud_uv));
+		film_color *= 1.0 - cloud_shadow_strength * cloud;
+	}
 	float puddle = 0.0;
 	float storage = clamp(puddle_storage,0.0,1.0);
 	// Pools favor nearly horizontal, exposed ground and existing depressions.
 	// Avoid placing a separate water surface on the river/lake bed.
 	float level_ground = smoothstep(0.91,0.995,abs(n_world.y));
 	float dry_land = 1.0-smoothstep(-0.18,0.02,depth);
-	float puddle_gate = level_ground*dry_land*puddle_enabled;
+	float puddle_gate = level_ground*dry_land*puddle_enabled*(1.0-snow_mask);
 	float puddle_detail = 1.0-smoothstep(0.6,2.0,length(fwidth(ground_xz)));
 	if (storage>0.03 && puddle_gate>0.005 && puddle_detail>0.005) {
 		vec2 pool_uv = (ground_xz+seed_offset*13.0)*puddle_scale;

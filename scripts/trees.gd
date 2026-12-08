@@ -24,6 +24,7 @@ func setup(t: Node3D,seed_number: int) -> void:
 		var x = rng.randf()*1024
 		var z = rng.randf()*1024
 		var b = terrain.biome(x,z)
+		if terrain.village_path(x,z) > 0.05 or Vector2(x,z).distance_to(terrain.VILLAGE) < 17.5: continue
 		if b=="forest" or (b=="field" and rng.randf()<.14):
 			records.append({"id":records.size(),"x":x,"z":z,"age":rng.randf_range(2,65),"species":rng.randi_range(0,2),"health":100.0,"water":terrain.wet(x,z),"state":"alive","direction":Vector2.RIGHT,"angle":0.0,"broken":0,"death":-1})
 	props = Node3D.new()
@@ -66,6 +67,8 @@ func build_tree(t: Dictionary) -> StaticBody3D:
 func remove_visual(id: int) -> void:
 	if shown.has(id):
 		var n = shown[id]
+		n.hide()
+		n.set_deferred("collision_layer",0)
 		if n.has_meta("stump"): n.get_meta("stump").queue_free()
 		n.queue_free()
 		shown.erase(id)
@@ -102,15 +105,20 @@ func update_props(center: Vector3) -> void:
 			if prop_cells.has(key): continue
 			var x = (i+.2+terrain.rand_at(i,j,seed_value+701)*.6)*7
 			var z = (j+.2+terrain.rand_at(i,j,seed_value+702)*.6)*7
-			if x<2 or z<2 or x>1022 or z>1022 or terrain.depth(x,z)>.08: continue
+			if x<2 or z<2 or x>1022 or z>1022 or terrain.depth(x,z)>.08 or terrain.village_path(x,z)>.22: continue
 			var root = Node3D.new()
 			props.add_child(root)
 			root.position = Vector3(x,terrain.height(x,z),z)
 			prop_cells[key] = root
 			var r = terrain.rand_at(i,j,seed_value+703)
 			if r<.27:
-				var rock = Geo.ball(root,Vector3(0,.15,0),.2+r,Color(.49,.50,.46))
-				rock.scale = Vector3(1.35,.65,.9)
+				var radius: float = .23 + r * 2.5
+				var tint := Color("#81867c").lerp(Color("#a28e74"), r * 3.5)
+				var rock = Geo.ball(root,Vector3(0,radius*.33,0),radius,tint,5)
+				rock.scale = Vector3(1.35,.62,.90)
+				rock.rotation.y = r * 23.0
+				if r > .13:
+					Geo.ball(root, Vector3(radius,.10,-radius*.25),radius*.37,tint.darkened(.13),5)
 				root.set_meta("resource","Pedra")
 			elif r<.60:
 				for k in range(3):
@@ -131,7 +139,12 @@ func nearest(pos: Vector3, max_distance: float, state: String = "alive") -> Dict
 	var dist = max_distance
 	for t in records:
 		if t.state!=state: continue
-		var d = Vector2(t.x-pos.x,t.z-pos.z).length()
+		var point := log_point(t) if state=="fallen" else Vector3(t.x,0,t.z)
+		var d := Vector2(point.x-pos.x,point.z-pos.z).length()
+		if state=="fallen":
+			var start := Vector2(t.x,t.z)
+			var end := start + Vector2(t.direction) * tree_height(t) * .82
+			d = Vector2(pos.x,pos.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(pos.x,pos.z),start,end))
 		if d<dist:
 			dist=d
 			best=t
@@ -187,8 +200,22 @@ func daily(new_day: int, rain: float, temp: float) -> void:
 				var z=t.z+rng.randf_range(-12,12)
 				if x>2 and z>2 and x<1022 and z<1022 and terrain.depth(x,z)<.05:
 					babies.append({"id":records.size()+babies.size(),"x":x,"z":z,"age":0.,"species":t.species,"health":100.,"water":terrain.wet(x,z),"state":"alive","direction":Vector2.RIGHT,"angle":0.,"broken":0,"death":-1})
-		elif t.death>=0 and day-t.death>(540 if t.state=="dead" else 300):
+		elif t.state in ["dead","processed"] and t.death>=0 and day-t.death>(540 if t.state=="dead" else 300):
 			t.state="decayed"
 			remove_visual(t.id)
 	records.append_array(babies)
 	last_cell=Vector2i(-999,-999)
+
+
+func log_point(tree: Dictionary) -> Vector3:
+	var dir: Vector2 = tree.direction
+	var offset := dir * tree_height(tree) * .43
+	return Vector3(tree.x+offset.x,0,tree.z+offset.y)
+
+func take_log(tree: Dictionary) -> int:
+	if tree.is_empty() or tree.state!="fallen": return 0
+	tree.state = "processed"
+	tree.death = day
+	remove_visual(tree.id)
+	last_cell = Vector2i(-999,-999)
+	return 2

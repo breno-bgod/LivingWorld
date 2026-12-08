@@ -2,6 +2,7 @@ extends Node3D
 const Geo = preload("res://scripts/geometry.gd")
 const Actor = preload("res://scripts/actor.gd")
 const NPCVAT = preload("res://scripts/npc_vat.gd")
+var sandbox = preload("res://scripts/village_sandbox.gd").new(self)
 var vat: NPCVAT
 var vat_enabled = false
 var terrain
@@ -12,7 +13,7 @@ var people: Array = []
 var relations: Dictionary = {}
 var events: Array[String] = []
 var rng = RandomNumberGenerator.new()
-var center = Vector3.ZERO
+var center := Vector3.ZERO
 var food = 104.0
 var water = 78.0
 var medicine = 12.0
@@ -22,6 +23,14 @@ var timber = 0
 var births = 0
 var deaths = 0
 var houses: Array = []
+var sites: Array[Dictionary] = []
+var player_obstacle := Vector3(INF,0,INF)
+var depot_logs: Array[MeshInstance3D] = []
+const BUILD_ROLES = ["Terraplenagem", "Transporte", "Carpintaria", "Escada"]
+
+func depot() -> Vector3:
+	return center + Vector3(0,0,5.6)
+
 var flood_damage_clock=0.0
 var flood_debris: Array[Vector3]=[]
 var flooded_houses=0
@@ -44,15 +53,36 @@ func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int,enable_vat: bool = tru
 			vat.queue_free()
 			vat=null
 	var ages=[25,33,41,49,32,35,70,73,22,23,8,15,1]
+	var roles = ["lenhador", "lenhador", "lenhador", "desempregado", "agricultor", "agricultor", "morador", "morador", "artesão", "pescador", "morador", "morador", "morador"]
 	for i in range(ages.size()):
-		var role = "lenhador" if i<4 else ("agricultor" if i in [4,5] else ("artesão" if i==8 else ("pescador" if i==9 else "morador")))
+		var role: String = roles[i]
 		add_person(float(ages[i]),i%2,role)
 	pair(4,5)
 	pair(6,7)
 	for i in [10,11,12]: people[i].parents=[4,5]
 	people[5].parents=[6,7]
 	for i in range(6): build_house(i)
+	for person in people:
+		var household: int = person.parents[0] if not person.parents.is_empty() else person.id
+		var leader: Dictionary = people[household]
+		if leader.partner >= 0:
+			household = mini(household, leader.partner)
+		person.home = household_spot(houses[household % houses.size()],person.id)
+	var pile := depot() + Vector3(2.2,0,0)
+	pile.y = terrain.height(pile.x,pile.z)
+	for i in range(8):
+		var offset := Vector3(float(i%3)*.31,.17+floorf(i/3.0)*.24,0)
+		depot_logs.append(Geo.limb(self,pile+offset+Vector3(0,0,-.68),pile+offset+Vector3(0,0,.68),.14,.13,Color("#815331")))
+		depot_logs[-1].hide()
 	events.append("Comunidade fundada com 13 habitantes.")
+	sandbox.elect()
+
+func household_spot(house: Node3D, person_id: int) -> Vector3:
+	var door := Geo.doorstep(house)
+	var offset := float(posmod(person_id,5)-2)*.87
+	var spot := door + house.basis.x*offset + house.basis.z*(.95*float(posmod(person_id/5,3)))
+	spot.y = terrain.height(spot.x,spot.z)
+	return spot
 
 func safe_position(x: float,z: float) -> Vector3:
 	for i in range(30):
@@ -64,9 +94,12 @@ func add_person(age: float,sex: int,career: String,parents: Array = []) -> void:
 	var id=people.size()
 	var a=Actor.new()
 	add_child(a)
-	a.position=safe_position(center.x+rng.randf_range(-13,13),center.z+rng.randf_range(-13,13))
-	a.setup(false,age,Color.from_hsv(rng.randf(),.43,.65),not vat_enabled)
-	if not vat_enabled: a.enable_wet_visual()
+	for attempt in range(20):
+		var spot := safe_position(center.x+rng.randf_range(-13,13),center.z+rng.randf_range(-13,13))
+		a.position = spot
+		var crowded := people.any(func(other): return other.alive and other.actor.position.distance_squared_to(spot)<1.2)
+		if not crowded: break
+	a.setup(false,age,Color.from_hsv(rng.randf(),.43,.65),false)
 	var p={"id":id,"name":names[id%names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"alive":true,"partner":-1,"parents":parents,"due":-1,"last_birth":-600,"personality":rng.randf(),"vigor":rng.randf(),"education":0.,"hunger":0.,"thirst":0.,"energy":100.,"health":100.,"happiness":65.,"money":20.,"ill":false,"home":a.position,"actor":a,"target":{},"timer":0.,"task":"idle","memory":[],"goal":a.position}
 	people.append(p)
 
@@ -95,8 +128,49 @@ func kin(a: int,b: int) -> bool:
 	return false
 
 func build_house(i: int) -> void:
-	var pos=safe_position(center.x+cos(i*2.4)*(12+i*.7),center.z+sin(i*2.4)*(12+i*.7))
-	var house=Geo.house(self,pos)
+	var lane := i / 2
+	var side := -1.0 if i % 2 == 0 else 1.0
+	var x := center.x + side * (8.5 + (6.5 if lane >= 3 else 0.0))
+	var z := center.z + float(lane % 3 - 1) * 10.0
+	if lane >= 6:
+		z += 25.0
+	var ground := Vector3(x, terrain.height(x,z), z)
+	if terrain.depth(x,z) > .08:
+		ground = safe_position(x,z)
+	add_house_at(ground, -side * PI * .5)
+
+func plot(pos: Vector3, yaw: float, style: int) -> Dictionary:
+	var size := Vector2(Geo.HOUSE_WIDTHS[style], Geo.HOUSE_DEPTHS[style])
+	var rotation := Basis(Vector3.UP,yaw)
+	var high := -INF
+	var low := INF
+	var depth := 0.0
+	for i in range(-5,6):
+		for j in range(-5,6):
+			var p := pos + rotation * Vector3(i*size.x/10.0,0,j*size.y/10.0)
+			var ground: float = terrain.height(p.x,p.z)
+			high = maxf(high,ground)
+			low = minf(low,ground)
+			depth = maxf(depth,terrain.depth(p.x,p.z))
+	var length := 1.2
+	var approach := high
+	for iteration in range(3):
+		var entry := pos + rotation * Vector3(0,0,size.y*.5+length)
+		approach = terrain.height(entry.x,entry.z)
+		depth = maxf(depth,terrain.depth(entry.x,entry.z))
+		if iteration < 2:
+			length = clampf((high+.12-approach)*2.25,1.2,5.0)
+	return {"level":high+.12,"low":low,"depth":depth,"length":length,"approach":approach}
+
+func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool = false) -> Node3D:
+	var variant := houses.size() % 3 if style < 0 else posmod(style,3)
+	var grade := plot(pos,yaw,variant)
+	pos.y = grade.level
+	var house=Geo.house(self,pos,variant)
+	house.rotation.y = yaw
+	Geo.foundation(house,grade.low,grade.approach,grade.length)
+	house.set_meta("under_construction", staged)
+	Geo.show_house_phase(house,-1 if staged else 3)
 	house.set_meta("integrity",100.0)
 	house.set_meta("ruined",false)
 	var defaults: Array[Transform3D]=[]
@@ -104,6 +178,7 @@ func build_house(i: int) -> void:
 		if child is MeshInstance3D: defaults.append(child.transform)
 	house.set_meta("intact_transforms",defaults)
 	houses.append(house)
+	return house
 
 func daily(new_day: int,rain: float,temp: float) -> void:
 	day=new_day
@@ -113,6 +188,7 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 		p.age+=1./360.
 		if p.age>105 or (p.age>65 and rng.randf()<.00003*exp((p.age-65)/12.)) or p.health<=0:
 			p.alive=false
+			p.erase("lease")
 			p.actor.queue_free()
 			if p.partner>=0:
 				people[p.partner].partner=-1
@@ -153,27 +229,83 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 			var score=float(relations.get(key,0.))
 			score=clampf(score+(0.45-absf(a.personality-b.personality))*1.4+rng.randf_range(-.5,.5),-100,100)
 			relations[key]=score
-			if score>55 and a.partner<0 and b.partner<0 and a.age>=18 and b.age>=18 and a.sex!=b.sex and not kin(a.id,b.id):
+			if score>55 and a.partner<0 and b.partner<0 and a.age>=18 and b.age>=18 and a.sex!=b.sex and not a.get("with_player",false) and not b.get("with_player",false) and not kin(a.id,b.id):
 				pair(a.id,b.id)
 				events.append(a.name+" e "+b.name+" formaram uma família.")
 	if day%90==0: events.append(["Festa das Sementes","Feira do Sol","Festa da Colheita","Encontro de Inverno"][floori(day/90.)%4])
-	if timber>=12 and houses.size()<14:
-		timber-=12
-		build_house(houses.size())
+	if timber>=12 and houses.size()<14 and sites.is_empty():
+		var i := houses.size()
+		var x := center.x + (-16.0 if i % 2 == 0 else 16.0)
+		var z := center.z - 10.0 + floorf(i/2.0-3.0)*10.0
+		var lot := Vector3(x,terrain.height(x,z),z)
+		var grade := plot(lot,0.0,i%3)
+		if grade.depth < .08 and grade.level-grade.low < 3.0 and plot_clear(lot):
+			timber -= 12
+			queue_work(lot,i%3,false,4)
 	if events.size()>80: events=events.slice(-80)
+	sandbox.daily(day)
+	sandbox.apply_policy()
 
-func move(p: Dictionary,target: Vector3,dt: float) -> float:
-	var a=p.actor
-	var v=target-a.position
+func plot_clear(at: Vector3) -> bool:
+	for house in houses:
+		var delta := Vector2(at.x-house.position.x,at.z-house.position.z)
+		if delta.length_squared() < 38.0: return false
+	return true
+
+func walk_height(x: float,z: float, ground: float) -> float:
+	for house in houses:
+		if house.get_meta("phase",-1) < 0 or house.get_meta("ruined",false): continue
+		var q: Vector3 = house.to_local(Vector3(x,house.position.y,z))
+		var size: Vector2 = house.get_meta("footprint")
+		if absf(q.x)<=size.x*.5 and absf(q.z)<=size.y*.5:
+			return maxf(ground,house.position.y+.025)
+		if house.get_meta("phase")>=2 and absf(q.x)<.70 and q.z>size.y*.5:
+			var length: float = house.get_meta("entry_length")
+			var t := clampf((q.z-size.y*.5-.28)/maxf(.1,length-.28),0,1)
+			if q.z<size.y*.5+length:
+				return maxf(ground,lerpf(house.position.y+.025,house.get_meta("entry_ground"),t))
+	return ground
+
+func clear_step(p: Dictionary, q: Vector3) -> bool:
+	if terrain.depth(q.x,q.z)>.35: return false
+	for house in houses:
+		if house.get_meta("phase",-1) < 0 or house.get_meta("ruined",false): continue
+		var local: Vector3 = house.to_local(q)
+		var size: Vector2 = house.get_meta("footprint")
+		if absf(local.x)<size.x*.5+.40 and absf(local.z)<size.y*.5+.40:
+			var before: Vector3 = house.to_local(p.actor.position)
+			var penetration := minf(size.x*.5+.40-absf(local.x),size.y*.5+.40-absf(local.z))
+			var previous := minf(size.x*.5+.40-absf(before.x),size.y*.5+.40-absf(before.z))
+			if penetration>=previous: return false
+	for other in people:
+		if not other.alive or other.id==p.id: continue
+		var pos: Vector3 = other.actor.position
+		if Vector2(q.x-pos.x,q.z-pos.z).length_squared()<.81 and Vector2(q.x-pos.x,q.z-pos.z).length_squared()<Vector2(p.actor.position.x-pos.x,p.actor.position.z-pos.z).length_squared():
+			return false
+	var gap := Vector2(q.x-player_obstacle.x,q.z-player_obstacle.z)
+	if gap.length_squared()<.42 and gap.length_squared()<Vector2(p.actor.position.x-player_obstacle.x,p.actor.position.z-player_obstacle.z).length_squared():
+		return false
+	return true
+
+func move(p: Dictionary,target: Vector3,dt: float, stop: float = .85) -> float:
+	var a: Actor=p.actor
+	var v := target-a.position
 	v.y=0
-	var d=v.length()
-	if d<.9: return 0.
-	var step=minf(d-.8,dt*(.85 if p.age>=65 else 1.4))
-	var q=a.position+v.normalized()*step
-	if terrain.depth(q.x,q.z)>.35: return 0.
-	a.position=Vector3(q.x,terrain.height(q.x,q.z),q.z)
-	a.orient(v)
-	return step
+	var distance := v.length()
+	if distance<=stop: return 0.
+	var step := minf(distance-stop,dt*(.85 if p.age>=65 else 1.55))
+	var direction := v/distance
+	var limit := minf(step,.24)
+	var preferred: float = p.get("detour",1.0 if p.id%2==0 else -1.0)
+	for turn in [0.0,preferred*.60,preferred*1.15,preferred*1.70,preferred*2.25,-preferred*.65,-preferred*1.35,-preferred*2.20]:
+		var heading := direction.rotated(Vector3.UP,turn)
+		var q := a.position+heading*limit
+		if clear_step(p,q):
+			p.detour = signf(turn) if absf(turn)>0.1 else preferred
+			a.position=Vector3(q.x,walk_height(q.x,q.z,terrain.height(q.x,q.z)),q.z)
+			a.orient(heading)
+			return limit
+	return 0.0
 
 # Emergency movement to shallower ground when rising water reaches a resident.
 # Simple local escape search, not full pathfinding or disaster evacuation.
@@ -203,7 +335,12 @@ func escape_flood(a: Actor,dt: float) -> float:
 	a.activity="swim" if d>1.1 else "idle"
 	return step
 
-func simulate(dt: float,hour: float) -> void:
+func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF)) -> void:
+	player_obstacle = observer
+	var allocated: int = sites[0].wood-sites[0].delivered if not sites.is_empty() else 0
+	for i in depot_logs.size():
+		depot_logs[i].visible = i<timber+allocated
+	assign_crew()
 	for p in people:
 		if not p.alive: continue
 		var a=p.actor
@@ -213,60 +350,53 @@ func simulate(dt: float,hour: float) -> void:
 			distance=escape_flood(a,dt)
 			a.animate(dt,distance,false)
 			continue
-		a.position.y=terrain.height(a.position.x,a.position.z)
+		a.position.y=walk_height(a.position.x,a.position.z,terrain.height(a.position.x,a.position.z))
 		if p.age<2: continue
-		if hour<6 or hour>=21:
+		if p.get("cargo",0)>0:
+			distance = haul_timber(p,dt)
+		elif not sites.is_empty() and p.id in sites[0].crew:
+			distance = work_site(p,dt)
+		elif hour<6 or hour>=21:
 			distance=move(p,p.home,dt)
 		elif p.career=="pescador" and p.age>=18 and p.age<65 and hour>=7 and hour<18 and is_instance_valid(fish_ecology):
 			distance=fish_work(p,dt)
 		elif p.career=="lenhador" and p.age>=18 and p.age<65 and hour>=7 and hour<18:
-			var t: Dictionary=p.target
-			if t.is_empty() or t.state not in ["alive","fallen","falling"]:
-				p.target=forest.nearest(a.position,48.0,"fallen")
-				if p.target.is_empty(): p.target=forest.nearest(a.position,48.0)
-				p.timer=0.
-				t=p.target
-			if not t.is_empty() and t.state!="falling":
-				var target=Vector3(t.x,0,t.z)
-				if Vector2(a.position.x-t.x,a.position.z-t.z).length()>1.5:
-					distance=move(p,target,dt)
-				else:
-					a.orient(target-a.position)
-					a.activity="chop"
-					p.timer+=dt
-					if t.state=="alive" and p.timer>=30.:
-						forest.cut(t,a.position)
-						p.timer=0.
-					elif t.state=="fallen" and p.timer>=12.:
-						t.state="processed"
-						forest.remove_visual(t.id)
-						forest.last_cell=Vector2i(-999,-999)
-						timber+=3
-						p.target={}
+			distance=wood_work(p,dt)
 		else:
 			if a.position.distance_to(p.goal)<1.5 or rng.randf()<dt*.008:
 				p.goal=safe_position(center.x+rng.randf_range(-15,15),center.z+rng.randf_range(-15,15))
 			distance=move(p,p.goal,dt)
 		a.animate(dt,distance,false)
+	finish_site()
 
 func sync_visuals(observer: Vector3,radius: float,overview: bool) -> void:
+	for p in people:
+		if not p.alive or not is_instance_valid(p.actor): continue
+		var actor: Actor = p.actor
+		var delta := Vector2(actor.position.x-observer.x, actor.position.z-observer.z)
+		var using_rig := is_instance_valid(actor.rig) and actor.rig.visible
+		var near_radius := minf(radius, 24.0 if using_rig else 21.0) if vat_enabled else radius
+		var detailed := not overview and delta.length_squared() < near_radius * near_radius
+		if detailed:
+			actor.size_factor = .92 if p.age >= 65.0 else clampf(.35 + p.age / 22.0, .35, 1.0)
+			if actor.visual_age_group != Actor.age_group(p.age):
+				actor.build_rig(p.age, p.id, p.sex)
+				actor.enable_wet_visual()
+			actor.rig.scale = Vector3.ONE * actor.size_factor
+		if is_instance_valid(actor.rig):
+			actor.rig.visible = detailed
 	if vat_enabled and is_instance_valid(vat):
 		vat.sync(people,observer,radius,overview)
-	else:
-		for p in people:
-			if not p.alive or not is_instance_valid(p.actor): continue
-			var a: Actor=p.actor
-			var delta=Vector2(a.global_position.x-observer.x,a.global_position.z-observer.z)
-			a.visible=not overview and delta.length_squared()<radius*radius
 
 # Existing houses have simple solid geometry; roof footprint is an approximate
 # shelter test, not an interior navigation or occlusion system.
 func sheltered_at(pos: Vector3,body_height: float) -> bool:
 	for house in houses:
-		if not is_instance_valid(house) or house.get_meta("ruined",false): continue
+		if not is_instance_valid(house) or house.get_meta("ruined",false) or house.get_meta("under_construction",false): continue
 		var q: Vector3=house.to_local(pos)
-		if absf(q.x)>2.25 or absf(q.z)>1.98: continue
-		var roof_height=3.35-absf(q.x)*.42
+		var footprint: Vector2 = house.get_meta("footprint")
+		if absf(q.x)>footprint.x*.5 or absf(q.z)>footprint.y*.5: continue
+		var roof_height: float = house.get_meta("wall_height")
 		if q.y>=-.25 and q.y+body_height<roof_height: return true
 	return false
 
@@ -277,7 +407,7 @@ func update_character_weather(dt: float,rain: float,temp: float,t: float,observe
 		var pos: Vector3=a.global_position
 		var height_factor: float=.92 if p.age>=65.0 else clampf(.35+p.age/22.0,.35,1.0)
 		a.update_wetness(dt,rain,temp,sheltered_at(pos,height_factor*1.8),terrain.depth(pos.x,pos.z))
-		if not vat_enabled:
+		if is_instance_valid(a.rig) and a.rig.visible:
 			var detail=1.0 if detail_enabled and pos.distance_to(observer)<18.0 else 0.0
 			a.apply_wet_visual(rain,t,detail,daylight)
 	if vat_enabled and is_instance_valid(vat):
@@ -293,7 +423,7 @@ func update_house_floods(dt: float) -> void:
 	flooded_houses=0
 	ruined_houses=0
 	for house in houses:
-		if not is_instance_valid(house): continue
+		if not is_instance_valid(house) or house.get_meta("under_construction",false): continue
 		var pos: Vector3=house.global_position
 		var depth: float=terrain.depth(pos.x,pos.z)
 		var integrity: float=house.get_meta("integrity",100.0)
@@ -313,6 +443,11 @@ func update_house_floods(dt: float) -> void:
 			ruined=false
 			events.append("Construção recuperada.")
 		house.set_meta("integrity",integrity)
+		if ruined != house.get_meta("ruined",false):
+			for piece in house.get_children():
+				for child in piece.get_children():
+					if child is StaticBody3D:
+						child.set_deferred("collision_layer",0 if ruined else 1)
 		house.set_meta("ruined",ruined)
 		if ruined: ruined_houses+=1
 		var defaults: Array=house.get_meta("intact_transforms",[])
@@ -367,3 +502,142 @@ func fish_work(p: Dictionary,dt: float) -> float:
 			p.fish_spot={}
 			p.fish_retry=20.0
 	return 0.0
+
+func wood_work(p: Dictionary, dt: float) -> float:
+	var actor: Actor = p.actor
+	var target: Dictionary = p.target
+	if target.is_empty() or target.state not in ["alive","falling","fallen"]:
+		target = forest.nearest(actor.position,52.0,"fallen")
+		if target.is_empty():
+			target = forest.nearest(actor.position,52.0)
+		p.target = target
+		p.timer = 0.0
+	if target.is_empty(): return 0.0
+	if target.state=="falling": return 0.0
+	var point := Vector3(target.x,0,target.z)
+	if target.state=="fallen":
+		point = forest.log_point(target)
+	if Vector2(actor.position.x-point.x,actor.position.z-point.z).length()>1.65:
+		return move(p,point,dt,1.5)
+	actor.orient(point-actor.position)
+	actor.activity = "chop"
+	p.timer += dt
+	if target.state=="alive" and p.timer>=20.0:
+		forest.cut(target,actor.position)
+		p.timer = 0.0
+	elif target.state=="fallen" and p.timer>=4.0:
+		p.cargo = forest.take_log(target)
+		actor.set_carrying(p.cargo>0)
+		p.target = {}
+		p.timer = 0.0
+	return 0.0
+
+func haul_timber(p: Dictionary, dt: float) -> float:
+	var actor: Actor = p.actor
+	var destination := depot() + Vector3(float(p.id%3-1)*1.35,0,0)
+	if Vector2(actor.position.x-destination.x,actor.position.z-destination.z).length()>1.4:
+		return move(p,destination,dt,1.25)
+	timber += int(p.cargo)
+	events.append("%s entregou %d madeira(s) no depósito." % [p.name,p.cargo])
+	p.cargo = 0
+	actor.set_carrying(false)
+	return 0.0
+
+func queue_work(position: Vector3, variant: int, owned: bool, wood: int) -> void:
+	var house := add_house_at(position,0.0,variant,true)
+	var marker := Label3D.new()
+	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	marker.font_size = 32
+	marker.position.y = 1.0
+	marker.text = "Canteiro · " + str(house.get_meta("style"))
+	house.add_child(marker)
+	sites.append({"house":house,"marker":marker,"crew":[],"wood":wood,"delivered":0,"load":false,"level":0.0,"frame":0.0,"stairs":0.0,"roof":0.0,"owned":owned,"phase":-1})
+
+func assign_crew() -> void:
+	if sites.is_empty(): return
+	var site: Dictionary = sites[0]
+	var crew: Array = site.crew
+	if crew.is_empty():
+		crew.assign([-1,-1,-1,-1])
+	for role in BUILD_ROLES.size():
+		if crew[role]>=0 and people[crew[role]].alive: continue
+		if role==1: site.load = false
+		crew[role] = -1
+		var best := INF
+		for p in people:
+			if not p.alive or p.age<18 or p.age>=65 or p.id in crew or p.get("cargo",0)>0:
+				continue
+			var score: float = p.actor.position.distance_squared_to(site.house.position)
+			if role!=1 and p.career=="lenhador": score += 500.0
+			if score<best:
+				best = score
+				crew[role] = p.id
+
+func work_site(p: Dictionary,dt: float) -> float:
+	var site: Dictionary = sites[0]
+	var house: Node3D = site.house
+	var role: int = site.crew.find(p.id)
+	var actor: Actor = p.actor
+	var size: Vector2 = house.get_meta("footprint")
+	var points := [Vector3(-size.x*.5-.9,0,-1), Vector3(size.x*.5+1.3,0,1.0), Vector3(size.x*.5+.9,0,-1.1), Vector3(-1.55,0,size.y*.5+maxf(1.2,house.get_meta("entry_length")*.55))]
+	var target := house.to_global(points[role])
+	if role==1 and not site.load and site.delivered<site.wood:
+		target = depot()
+	var distance := Vector2(actor.position.x-target.x,actor.position.z-target.z).length()
+	if distance>1.15:
+		return move(p,target,dt,1.02)
+	if terrain.depth(actor.position.x,actor.position.z)>.15: return 0.0
+	actor.orient(house.position-actor.position)
+	match role:
+		0:
+			if site.level<8.0:
+				actor.activity = "gather"
+				site.level += dt
+		1:
+			if site.delivered<site.wood:
+				if site.load:
+					site.delivered += 1
+					site.load = false
+					actor.set_carrying(false)
+				else:
+					site.load = true
+					actor.set_carrying(true)
+		2:
+			if site.level>=8.0 and site.delivered>=2:
+				actor.activity = "build"
+				if site.frame<12.0:
+					site.frame += dt
+				elif site.stairs>=9.0 and site.delivered>=site.wood:
+					site.roof += dt
+		3:
+			if site.level>=8.0 and site.delivered>=3:
+				actor.activity = "build" if site.stairs<9.0 else "idle"
+				site.stairs += dt
+	return 0.0
+
+func finish_site() -> void:
+	if sites.is_empty(): return
+	var site: Dictionary = sites[0]
+	var phase := -1
+	var label := "Nivelando a fundação"
+	if site.level>=8.0:
+		phase = 0
+		label = "Base plana · madeira %d/%d" % [site.delivered,site.wood]
+	if site.frame>=12.0:
+		phase = 1
+		label = "Paredes montadas · madeira %d/%d" % [site.delivered,site.wood]
+	if phase>=1 and site.stairs>=9.0:
+		phase = 2
+		label = "Escada pronta · madeira %d/%d" % [site.delivered,site.wood]
+	if site.roof>=8.0:
+		phase = 3
+	if phase!=site.phase:
+		site.phase = phase
+		Geo.show_house_phase(site.house,phase)
+	if site.marker.text!=label: site.marker.text = label
+	if phase==3:
+		site.house.set_meta("under_construction",false)
+		site.house.set_meta("player_owned",site.owned)
+		site.marker.queue_free()
+		events.append("A equipe concluiu: " + str(site.house.get_meta("style")))
+		sites.pop_front()

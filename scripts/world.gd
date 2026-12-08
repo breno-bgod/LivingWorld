@@ -118,6 +118,13 @@ var seed_value = 7241
 var rng = RandomNumberGenerator.new()
 var zoom = 18.0
 
+var landscape_effects = preload("res://scripts/landscape_effects.gd").new()
+var village_panel: PanelContainer
+var village_actions: VBoxContainer
+var village_description: Label
+var village_result := ""
+var discoveries: Array[String] = []
+
 func _ready() -> void:
 	CelStyle.mode=0
 	Geo.refresh_cel_materials()
@@ -165,13 +172,7 @@ func _ready() -> void:
 	leaf_drift.setup(terrain,forest,seed_value)
 	player=Actor.new()
 	add_child(player)
-	var start=Vector2(512,512)
-	var best=INF
-	for t in forest.records:
-		var d=Vector2(t.x,t.z).distance_to(Vector2(512,512))
-		if d<best and terrain.depth(t.x+2,t.z+2)<.1:
-			start=Vector2(t.x+2,t.z+2)
-			best=d
+	var start: Vector2 = Terrain.VILLAGE
 	player.position=Vector3(start.x,terrain.height(start.x,start.y),start.y)
 	player.setup(true,25.,Color(.20,.43,.72))
 	player.enable_wet_visual()
@@ -180,6 +181,8 @@ func _ready() -> void:
 	add_child(society)
 	society.setup(terrain,forest,player.position,seed_value,use_npc_vat)
 	society.fish_ecology=fish_ecology
+	add_child(landscape_effects)
+	landscape_effects.setup(terrain, society.center, seed_value)
 	local_lights=LocalLights.new()
 	add_child(local_lights)
 	local_lights.setup(terrain,society,forest)
@@ -278,14 +281,20 @@ func update_grass() -> void:
 		var x=i+terrain.rand_at(i,j,seed_value+601)
 		var z=j+terrain.rand_at(i,j,seed_value+602)
 		if x<1 or z<1 or x>1023 or z>1023 or terrain.depth(x,z)>.05: continue
+		if terrain.village_path(x,z) > 0.24: continue
 		var cover: float = terrain.ground_cover(x,z)*(1.0-smoothstep(-2.6,-.2,terrain.signed_depth(x,z)))
 		if terrain.rand_at(i,j,seed_value+603)>lerpf(.02,.82,cover): continue
 		var r=terrain.rand_at(i,j,seed_value+604)
-		var basis=Basis(Vector3.UP,r*TAU).scaled(Vector3.ONE*(.5+r*.6))
+		var moisture: float = smoothstep(-5.0, -0.2, terrain.signed_depth(x,z))
+		var row := 2 if moisture > 0.55 else (1 if cover < 0.50 else 0)
+		if moisture < 0.28 and terrain.rand_at(i,j,seed_value+606) > 0.76: row = 3
+		var height: float = (0.60+r*.60) * [1.0,0.68,1.55,1.15][row]
+		var width: float = 0.46+r*.57
+		var basis=Basis(Vector3.UP,r*TAU).scaled(Vector3(width,height,width))
 		mm.set_instance_transform(count,Transform3D(basis,Vector3(x,terrain.height(x,z),z)))
-		mm.set_instance_color(count,Color(.24+r*.15,.48+r*.20,.17+r*.10))
+		var tint: Color = [Color("#639147"),Color("#7d9a4e"),Color("#568b64"),Color("#a79153")][row]
+		mm.set_instance_color(count,tint * lerpf(.78,1.18,r))
 		var col = mini(3,floori(terrain.rand_at(i,j,seed_value+605)*4.0))
-		var row = mini(3,floori(terrain.rand_at(i,j,seed_value+606)*4.0))
 		mm.set_instance_custom_data(count,Color((col+.5)/4.0,(row+.5)/4.0,r,1.0))
 		count+=1
 	mm.visible_instance_count=count
@@ -306,7 +315,7 @@ func screen_direction(v: Vector2) -> Vector3:
 func base_height(x: float,z: float) -> float:
 	var h=terrain.height(x,z)
 	var d=terrain.depth(x,z)
-	return h+maxf(0,d-.95)
+	return society.walk_height(x,z,h+maxf(0,d-.95)) if is_instance_valid(society) else h+maxf(0,d-.95)
 
 func set_cel_style(index: int) -> void:
 	cel_mode=clampi(index,0,2)
@@ -385,7 +394,7 @@ func _physics_process(dt: float) -> void:
 	var window_size=DisplayServer.window_get_size()
 	var portrait=window_size.y>window_size.x
 	rotate_prompt.visible=portrait
-	if portrait or paused: return
+	if portrait or paused or village_panel.visible: return
 	var v=input_vector
 	if not menu_open:
 		var keyboard=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
@@ -396,10 +405,7 @@ func _physics_process(dt: float) -> void:
 	clock+=sim_dt
 	while clock>=1440.:
 		clock-=1440.
-		day+=1
-		forest.daily(day,rainfall(),temperature())
-		fish_ecology.daily(day,temperature(),rainfall(),terrain.sediment_load)
-		society.daily(day,rainfall(),temperature())
+		advance_day()
 	update_hydrology(sim_dt)
 	society.update_house_floods(sim_dt)
 	for origin in society.flood_debris: debris.spawn_near(origin)
@@ -432,7 +438,7 @@ func _physics_process(dt: float) -> void:
 	player.animate(sim_dt,traveled,run)
 	update_action(sim_dt)
 	forest.simulate(sim_dt)
-	society.simulate(sim_dt,clock/60.)
+	society.simulate(sim_dt,clock/60.,player.position)
 	storm=lerpf(storm,1.0 if climate==3 else 0.0,minf(1.,sim_dt*.5))
 	update_ground_rain(sim_dt)
 	update_fog(dt)
@@ -440,6 +446,7 @@ func _physics_process(dt: float) -> void:
 
 	update_atmosphere()
 	update_character_weather(sim_dt,clampf(solar_energy,.12,1.0))
+	landscape_effects.sync(dt, world_time, player.position, solar_energy, rain_amount, storm, temperature(), clock / 60.0, camera_overview)
 	grass_material.set_shader_parameter("world_time",world_time)
 	grass_material.set_shader_parameter("storm",storm)
 	grass_material.set_shader_parameter("player_position",player.position)
@@ -465,6 +472,7 @@ func _physics_process(dt: float) -> void:
 	ui_timer+=dt
 	if ui_timer>.25:
 		ui_timer=0.
+		update_discoveries()
 		update_hud()
 
 # Visual rain episodes use seasonal rainfall as a probability; the original
@@ -719,6 +727,18 @@ func begin_action(kind: String) -> void:
 	if terrain.depth(player.position.x,player.position.z)>.45:
 		status.text="Volte à terra firme."
 		return
+	if village_panel.visible or menu_open:
+		return
+	if kind=="gather":
+		var log_record: Dictionary = forest.nearest(player.position, 3.0, "fallen")
+		if not log_record.is_empty():
+			var collected: int = forest.take_log(log_record)
+			action_target = {}
+			action = ""
+			player.activity = "idle"
+			bag["Madeira"] = int(bag.get("Madeira", 0)) + collected
+			status.text = "+%d Madeira" % collected
+			return
 	if kind=="chop":
 		action_target=forest.nearest(player.position,3.0)
 		if action_target.is_empty(): status.text="Aproxime-se de uma árvore."; return
@@ -772,6 +792,149 @@ func update_action(dt: float) -> void:
 	action=""
 	player.activity="idle"
 
+func advance_day() -> void:
+	day += 1
+	forest.daily(day, rainfall(), temperature())
+	fish_ecology.daily(day, temperature(), rainfall(), terrain.sediment_load)
+	society.daily(day, rainfall(), temperature())
+
+func rest_at_home(house: Node3D) -> String:
+	if house.get_meta("ruined", false) or terrain.depth(house.position.x, house.position.z) > 0.18:
+		return "A casa precisa estar seca e habitável."
+	world_time += 1440.0 - clock + 420.0
+	clock = 420.0
+	advance_day()
+	update_hud()
+	return "Você descansou. Um novo dia começou na vila."
+
+func update_discoveries() -> void:
+	var location := Vector2(player.position.x, player.position.z)
+	var place := ""
+	if player.position.distance_to(society.center) < 30.0:
+		place = "Vila"
+	elif terrain.cascade_start != Vector2.ZERO and location.distance_to(terrain.cascade_start) < 28.0:
+		place = "Cachoeira"
+	elif location.distance_to(terrain.lake) < 62.0:
+		place = "Lago"
+	elif player.position.z > 960:
+		place = "Costa"
+	if not place.is_empty() and not discoveries.has(place):
+		discoveries.append(place)
+
+func create_village_panel(root: Control) -> void:
+	village_panel = PanelContainer.new()
+	root.add_child(village_panel)
+	village_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	village_panel.offset_left = -270
+	village_panel.offset_right = 270
+	village_panel.offset_top = -270
+	village_panel.offset_bottom = 270
+	var body := VBoxContainer.new()
+	village_panel.add_child(body)
+	button(body, "Voltar ao mundo [V]", toggle_village)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(scroll)
+	village_actions = VBoxContainer.new()
+	village_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(village_actions)
+	village_description = Label.new()
+	village_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	village_actions.add_child(village_description)
+	village_panel.hide()
+
+func toggle_village() -> void:
+	if village_panel.visible:
+		village_panel.hide()
+		return
+	if menu_open:
+		toggle_menu()
+	input_vector = Vector2.ZERO
+	village_result = ""
+	village_panel.show()
+	update_discoveries()
+	refresh_village()
+
+func village_button(title: String, perform: Callable) -> void:
+	button(village_actions, title, func():
+		village_result = perform.call()
+		refresh_village()
+	)
+
+func refresh_village() -> void:
+	for child in village_actions.get_children():
+		if child != village_description:
+			village_actions.remove_child(child)
+			child.queue_free()
+	var village = society.sandbox
+	var person: Dictionary = village.nearest_person(player.position)
+	var house: Node3D = village.nearest_house(player.position)
+	var lines: Array[String] = [
+		"Vila · %d moedas · %d madeiras na mochila" % [village.coins, bag.get("Madeira", 0)],
+		"Reputação · Ajuda %d · Intimidação %d" % [village.generosity, village.intimidation],
+		village.news,
+		"Lugares descobertos: " + ", ".join(discoveries),
+	]
+	if village.leader >= 0:
+		lines.append("Liderança: " + society.people[village.leader].name)
+	if village.rival >= 0:
+		lines.append("Rival da vila: " + society.people[village.rival].name)
+	if village.partner >= 0:
+		lines.append("Seu par: " + society.people[village.partner].name)
+	if not village_result.is_empty():
+		lines.append(village_result)
+	if person.is_empty():
+		lines.append("
+Aproxime-se de um morador para interagir.")
+	else:
+		lines.append("
+%s · %d anos · %s · confiança %d" % [person.name, floori(person.age), person.career, person.get("player_trust", 0)])
+		if person.partner >= 0:
+			lines.append("Par: " + society.people[person.partner].name)
+		var relatives: Array[String] = []
+		for parent in person.parents:
+			if parent >= 0:
+				relatives.append(society.people[parent].name)
+		if not relatives.is_empty():
+			lines.append("Pais: " + ", ".join(relatives))
+		for memory in person.memory.slice(-4):
+			lines.append("  • " + memory)
+		village_button("Conversar", village.talk.bind(person))
+		if person.age >= 18:
+			village_button("Convidar para um encontro", village.flirt.bind(person))
+			village_button("Ameaçar", village.threaten.bind(person))
+		if person.career == "desempregado":
+			village_button("Oferecer emprego · 8 moedas", village.hire.bind(person))
+	if is_instance_valid(house):
+		lines.append("Casa próxima · %s" % ("sua propriedade" if house.get_meta("player_owned", false) else "à venda"))
+		lines.append(str(house.get_meta("style", "Casa")))
+		if house.get_meta("player_owned", false):
+			village_button("Morar nesta casa", village.settle.bind(house))
+			if not person.is_empty():
+				village_button("Alugar à família próxima", village.rent.bind(house, person))
+			if house.get_meta("player_home", false):
+				village_button("Descansar até amanhã", rest_at_home.bind(house))
+				if village.partner >= 0:
+					village_button("Adotar uma criança", village.adopt.bind(house))
+		else:
+			village_button("Comprar casa · %d moedas" % village.HOUSE_PRICE, village.buy.bind(house))
+	if player.position.distance_to(society.center) <= 24.0:
+		village_button("Entregar madeira à vila", deliver_wood)
+	for style in Geo.HOUSE_STYLES.size():
+		village_button("Construir %s · %d madeiras" % [Geo.HOUSE_STYLES[style], village.BUILD_WOOD], village.build.bind(player.position, bag, style))
+	village_description.text = "
+".join(lines)
+
+func deliver_wood() -> String:
+	if int(bag.get("Madeira", 0)) < 1:
+		return "Corte uma árvore com C, espere cair e recolha a madeira com E."
+	bag["Madeira"] -= 1
+	society.timber += 1
+	society.sandbox.coins += 4
+	var observed: int = society.sandbox.spread(player.position, "ajuda", "O jogador entregou madeira à vila.", 16.0)
+	return "A vila recebeu madeira. Você ganhou 4 moedas. Testemunhas: %d." % observed
+
 func add_item(item: String) -> void:
 	bag[item]=int(bag.get(item,0))+1
 	status.text="+1 "+item
@@ -781,7 +944,10 @@ func update_hud() -> void:
 	for p in society.people:
 		if p.alive: live+=1
 	hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,["Primavera","Verão","Outono","Inverno"][floori(day/90.)%4],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
-	hud.text+="\n"+("Chuva" if rain_amount>.12 else "Sem chuva")+" · Solo %d%% úmido" % roundi(soil_wetness*100.0)
+	var weather_label := "Sem precipitação"
+	if rain_amount > 0.12:
+		weather_label = "Neve" if landscape_effects.snowfall >= 0.5 else "Chuva"
+	hud.text += "\n" + weather_label + " · Solo %d%% úmido" % roundi(soil_wetness * 100.0)
 	hud.text+=" · Acúmulo %d%%" % roundi(puddle_storage*100.0)
 	hud.text+="\nJogador %d%% molhado" % roundi(player.wetness*100.0)
 	hud.text+=" · Maré %+.2f m · Água interior %+.2f m" % [terrain.tide_offset,terrain.water_offset]
@@ -791,6 +957,14 @@ func update_hud() -> void:
 	hud.text+=" · Folhas %d · %d FPS" % [leaf_drift.visible_count,Engine.get_frames_per_second()]
 	hud.text+="\nSol %d%% · Lua %d%% · Sombras %s · Feixes %d" % [roundi(solar_energy*100.0),roundi(moon_energy*100.0),"ativas" if sun.shadow_enabled else "off",sun_shafts.visible_count]
 	hud.text+=" · Luzes locais %d" % local_lights.active_count
+	if not society.sites.is_empty():
+		var site: Dictionary = society.sites[0]
+		hud.text += "\nObra · " + site.marker.text
+		var workers: Array[String] = []
+		for i in site.crew.size():
+			if site.crew[i]>=0:
+				workers.append("%s: %s" % [society.BUILD_ROLES[i],society.people[site.crew[i]].name])
+		if not workers.is_empty(): hud.text += "\n" + " · ".join(workers)
 	if society.vat_enabled:
 		hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
 	var items=[]
@@ -831,6 +1005,7 @@ func create_ui() -> void:
 	button(right,"Cortar",func(): begin_action("chop"))
 	button(right,"Coletar",func(): begin_action("gather"))
 	button(right,"Pescar",func(): begin_action("fish"))
+	button(right,"Vila [V]",toggle_village)
 	joystick=ColorRect.new()
 	root.add_child(joystick)
 	joystick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -875,6 +1050,11 @@ func create_ui() -> void:
 	button(box,"Seca",func(): climate=1)
 	button(box,"Chuva",func(): climate=2)
 	button(box,"Tempestade",func(): climate=3)
+	var landscape_toggle := CheckButton.new()
+	landscape_toggle.text = "Clima e fauna visuais"
+	landscape_toggle.button_pressed = landscape_effects.enabled
+	landscape_toggle.toggled.connect(func(active: bool): landscape_effects.enabled = active)
+	box.add_child(landscape_toggle)
 	var rain_option=OptionButton.new()
 	rain_option.add_item("Ondulações: desligadas",0)
 	rain_option.add_item("Ondulações: leve",1)
@@ -1084,6 +1264,7 @@ func create_ui() -> void:
 	inventory_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	inventory_label.custom_minimum_size.x=210
 	panel.hide()
+	create_village_panel(root)
 	rotate_prompt=ColorRect.new()
 	root.add_child(rotate_prompt)
 	rotate_prompt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1109,6 +1290,7 @@ func donate_fish() -> void:
 		bag.erase(species)
 	if donated>0:
 		society.food+=float(donated)*2.0
+		society.sandbox.spread(player.position, "ajuda", "O jogador doou peixes.", 16.0)
 		status.text="Doação: %d peixes à comunidade." % donated
 	else:
 		status.text="Nenhum peixe na mochila."
@@ -1173,6 +1355,9 @@ func visit_coast() -> void:
 		status.text="Nenhuma margem oceânica acessível encontrada."
 
 func toggle_menu() -> void:
+	if village_panel.visible:
+		toggle_village()
+		return
 	menu_open=not menu_open
 	panel.visible=menu_open
 	input_vector=Vector2.ZERO
@@ -1201,3 +1386,4 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_E: begin_action("gather")
 			KEY_F: begin_action("fish")
 			KEY_I,KEY_ESCAPE: toggle_menu()
+			KEY_V: toggle_village()

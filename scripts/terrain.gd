@@ -3,6 +3,7 @@ extends Node3D
 const SIZE = 1024.0
 const GRID = 96
 const STEP = SIZE / GRID
+const VILLAGE = Vector2(512.0, 533.0)
 var world_seed = 7241
 var water_offset = 0.0
 var tide_offset = 0.0
@@ -76,6 +77,7 @@ func generate(seed_value: int) -> void:
 	else:
 		cascade_start=Vector2.ZERO
 		cascade_end=Vector2.ZERO
+	var village_grade := maxf(4.0, raw_height(VILLAGE.x, VILLAGE.y))
 	heights.resize((GRID+1)*(GRID+1))
 	levels.resize(heights.size())
 	factors.resize(heights.size())
@@ -103,6 +105,11 @@ func generate(seed_value: int) -> void:
 				factor = 0.8
 				var bed = level-2.0+4.0*pow(near/23.0,2.0)
 				h = lerpf(minf(h,bed),h,smoothstep(19.0,32.0,near))
+			# Grade the dry hillside around the settlement, preserving shaped channels.
+			var village_distance := (p - VILLAGE).length()
+			var terrace := (1.0-smoothstep(27.0, 60.0, village_distance)) * (1.0 - smoothstep(0.0, 0.45, factor))
+			var grade: float = village_grade + (p.y - VILLAGE.y) * 0.018
+			h = lerpf(h, grade, terrace)
 			var k = idx(i,j)
 			heights[k] = h
 			levels[k] = level
@@ -138,6 +145,14 @@ func sample(data: PackedFloat32Array,x: float,z: float) -> float:
 
 func height(x: float,z: float) -> float:
 	return sample(heights,x,z)
+
+func village_path(x: float, z: float) -> float:
+	var local := Vector2(x,z) - VILLAGE
+	var avenue := (1.0 - smoothstep(1.25,2.1,absf(local.x))) * (1.0 - smoothstep(19.0,27.0,absf(local.y)))
+	var side_lanes := 1.0 - smoothstep(0.85,1.65,absf(fposmod(local.y+5.0,10.0)-5.0))
+	side_lanes *= (1.0 - smoothstep(7.5,12.5,absf(local.x))) * (1.0 - smoothstep(12.0,14.0,absf(local.y)))
+	var square := 1.0 - smoothstep(3.2,4.5,local.length())
+	return maxf(square, maxf(avenue, side_lanes))
 
 func water_level(x: float,z: float) -> float:
 	var factor = sample(factors,x,z)
@@ -288,6 +303,7 @@ func build_terrain() -> void:
 		terrain_material.shader = preload("res://shaders/terrain_cover.gdshader")
 	terrain_material.set_shader_parameter("seed_offset",Vector2(float(world_seed % 997)*.137,float(world_seed % 613)*.271))
 	terrain_material.set_shader_parameter("water_offset",water_offset)
+	terrain_material.set_shader_parameter("village_center", VILLAGE)
 	terrain_node.material_override = terrain_material
 	add_child(terrain_node)
 
