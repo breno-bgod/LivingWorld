@@ -28,7 +28,7 @@ func spawn_near(origin: Vector3) -> bool:
 	root.position=Vector3(point.x,terrain.water_level(point.x,point.z)+.04,point.z)
 	Geo.limb(root,Vector3(-.60,0,0),Vector3(.60,0,0),.13,.11,Color(.39,.25,.14))
 	Geo.limb(root,Vector3(-.61,0,0),Vector3(-.57,0,0),.10,.10,Color(.66,.48,.26))
-	records.append({"node":root,"velocity":Vector3.ZERO,"angle":0.0,"wet":true})
+	records.append({"node":root,"velocity":Vector3.ZERO,"vertical":0.0,"angle":0.0,"wet":true})
 	return true
 
 func simulate(dt: float,t: float,storm: float,observer: Vector3,overview: bool) -> void:
@@ -39,6 +39,11 @@ func simulate(dt: float,t: float,storm: float,observer: Vector3,overview: bool) 
 		var velocity: Vector3=entry.velocity
 		if d>.15:
 			var flow: Vector3=terrain.water_current(p.x,p.z,t,storm)
+			# Approximate drag, buoyant-body inertia, and gentle player contact.
+			var push=p-observer
+			push.y=0.0
+			if push.length()<.72 and push.length()>.01:
+				flow+=push.normalized()*(.72-push.length())*1.5
 			velocity=velocity.lerp(flow,1.0-exp(-dt*1.8))
 			var q=p+velocity*dt
 			q.x=clampf(q.x,2.0,1022.0)
@@ -52,9 +57,24 @@ func simulate(dt: float,t: float,storm: float,observer: Vector3,overview: bool) 
 		entry.velocity=velocity
 		d=terrain.depth(p.x,p.z)
 		entry.wet=d>.15
-		p.y=terrain.height(p.x,p.z)+.13
+		var bed: float=terrain.height(p.x,p.z)+.13
+		var vertical: float=entry.vertical
 		if entry.wet:
-			p.y=maxf(p.y,terrain.water_level(p.x,p.z)+.04+terrain.wave_lift(p.x,p.z,t,storm))
+			var target: float=maxf(bed,terrain.water_level(p.x,p.z)+.04+terrain.wave_lift(p.x,p.z,t,storm))
+			# Damped vertical buoyancy, with bounded substeps at accelerated time.
+			var steps=clampi(ceili(dt/.025),1,16)
+			var sub=dt/steps
+			for step in range(steps):
+				vertical+=(target-p.y)*14.0*sub
+				vertical*=exp(-3.5*sub)
+				p.y+=vertical*sub
+				if p.y<bed:
+					p.y=bed
+					vertical=maxf(0.0,vertical)
+		else:
+			p.y=bed
+			vertical=0.0
+		entry.vertical=vertical
 		n.position=p
 		n.rotation=Vector3(0.0,entry.angle,sin(t*1.6+p.x)*.11 if entry.wet else 0.0)
 		n.visible=not overview and p.distance_to(observer)<70.0

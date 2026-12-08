@@ -9,6 +9,7 @@ const AquaticPlants = preload("res://scripts/aquatic_plants.gd")
 const Cascade = preload("res://scripts/cascade.gd")
 const FloatingDebris = preload("res://scripts/floating_debris.gd")
 const WaterReflection = preload("res://scripts/water_reflection.gd")
+const FishEcology = preload("res://scripts/fish_ecology.gd")
 @export var use_npc_vat: bool = true
 var terrain
 var forest
@@ -51,6 +52,13 @@ var debris: FloatingDebris
 var reflection: WaterReflection
 var cascades_enabled = true
 var reflections_enabled = false
+var fish_ecology: FishEcology
+var fish_visuals_enabled=true
+var erosion_enabled=true
+var erosion_elapsed=0.0
+var erosion_real_clock=0.0
+var fish_refresh_clock=0.0
+var wake_strength=0.0
 var input_vector = Vector2.ZERO
 var touch_id = -1
 var joystick: Control
@@ -100,6 +108,9 @@ func _ready() -> void:
 	debris=FloatingDebris.new()
 	add_child(debris)
 	debris.setup(terrain)
+	fish_ecology=FishEcology.new()
+	add_child(fish_ecology)
+	fish_ecology.setup(terrain,seed_value)
 	forest=Forest.new()
 	add_child(forest)
 	forest.setup(terrain,seed_value)
@@ -119,6 +130,7 @@ func _ready() -> void:
 	society=Society.new()
 	add_child(society)
 	society.setup(terrain,forest,player.position,seed_value,use_npc_vat)
+	society.fish_ecology=fish_ecology
 	camera=Camera3D.new()
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.size=zoom
@@ -258,6 +270,7 @@ func _physics_process(dt: float) -> void:
 		clock-=1440.
 		day+=1
 		forest.daily(day,rainfall(),temperature())
+		fish_ecology.daily(day,temperature(),rainfall(),terrain.sediment_load)
 		society.daily(day,rainfall(),temperature())
 	update_hydrology(sim_dt)
 	society.update_house_floods(sim_dt)
@@ -286,12 +299,15 @@ func _physics_process(dt: float) -> void:
 	if water_motion_enabled and now_depth>1.1:
 		player.position.y+=terrain.wave_lift(player.position.x,player.position.z,world_time,storm)
 	if action=="": player.activity="swim" if now_depth>1.1 else "idle"
-	player.animate(sim_dt,Vector2(player.position.x-old.x,player.position.z-old.z).length(),run)
+	var traveled=Vector2(player.position.x-old.x,player.position.z-old.z).length()
+	wake_strength=lerpf(wake_strength,clampf(traveled/maxf(sim_dt,.001),0.0,1.0)*smoothstep(.12,.7,now_depth),1.0-exp(-sim_dt*6.0))
+	player.animate(sim_dt,traveled,run)
 	update_action(sim_dt)
 	forest.simulate(sim_dt)
 	society.simulate(sim_dt,clock/60.)
 	storm=lerpf(storm,1.0 if climate==3 else 0.0,minf(1.,sim_dt*.5))
 	update_ground_rain(sim_dt)
+	update_aquatic_ecosystem(sim_dt,dt)
 
 	var light=clampf(minf((clock/60.-5.)/2.,(20.-clock/60.)/2.),.12,1.)
 	sun.light_energy=light*(1.-storm*.45)
@@ -307,6 +323,7 @@ func _physics_process(dt: float) -> void:
 	aquatic.set_weather(world_time,storm)
 	cascade.simulate(world_time,storm,player.position,cascades_enabled,camera_overview)
 	debris.simulate(sim_dt,world_time,storm,player.position,camera_overview)
+	fish_ecology.render_near(player.position,dt,world_time,fish_visuals_enabled,camera_overview)
 	update_camera(dt)
 	reflection.sync(camera,player.position,dt,reflections_enabled,camera_overview,atmosphere)
 	society.sync_visuals(player.position,maxf(45.0,zoom*2.5+8.0),camera_overview)
@@ -390,6 +407,9 @@ func update_atmosphere() -> void:
 		mat.set_shader_parameter("world_time",fmod(world_time,8192.0))
 		mat.set_shader_parameter("storm",storm)
 		mat.set_shader_parameter("rain_amount",rain_amount)
+		mat.set_shader_parameter("sediment_load",terrain.sediment_load)
+		mat.set_shader_parameter("wake_position",player.position)
+		mat.set_shader_parameter("wake_strength",wake_strength)
 		mat.set_shader_parameter("daylight",day_light)
 		mat.set_shader_parameter("sun_direction",light_vector)
 		mat.set_shader_parameter("horizon_color",horizon)
@@ -417,6 +437,26 @@ func update_hydrology(dt: float) -> void:
 		terrain.build_water()
 		grass_cell=Vector2i(-999,-999)
 
+func update_aquatic_ecosystem(sim_dt: float,real_dt: float) -> void:
+	# Slow ecological jobs are amortized; never remesh on every frame.
+	erosion_elapsed+=sim_dt
+	erosion_real_clock+=real_dt
+	fish_refresh_clock+=real_dt
+	if erosion_elapsed>=3.0:
+		if erosion_enabled:
+			terrain.simulate_sediment(erosion_elapsed,rain_amount,storm)
+		else:
+			terrain.sediment_load=lerpf(terrain.sediment_load,0.0,1.0-exp(-erosion_elapsed*.025))
+		erosion_elapsed=0.0
+	if erosion_enabled and erosion_real_clock>=18.0:
+		erosion_real_clock=0.0
+		if terrain.apply_sediment():
+			grass_cell=Vector2i(-999,-999)
+			forest.last_cell=Vector2i(-999,-999)
+	if fish_refresh_clock>=5.0 and fish_ecology.habitat_revision!=terrain.water_revision:
+		fish_refresh_clock=0.0
+		fish_ecology.refresh_habitats()
+
 func rainfall() -> float:
 	return .015 if climate==1 else (.92 if climate in [2,3] else [.68,.27,.52,.42][floori(day/90.)%4])
 func temperature() -> float:
@@ -442,6 +482,7 @@ func begin_action(kind: String) -> void:
 			var q=player.position+Vector3(cos(i*TAU/16.),0,sin(i*TAU/16.))*3.5
 			if terrain.depth(q.x,q.z)>.35:
 				found=true
+				action_target={"water":Vector2(q.x,q.z)}
 				player.orient(q-player.position)
 				break
 		if not found: status.text="Aproxime-se da margem."; return
@@ -463,10 +504,20 @@ func begin_action(kind: String) -> void:
 
 func update_action(dt: float) -> void:
 	if action=="": return
+	if terrain.depth(player.position.x,player.position.z)>.45:
+		action=""
+		player.activity="idle"
+		status.text="Ação interrompida pela água."
+		return
 	action_timer-=dt
 	if action_timer>0: return
 	if action=="chop": forest.cut(action_target,player.position); status.text="Árvore cortada."
-	elif action=="fish": add_item("Peixe")
+	elif action=="fish":
+		var species: String=fish_ecology.catch_at(action_target.get("water",Vector2(player.position.x,player.position.z)))
+		if species!="":
+			add_item(species)
+		else:
+			status.text="Nenhum peixe fisgado. Tente outra margem."
 	elif action=="gather":
 		if is_instance_valid(action_target.node): action_target.node.hide()
 		add_item(action_target.resource)
@@ -487,11 +538,13 @@ func update_hud() -> void:
 	hud.text+="\nJogador %d%% molhado" % roundi(player.wetness*100.0)
 	hud.text+=" · Maré %+.2f m · Água interior %+.2f m" % [terrain.tide_offset,terrain.water_offset]
 	hud.text+="\nCasas alagadas %d · Ruínas %d · Troncos %d" % [society.flooded_houses,society.ruined_houses,debris.records.size()]
+	hud.text+="\nPeixes ~%d · Capturas %d · Turbidez %d%%" % [fish_ecology.total_population,fish_ecology.total_caught,roundi(terrain.sediment_load*100.0)]
 	if society.vat_enabled:
 		hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
 	var items=[]
 	for k in bag: items.append(str(k)+": "+str(bag[k]))
 	inventory_label.text="Mochila: "+(", ".join(items) if not items.is_empty() else "vazia")+"\nComida %.0f · Água %.0f · Madeira %d\nNascimentos %d · Falecimentos %d" % [society.food,society.water,society.timber,society.births,society.deaths]
+	inventory_label.text+="\nPesca da comunidade: %d · Oxigênio %.0f%%" % [society.community_fish,fish_ecology.oxygen_index*100.0]
 
 func button(parent: Control,title: String,callback: Callable) -> Button:
 	var b=Button.new()
@@ -623,6 +676,17 @@ func create_ui() -> void:
 	reflection_toggle.button_pressed=reflections_enabled
 	reflection_toggle.toggled.connect(func(enabled: bool): reflections_enabled=enabled)
 	box.add_child(reflection_toggle)
+	var fish_toggle=CheckButton.new()
+	fish_toggle.text="Cardumes visíveis"
+	fish_toggle.button_pressed=fish_visuals_enabled
+	fish_toggle.toggled.connect(func(enabled: bool): fish_visuals_enabled=enabled)
+	box.add_child(fish_toggle)
+	var erosion_toggle=CheckButton.new()
+	erosion_toggle.text="Erosão do leito"
+	erosion_toggle.button_pressed=erosion_enabled
+	erosion_toggle.toggled.connect(func(enabled: bool): erosion_enabled=enabled)
+	box.add_child(erosion_toggle)
+	button(box,"Doar peixes à comunidade",donate_fish)
 	button(box,"Visitar cachoeira",visit_cascade)
 	button(box,"Soltar tronco na água",spawn_test_log)
 	button(box,"Recolher tronco",collect_log)
@@ -649,6 +713,19 @@ func create_ui() -> void:
 
 # Find an actual dry shore beside marine water rather than guessing a coast
 # coordinate. Search the coarse terrain grid only when the button is pressed.
+func donate_fish() -> void:
+	var donated=0
+	for species in FishEcology.SPECIES:
+		var count: int=int(bag.get(species,0))
+		if count<=0: continue
+		donated+=count
+		bag.erase(species)
+	if donated>0:
+		society.food+=float(donated)*2.0
+		status.text="Doação: %d peixes à comunidade." % donated
+	else:
+		status.text="Nenhum peixe na mochila."
+
 func visit_cascade() -> void:
 	if terrain.cascade_start==Vector2.ZERO:
 		status.text="Nenhuma cascata neste relevo."

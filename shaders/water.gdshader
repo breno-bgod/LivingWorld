@@ -7,6 +7,9 @@ render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
 uniform float world_time = 0.0;
 uniform float storm = 0.0;
 uniform float rain_amount = 0.0;
+uniform float sediment_load : hint_range(0.0,1.0) = 0.0;
+uniform vec3 wake_position = vec3(0.0);
+uniform float wake_strength = 0.0;
 uniform float water_clarity : hint_range(0.2, 3.0) = 1.1;
 uniform float daylight = 1.0;
 uniform vec3 sun_direction = vec3(0.45,0.70,0.55);
@@ -127,10 +130,12 @@ void fragment() {
 		}
 	}
 	vec3 light=normalize(sun_direction);
-	float absorption=1.0-exp(-d/(mix(2.6,4.0,sea)*water_clarity));
+	float turbidity=clamp(sediment_load*mix(.90,.38,sea),0.0,1.0);
+	float absorption=1.0-exp(-d/(mix(2.6,4.0,sea)*water_clarity*mix(1.0,.42,turbidity)));
 	vec3 shallow=mix(vec3(0.25,0.56,0.43),vec3(0.20,0.61,0.57),sea);
 	vec3 deep=mix(vec3(0.035,0.22,0.25),vec3(0.018,0.10,0.22),sea);
 	vec3 base=mix(shallow,deep,absorption)*mix(0.25,1.0,daylight);
+	base=mix(base,vec3(.26,.24,.13)*mix(.25,1.0,daylight),turbidity*.65);
 	base*=mix(1.0,0.72,storm);
 	vec3 color=mix(base,sky,clamp((0.12+fresnel*0.82)*edge,0.0,0.95));
 	// Fine crests and shallow caustic highlights are independent of the mesh.
@@ -153,6 +158,12 @@ void fragment() {
 		float r=length(fract(cell)-vec2(0.5));
 		float ring=(1.0-smoothstep(0.014,0.065,abs(r-phase*0.43)))*(1.0-phase);
 		color+=vec3(0.16,0.23,0.26)*ring*rain_amount*nearby*detail*edge;
+	}
+	if (wake_strength>0.005 && detail>0.01) {
+		float dist=length(world_xz-wake_position.xz);
+		float wake=(1.0-smoothstep(.25,2.2,dist))*wake_strength*edge;
+		float rings=pow(max(0.0,sin(dist*16.0-world_time*8.0)),5.0);
+		color+=vec3(.18,.23,.25)*wake*rings;
 	}
 	float haze=smoothstep(55.0,370.0,length(world_xz-water_observer))*0.26*(1.0-overview);
 	color=mix(color,horizon_color*mix(0.28,1.0,daylight),haze);

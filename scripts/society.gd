@@ -6,6 +6,8 @@ var vat: NPCVAT
 var vat_enabled = false
 var terrain
 var forest
+var fish_ecology
+var community_fish=0
 var people: Array = []
 var relations: Dictionary = {}
 var events: Array[String] = []
@@ -43,7 +45,7 @@ func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int,enable_vat: bool = tru
 			vat=null
 	var ages=[25,33,41,49,32,35,70,73,22,23,8,15,1]
 	for i in range(ages.size()):
-		var role = "lenhador" if i<4 else ("agricultor" if i in [4,5] else ("artesão" if i==8 else "morador"))
+		var role = "lenhador" if i<4 else ("agricultor" if i in [4,5] else ("artesão" if i==8 else ("pescador" if i==9 else "morador")))
 		add_person(float(ages[i]),i%2,role)
 	pair(4,5)
 	pair(6,7)
@@ -215,6 +217,8 @@ func simulate(dt: float,hour: float) -> void:
 		if p.age<2: continue
 		if hour<6 or hour>=21:
 			distance=move(p,p.home,dt)
+		elif p.career=="pescador" and p.age>=18 and p.age<65 and hour>=7 and hour<18 and is_instance_valid(fish_ecology):
+			distance=fish_work(p,dt)
 		elif p.career=="lenhador" and p.age>=18 and p.age<65 and hour>=7 and hour<18:
 			var t: Dictionary=p.target
 			if t.is_empty() or t.state not in ["alive","fallen","falling"]:
@@ -320,3 +324,39 @@ func update_house_floods(dt: float) -> void:
 			child.transform=tr
 			i+=1
 	if events.size()>80: events=events.slice(-80)
+
+func fish_work(p: Dictionary,dt: float) -> float:
+	var a: Actor=p.actor
+	var spot: Dictionary=p.get("fish_spot",{})
+	var cooldown: float=p.get("fish_retry",0.0)
+	if cooldown>0.0:
+		p.fish_retry=maxf(0.0,cooldown-dt)
+		return 0.0
+	if spot.is_empty() or fish_ecology.stock_at(spot.water)<3.0 or terrain.depth(spot.bank.x,spot.bank.z)>.15:
+		spot=fish_ecology.find_bank(a.position)
+		p.fish_spot=spot
+		p.timer=0.0
+		if spot.is_empty():
+			p.fish_retry=25.0
+			return 0.0
+	var bank: Vector3=spot.bank
+	if Vector2(a.position.x-bank.x,a.position.z-bank.z).length()>1.2:
+		var moved=move(p,bank,dt)
+		if moved<=0.0:
+			p.fish_spot={}
+			p.fish_retry=25.0
+		return moved
+	a.orient(Vector3(spot.water.x-a.position.x,0,spot.water.y-a.position.z))
+	a.activity="fish"
+	p.timer+=dt
+	if p.timer>=32.0:
+		p.timer=0.0
+		var species: String=fish_ecology.catch_at(spot.water,true)
+		if species!="":
+			food+=2.0
+			community_fish+=1
+			p.money+=1.0
+		else:
+			p.fish_spot={}
+			p.fish_retry=20.0
+	return 0.0

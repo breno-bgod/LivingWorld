@@ -20,6 +20,11 @@ var river = PackedVector2Array()
 var river_levels = PackedFloat32Array()
 var cascade_start = Vector2.ZERO
 var cascade_end = Vector2.ZERO
+var original_heights = PackedFloat32Array()
+var bed_pending = PackedFloat32Array()
+var erosion_sites = PackedInt32Array()
+var sediment_moved = 0.0
+var sediment_load = 0.0
 
 func rand_at(x: int, z: int, s: int) -> float:
 	var n = (x * 374761393 + z * 668265263 + s * 1446648777) & 0xffffffff
@@ -102,6 +107,17 @@ func generate(seed_value: int) -> void:
 			heights[k] = h
 			levels[k] = level
 			factors[k] = factor
+	original_heights=heights.duplicate()
+	bed_pending.resize(heights.size())
+	bed_pending.fill(0.0)
+	erosion_sites.clear()
+	sediment_moved=0.0
+	sediment_load=0.0
+	for j in range(1,GRID-1):
+		for i in range(1,GRID):
+			var k=idx(i,j)
+			if factors[k]>.45 and factors[k]<.94:
+				erosion_sites.append(k)
 	build_terrain()
 	build_water()
 
@@ -142,7 +158,10 @@ func water_current(x: float,z: float,t: float,storm: float) -> Vector3:
 	var derivative = 28.0*(sin(along*8.0)+8.0*along*cos(along*8.0))/(1000.0-lake.y)
 	var downstream = Vector3(derivative,0,1).normalized()
 	if lake_level<.8: downstream=-downstream
-	var current = downstream*river_mask*(.30+maxf(water_offset,0.0)*.18+storm*.22)
+	# Steeper surface gradient gives more current near the cascade, with
+	# capped velocity for stable character and debris movement.
+	var gradient=absf(water_level(x,z+2.0)-water_level(x,z-2.0))/4.0
+	var current = downstream*river_mask*(.30+maxf(water_offset,0.0)*.18+storm*.22+minf(1.1,gradient*2.8))
 	var ocean_wave = sin((x*.866+z*.5)*.39-t*.95)
 	current+=Vector3(.866,0,.5)*ocean_wave*sea*(.14+storm*.36)
 	return current*smoothstep(.12,1.2,d)
@@ -201,8 +220,52 @@ func puddle_basin(x: float,z: float) -> float:
 	var neighbors = (height(x-STEP,z)+height(x+STEP,z)+height(x,z-STEP)+height(x,z+STEP))*.25
 	return clampf((neighbors-y)/1.8,0.0,1.0)
 
+# Downstream erosion and deposition on wet riverbed vertices. Each transfer
+# removes and adds the same height-equivalent quantity on this regular grid.
+# Restrict modifications to submerged terrain and bound cumulative deformation.
+func simulate_sediment(dt: float,rain: float,storm: float) -> void:
+	var moved=0.0
+	for k in erosion_sites:
+		var j=floori(float(k)/(GRID+1))
+		var i=k%(GRID+1)
+		var next=idx(i,j+(1 if lake_level>.8 else -1))
+		if factors[next]<.35: continue
+		var src_depth=levels[k]+factors[k]*water_offset+(1.0-factors[k])*tide_offset-heights[k]-bed_pending[k]
+		var dst_depth=levels[next]+factors[next]*water_offset+(1.0-factors[next])*tide_offset-heights[next]-bed_pending[next]
+		if src_depth<.65 or dst_depth<.65: continue
+		var slope=absf(levels[k]-levels[next])/STEP
+		var capacity=(.20+rain*.65+storm*.45)*smoothstep(.001,.10,slope)
+		var available=maxf(0.0,heights[k]+bed_pending[k]-(original_heights[k]-.65))
+		var room=maxf(0.0,minf(original_heights[next]+.65-heights[next]-bed_pending[next],dst_depth-.55))
+		var transfer=minf(minf(available,room),dt*.0005*capacity)
+		if transfer<=0.0: continue
+		bed_pending[k]-=transfer
+		bed_pending[next]+=transfer
+		moved+=transfer
+	sediment_moved+=moved*STEP*STEP
+	sediment_load=lerpf(sediment_load,clampf(moved/maxf(dt,.001)*28.0+rain*.28,0.0,1.0),1.0-exp(-dt*.025))
+
+func apply_sediment() -> bool:
+	var peak=0.0
+	for k in bed_pending: peak=maxf(peak,absf(k))
+	if peak<.055: return false
+	# Recheck the whole pending transfer before applying it. If a modified bed
+	# has dried out, defer the batch; never move land beneath existing buildings.
+	for k in range(bed_pending.size()):
+		if absf(bed_pending[k])<.000001: continue
+		var d=levels[k]+factors[k]*water_offset+(1.0-factors[k])*tide_offset-heights[k]
+		if d<.55 or d-bed_pending[k]<.50: return false
+	for k in range(bed_pending.size()):
+		heights[k]+=bed_pending[k]
+	bed_pending.fill(0.0)
+	build_terrain()
+	build_water()
+	return true
+
 func build_terrain() -> void:
-	if terrain_node: terrain_node.queue_free()
+	if is_instance_valid(terrain_node):
+		terrain_node.hide()
+		terrain_node.queue_free()
 	var st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in range(GRID):
@@ -220,8 +283,9 @@ func build_terrain() -> void:
 	var mesh = st.commit()
 	terrain_node = MeshInstance3D.new()
 	terrain_node.mesh = mesh
-	terrain_material = ShaderMaterial.new()
-	terrain_material.shader = preload("res://shaders/terrain_cover.gdshader")
+	if not terrain_material:
+		terrain_material = ShaderMaterial.new()
+		terrain_material.shader = preload("res://shaders/terrain_cover.gdshader")
 	terrain_material.set_shader_parameter("seed_offset",Vector2(float(world_seed % 997)*.137,float(world_seed % 613)*.271))
 	terrain_material.set_shader_parameter("water_offset",water_offset)
 	terrain_node.material_override = terrain_material
