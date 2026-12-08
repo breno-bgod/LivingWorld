@@ -1,4 +1,5 @@
 extends Node3D
+const CelStyle=preload("res://scripts/cel_style.gd")
 # Local falling-leaf effect inspired by the supplied particle motion shader.
 # One MultiMesh, fixed simulation budget, no GPU particle shader or textures.
 const CAPACITY: int=144
@@ -50,6 +51,7 @@ func create_batch() -> void:
 	mat.vertex_color_use_as_albedo=true
 	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 	mat.roughness=.9
+	CelStyle.apply_standard(mat)
 	batch.material_override=mat
 	batch.extra_cull_margin=1.0
 	add_child(batch)

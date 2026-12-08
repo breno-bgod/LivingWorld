@@ -11,6 +11,7 @@ const FloatingDebris = preload("res://scripts/floating_debris.gd")
 const WaterReflection = preload("res://scripts/water_reflection.gd")
 const FishEcology = preload("res://scripts/fish_ecology.gd")
 const LeafDrift = preload("res://scripts/leaf_drift.gd")
+const CelStyle=preload("res://scripts/cel_style.gd")
 @export var use_npc_vat: bool = true
 var terrain
 var forest
@@ -29,6 +30,7 @@ var grass_budget=1600
 var fog_update_clock=0.0
 var leaf_mode=0 # Optional, disabled at startup for stability/performance.
 var leaf_drift: LeafDrift
+var cel_mode=0 # Natural by default; optional anime lighting.
 var outline_mode=0 # off by default, then light/detailed
 var outline_thickness=1.5
 var outline_intensity=.72
@@ -95,6 +97,8 @@ var rng = RandomNumberGenerator.new()
 var zoom = 18.0
 
 func _ready() -> void:
+	CelStyle.mode=0
+	Geo.refresh_cel_materials()
 	rng.seed=seed_value
 	var env=WorldEnvironment.new()
 	var e=Environment.new()
@@ -271,6 +275,34 @@ func base_height(x: float,z: float) -> float:
 	var h=terrain.height(x,z)
 	var d=terrain.depth(x,z)
 	return h+maxf(0,d-.95)
+
+func set_cel_style(index: int) -> void:
+	cel_mode=clampi(index,0,2)
+	CelStyle.mode=cel_mode
+	Geo.refresh_cel_materials()
+	var ok=true
+	# These are existing material objects, so all gameplay uniforms and
+	# MultiMesh instance data continue to use the same resources.
+	for mat in player.wet_materials:
+		if not CelStyle.apply_shader(mat,.48,.18): ok=false
+	if society.vat_enabled and is_instance_valid(society.vat):
+		if not CelStyle.apply_shader(society.vat.material,.48,.18): ok=false
+	else:
+		for person in society.people:
+			if not person.alive or not is_instance_valid(person.actor): continue
+			for mat in person.actor.wet_materials:
+				if not CelStyle.apply_shader(mat,.48,.18): ok=false
+	if not CelStyle.apply_shader(terrain.terrain_material,.24,0.0): ok=false
+	if not CelStyle.apply_shader(grass_material,0.0,0.0): ok=false
+	if not CelStyle.apply_shader(aquatic.material,0.0,0.0): ok=false
+	if not CelStyle.apply_shader(fish_ecology.visual_material,.26,.06): ok=false
+	if is_instance_valid(leaf_drift.batch):
+		CelStyle.apply_standard(leaf_drift.batch.material_override as StandardMaterial3D)
+	if is_instance_valid(status):
+		if ok:
+			status.text=["Iluminação natural","Anime suave","Anime marcado"][cel_mode]
+		else:
+			status.text="Alguns materiais mantiveram a iluminação anterior. Confira o depurador."
 
 func create_outline() -> void:
 	outline_quad=MeshInstance3D.new()
@@ -792,6 +824,13 @@ func create_ui() -> void:
 		if index==0: leaf_drift.clear_effect()
 	)
 	box.add_child(leaf_option)
+	var cel_option=OptionButton.new()
+	cel_option.add_item("Iluminação: natural",0)
+	cel_option.add_item("Iluminação: anime suave",1)
+	cel_option.add_item("Iluminação: anime marcada",2)
+	cel_option.select(cel_mode)
+	cel_option.item_selected.connect(set_cel_style)
+	box.add_child(cel_option)
 	var outline_option=OptionButton.new()
 	outline_option.add_item("Contorno: desligado",0)
 	outline_option.add_item("Contorno: leve",1)

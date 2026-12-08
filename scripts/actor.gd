@@ -1,5 +1,6 @@
 extends CharacterBody3D
 const Geo = preload("res://scripts/geometry.gd")
+const CelStyle=preload("res://scripts/cel_style.gd")
 var rig: Node3D
 var torso: Node3D
 var legs: Array[Node3D] = []
@@ -155,6 +156,7 @@ func enable_wet_visual() -> void:
 			mat.shader=preload("res://shaders/character_wet.gdshader")
 			mat.set_shader_parameter("base_color",c)
 			mat.set_shader_parameter("material_part",wet_material_part(c))
+			CelStyle.apply_shader(mat,.48,.18)
 			cache[c]=mat
 			wet_materials.append(mat)
 		mesh.material_override=cache[c]

@@ -1,4 +1,5 @@
 extends RefCounted
+const CelStyle=preload("res://scripts/cel_style.gd")
 # All meshes created in code. A shared material cache avoids duplicate resources.
 static var materials: Dictionary = {}
 static func material(c: Color) -> StandardMaterial3D:
@@ -6,8 +7,13 @@ static func material(c: Color) -> StandardMaterial3D:
 		var m = StandardMaterial3D.new()
 		m.albedo_color = c
 		m.roughness = .92
+		CelStyle.apply_standard(m)
 		materials[c] = m
 	return materials[c]
+
+static func refresh_cel_materials() -> void:
+	for mat in materials.values():
+		CelStyle.apply_standard(mat)
 
 static func mesh(parent: Node3D, shape: Mesh, p: Vector3, c: Color) -> MeshInstance3D:
 	var n = MeshInstance3D.new()
