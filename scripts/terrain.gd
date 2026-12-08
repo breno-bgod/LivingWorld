@@ -144,6 +144,13 @@ func ground_color(x: float,z: float) -> Color:
 	var sand = Color(.66,.65,.47).lerp(Color(.45,.49,.35),smoothstep(0.,3.,depth(x,z)))
 	return ground_dry_color(x,z).lerp(sand,smoothstep(-2.2,0.1,signed_depth(x,z)))
 
+# Estimate broad depressions from the existing heightfield. No extra mesh,
+# collision objects or water simulation are required for the visual puddles.
+func puddle_basin(x: float,z: float) -> float:
+	var y = height(x,z)
+	var neighbors = (height(x-STEP,z)+height(x+STEP,z)+height(x,z-STEP)+height(x,z+STEP))*.25
+	return clampf((neighbors-y)/1.8,0.0,1.0)
+
 func build_terrain() -> void:
 	if terrain_node: terrain_node.queue_free()
 	var st = SurfaceTool.new()
@@ -157,7 +164,7 @@ func build_terrain() -> void:
 			for p in [a,b,c,b,d,c]:
 				st.set_color(ground_dry_color(p.x,p.z))
 				st.set_uv(Vector2(ground_cover(p.x,p.z),sample(levels,p.x,p.z)-p.y))
-				st.set_uv2(Vector2(sample(factors,p.x,p.z),0.0))
+				st.set_uv2(Vector2(sample(factors,p.x,p.z),puddle_basin(p.x,p.z)))
 				st.add_vertex(p)
 	st.generate_normals()
 	var mesh = st.commit()

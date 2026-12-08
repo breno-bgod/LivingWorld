@@ -29,6 +29,8 @@ var climate = 0
 var storm = 0.0
 var rain_amount = 0.0
 var soil_wetness = 0.0
+var puddle_storage = 0.0
+var puddles_enabled = true
 var rain_quality = 1
 var hydro_clock = 0.0
 var hydro_built = 0.0
@@ -290,7 +292,17 @@ func update_ground_rain(dt: float) -> void:
 	# Ground gets wet gradually and dries more slowly; heat speeds evaporation.
 	var dry_rate = .012+maxf(0.0,temperature()-15.0)*.0015
 	soil_wetness=clampf(soil_wetness+dt*(rain_amount*.23*(1.0-soil_wetness)-dry_rate*(1.0-rain_amount)*soil_wetness),0.0,1.0)
+	# Once soil is saturated, excess rainfall gradually forms surface pools.
+	# A separate reservoir lets pools persist after the rainfall stops.
+	var saturation = smoothstep(.42,.82,soil_wetness)
+	var inflow = rain_amount*saturation*.12
+	var evaporation = (.004+maxf(0.0,temperature()-15.0)*.0007)*(1.0-rain_amount)
+	var drainage = .004*(1.0-saturation)
+	puddle_storage=clampf(puddle_storage+dt*(inflow*(1.0-puddle_storage)-(evaporation+drainage)*puddle_storage),0.0,1.0)
 	if terrain.terrain_material:
+		terrain.terrain_material.set_shader_parameter("puddle_storage",puddle_storage)
+		terrain.terrain_material.set_shader_parameter("puddle_enabled",1.0 if puddles_enabled else 0.0)
+		terrain.terrain_material.set_shader_parameter("puddle_daylight",clampf(minf((clock/60.0-5.0)/2.0,(20.0-clock/60.0)/2.0),.12,1.0)*(1.0-storm*.45))
 		terrain.terrain_material.set_shader_parameter("rain_amount",rain_amount)
 		terrain.terrain_material.set_shader_parameter("soil_wetness",soil_wetness)
 		terrain.terrain_material.set_shader_parameter("rain_time",fmod(world_time,4096.0))
@@ -364,6 +376,7 @@ func update_hud() -> void:
 		if p.alive: live+=1
 	hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,["Primavera","Verão","Outono","Inverno"][floori(day/90.)%4],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
 	hud.text+="\n"+("Chuva" if rain_amount>.12 else "Sem chuva")+" · Solo %d%% úmido" % roundi(soil_wetness*100.0)
+	hud.text+=" · Acúmulo %d%%" % roundi(puddle_storage*100.0)
 	if society.vat_enabled:
 		hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
 	var items=[]
@@ -454,6 +467,15 @@ func create_ui() -> void:
 	rain_option.select(rain_quality)
 	rain_option.item_selected.connect(func(index: int): rain_quality=index)
 	box.add_child(rain_option)
+	var puddle_toggle=CheckButton.new()
+	puddle_toggle.text="Poças no terreno"
+	puddle_toggle.button_pressed=puddles_enabled
+	puddle_toggle.toggled.connect(func(enabled: bool):
+		puddles_enabled=enabled
+		if terrain.terrain_material:
+			terrain.terrain_material.set_shader_parameter("puddle_enabled",1.0 if enabled else 0.0)
+	)
+	box.add_child(puddle_toggle)
 	button(box,"Visitar lago",func(): player.position=Vector3(terrain.lake.x+60,base_height(terrain.lake.x+60,terrain.lake.y),terrain.lake.y))
 	inventory_label=Label.new()
 	box.add_child(inventory_label)

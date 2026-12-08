@@ -23,6 +23,16 @@ uniform float ring_size : hint_range(0.05, 0.5) = 0.45;
 uniform float ring_width : hint_range(0.003, 0.06) = 0.018;
 uniform float ring_normal_strength : hint_range(0.0, 6.0) = 3.0;
 uniform float ring_glow : hint_range(0.0, 0.5) = 0.10;
+group_uniforms puddles;
+uniform float puddle_storage : hint_range(0.0, 1.0) = 0.0;
+uniform float puddle_amount : hint_range(0.0, 1.0) = 0.58;
+uniform float puddle_scale : hint_range(0.05, 2.0) = 0.43;
+uniform float puddle_edge : hint_range(0.01, 0.25) = 0.075;
+uniform float puddle_enabled : hint_range(0.0, 1.0) = 1.0;
+uniform vec3 puddle_water_color : source_color = vec3(0.09, 0.13, 0.13);
+uniform vec3 puddle_sky_color : source_color = vec3(0.49, 0.61, 0.72);
+uniform float sky_reflection : hint_range(0.0, 2.0) = 0.8;
+uniform float puddle_daylight : hint_range(0.0, 1.0) = 1.0;
 group_uniforms;
 
 varying vec2 ground_xz;
@@ -30,6 +40,7 @@ varying vec3 ground_base;
 varying float vegetation_potential;
 varying float base_depth;
 varying float flood_factor;
+varying float basin_potential;
 
 float hash2(vec2 p) {
 	vec3 h = fract(vec3(p.xyx) * 0.1031);
@@ -45,7 +56,8 @@ float noise2(vec2 p) {
 		mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
-// Rain Ripples on Ground for Godot 4, adapted for Living World.
+// Rain Ripples on Ground and Wet Floor Overlay with Puddles for Godot 4,
+// adapted for Living World. Both original shaders by gennai.
 // MIT License. Copyright (c) 2026 gennai (https://gennai.itch.io)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -65,6 +77,13 @@ float noise2(vec2 p) {
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
+
+// Wet Floor Overlay adaptation: a stable world-space field of irregular pools.
+// Three octaves instead of four; all noise is procedural.
+float puddle_field(vec2 p) {
+	return (noise2(p)*0.5 + noise2(p*2.03+vec2(11.7))*0.25
+		+noise2(p*4.12+vec2(35.4))*0.125)/0.875;
+}
 
 vec2 rr_hash2(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -123,6 +142,7 @@ void vertex() {
 	vegetation_potential = UV.x;
 	base_depth = UV.y;
 	flood_factor = UV2.x;
+	basin_potential = UV2.y;
 }
 
 void fragment() {
@@ -159,23 +179,53 @@ void fragment() {
 	float bare = mix(0.95,0.32,clamp(vegetation_potential*land,0.0,1.0));
 	float damp = soil_wetness*exposed*mix(0.50,1.0,patch)*mix(0.65,1.0,flatness);
 	float wet_patch = damp*bare*flatness;
-	ALBEDO = dry_color*mix(1.0,0.69,damp);
-	ROUGHNESS = mix(0.95,0.24,wet_patch);
-	SPECULAR = mix(0.08,0.75,wet_patch);
+	// Keep the wet film even if the optional puddle effect is turned off.
+	vec3 film_color = dry_color*mix(1.0,0.58,damp);
+	float puddle = 0.0;
+	float storage = clamp(puddle_storage,0.0,1.0);
+	// Pools favor nearly horizontal, exposed ground and existing depressions.
+	// Avoid placing a separate water surface on the river/lake bed.
+	float level_ground = smoothstep(0.91,0.995,abs(n_world.y));
+	float dry_land = 1.0-smoothstep(-0.18,0.02,depth);
+	float puddle_gate = level_ground*dry_land*puddle_enabled;
+	float puddle_detail = 1.0-smoothstep(0.6,2.0,length(fwidth(ground_xz)));
+	if (storage>0.03 && puddle_gate>0.005 && puddle_detail>0.005) {
+		vec2 pool_uv = (ground_xz+seed_offset*13.0)*puddle_scale;
+		float field = puddle_field(pool_uv);
+		// UV2.y is a coarse, terrain-derived depression hint, not a fluid solver.
+		field += basin_potential*0.15;
+		float threshold = mix(1.08,0.82-puddle_amount*0.52,
+			smoothstep(0.08,0.92,storage));
+		puddle = smoothstep(threshold,threshold+puddle_edge,field)
+			*smoothstep(0.06,0.60,storage)*puddle_gate*puddle_detail
+			*mix(1.0,0.62,vegetation_potential);
+	}
+	// Approximate a thin water film: retain some substrate color, flatten the
+	// local reflection normal, and use an inexpensive analytic sky reflection.
+	vec3 pool_color = mix(film_color,puddle_water_color,0.48);
+	ALBEDO = mix(film_color,pool_color,puddle);
+	ROUGHNESS = mix(mix(0.95,0.24,wet_patch),0.045,puddle);
+	SPECULAR = mix(mix(0.08,0.75,wet_patch),0.92,puddle);
+	vec3 surface_normal = normalize(mix(n_world,vec3(0.0,1.0,0.0),puddle*0.85));
+	NORMAL = normalize((VIEW_MATRIX*vec4(surface_normal,0.0)).xyz);
+	float fresnel = 0.0204+0.9796*pow(1.0-clamp(dot(NORMAL,normalize(VIEW)),0.0,1.0),3.0);
+	vec3 sky = puddle_sky_color*mix(0.18,1.0,puddle_daylight);
+	vec3 emission_color = sky*sky_reflection*fresnel*puddle;
 
 	// Skip the nine-cell ring calculation when dry, zoomed out or far away.
 	float rain_footprint = length(fwidth(ground_xz));
 	float nearby = 1.0-smoothstep(14.0,23.0,length(ground_xz-rain_center));
 	float readable = 1.0-smoothstep(0.08,0.22,rain_footprint);
-	float weight = rain_amount*wet_patch*rain_visible*nearby*readable;
+	float weight = rain_amount*max(wet_patch,puddle*0.95)*rain_visible*nearby*readable;
 	if (rain_quality>0 && weight>0.005) {
 		vec3 rings = rain_rings(ground_xz,rain_footprint);
 		vec3 perturb = vec3(-rings.x,0.0,-rings.y)*ring_normal_strength*0.35*weight;
-		perturb -= n_world*dot(perturb,n_world);
-		NORMAL = normalize((VIEW_MATRIX*vec4(normalize(n_world+perturb),0.0)).xyz);
+		perturb -= surface_normal*dot(perturb,surface_normal);
+		NORMAL = normalize((VIEW_MATRIX*vec4(normalize(surface_normal+perturb),0.0)).xyz);
 		float ring = clamp(rings.z*1.5,0.0,1.0)*weight;
 		ROUGHNESS = mix(ROUGHNESS,0.15,ring);
 		SPECULAR = mix(SPECULAR,1.0,ring);
-		EMISSION = vec3(0.7,0.85,1.0)*ring_glow*ring;
+		emission_color += vec3(0.7,0.85,1.0)*ring_glow*ring;
 	}
+	EMISSION = emission_color;
 }
