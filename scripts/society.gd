@@ -2,7 +2,7 @@ extends Node3D
 const Geo = preload("res://scripts/geometry.gd")
 const Actor = preload("res://scripts/actor.gd")
 const NPCVAT = preload("res://scripts/npc_vat.gd")
-var vat: Node3D
+var vat: NPCVAT
 var vat_enabled = false
 var terrain
 var forest

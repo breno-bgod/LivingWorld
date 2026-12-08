@@ -122,7 +122,7 @@ func bake() -> bool:
 	material.set_shader_parameter("clip_count",CLIPS.size())
 	return baked_mesh.get_surface_count()==1
 
-func pose_source(a: Node3D,clip: int,cycle: float) -> void:
+func pose_source(a: Actor,clip: int,cycle: float) -> void:
 	# Bake the existing procedural animations without changing the player rig.
 	a.activity="idle" if clip in [Actor.VAT_IDLE,Actor.VAT_WALK,Actor.VAT_RUN] else CLIPS[clip]
 	a.phase=cycle*TAU
@@ -188,7 +188,7 @@ func sync(people: Array,observer: Vector3,radius: float,overview: bool) -> void:
 			mm.set_instance_transform(i,Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*size),pos))
 			mm.set_instance_color(i,Color(a.shirt.r,a.shirt.g,a.shirt.b,1.0 if age>=65.0 else 0.0))
 			# Small numeric values survive Compatibility's 16-bit packing.
-			mm.set_instance_custom_data(i,Color(float(a.vat_clip),float(a.vat_previous),a.vat_phase,a.vat_mix))
+			mm.set_instance_custom_data(i,Color((float(a.vat_clip)+.5)/CLIPS.size(),(float(a.vat_previous)+.5)/CLIPS.size(),a.vat_phase,a.vat_mix))
 			lo=lo.min(pos)
 			hi=hi.max(pos)
 		# Covers all animated poses, including the axe and arm swings.

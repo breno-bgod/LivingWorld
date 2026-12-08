@@ -11,8 +11,8 @@ varying vec3 body_color;
 
 void vertex() {
 	// No float bit-packing: compatible with reduced custom-data precision.
-	int current = clamp(int(round(INSTANCE_CUSTOM.r)),0,clip_count-1);
-	int previous = clamp(int(round(INSTANCE_CUSTOM.g)),0,clip_count-1);
+	int current = clamp(int(floor(INSTANCE_CUSTOM.r*float(clip_count))),0,clip_count-1);
+	int previous = clamp(int(floor(INSTANCE_CUSTOM.g*float(clip_count))),0,clip_count-1);
 	float phase = fract(max(INSTANCE_CUSTOM.b,0.0));
 	float sample_frame = phase*float(frames_per_clip);
 	int f0 = int(floor(sample_frame));
