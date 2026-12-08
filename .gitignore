@@ -6,6 +6,10 @@ export/
 builds/
 *.tmp
 *.translation
+# Scripts and shaders currently use res:// paths. Ignore their local UID sidecars.
+/scripts/**/*.gd.uid
+/shaders/**/*.gdshader.uid
+/shaders/**/*.gdshaderinc.uid
 # Local credentials and signing keys
 .env
 .env.*
