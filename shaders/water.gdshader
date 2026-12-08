@@ -13,6 +13,8 @@ uniform float wake_strength = 0.0;
 uniform float water_clarity : hint_range(0.2, 3.0) = 1.1;
 uniform float daylight = 1.0;
 uniform float solar_visibility = 1.0;
+uniform vec3 moon_direction=vec3(0.0,1.0,0.0);
+uniform float moon_visibility=0.0;
 uniform vec3 sun_direction = vec3(0.45,0.70,0.55);
 uniform vec3 horizon_color : source_color = vec3(0.55,0.68,0.70);
 uniform vec3 zenith_color : source_color = vec3(0.15,0.37,0.68);
@@ -70,6 +72,7 @@ vec3 reflected_sky(vec3 ray) {
 	float glow=pow(mu,12.0)*0.19+pow(mu,180.0)*0.55;
 	c*=rayleigh;
 	c+=sun_color*glow*solar_visibility*(1.0-storm*0.85);
+	c+=vec3(.50,.66,.94)*pow(max(dot(normalize(ray),normalize(moon_direction)),0.0),48.0)*moon_visibility*.35;
 	vec3 overcast=mix(horizon_color,vec3(0.32,0.39,0.44),0.65);
 	return mix(c,overcast,storm*0.48)*mix(0.28,1.0,daylight);
 }
@@ -150,6 +153,7 @@ void fragment() {
 	color+=vec3(0.10,0.16,0.10)*caustic*edge*detail*solar_visibility;
 	float glint=pow(max(dot(refl,light),0.0),mix(120.0,35.0,storm))*solar_visibility;
 	color+=sun_color*glint*0.38*edge*(1.0-storm*0.65);
+	color+=vec3(.57,.72,1.0)*pow(max(dot(refl,normalize(moon_direction)),0.0),65.0)*moon_visibility*.65*edge;
 	color=mix(color,vec3(0.82,0.89,0.86)*mix(0.28,1.0,daylight),foam*0.65);
 	// Cheap rain-impact ripple on nearby water, separate from terrain ripples.
 	if (rain_amount>0.02 && nearby*detail>0.01) {

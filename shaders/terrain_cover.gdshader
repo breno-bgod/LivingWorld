@@ -8,6 +8,9 @@ uniform float pattern_scale : hint_range(0.2, 4.0) = 1.0;
 uniform float pixel_size : hint_range(0.03, 0.5) = 0.12;
 uniform float overlay_strength : hint_range(0.0, 1.0) = 0.78;
 uniform float water_offset = 0.0;
+uniform sampler2D contact_ao_texture : filter_linear, repeat_disable;
+uniform vec2 contact_ao_origin=vec2(0.0);
+uniform float contact_ao_strength=0.0;
 uniform float tide_offset = 0.0;
 uniform vec2 seed_offset = vec2(0.0);
 uniform vec3 sand_color : source_color = vec3(0.66, 0.65, 0.47);
@@ -227,6 +230,15 @@ void fragment() {
 		ROUGHNESS = mix(ROUGHNESS,0.15,ring);
 		SPECULAR = mix(SPECULAR,1.0,ring);
 		emission_color += vec3(0.7,0.85,1.0)*ring_glow*ring;
+	}
+	if (contact_ao_strength>0.001) {
+		vec2 ao_uv=(ground_xz-contact_ao_origin)/48.0;
+		if (all(greaterThanEqual(ao_uv,vec2(0.0))) && all(lessThanEqual(ao_uv,vec2(1.0)))) {
+			float border=smoothstep(0.0,.06,min(min(ao_uv.x,1.0-ao_uv.x),min(ao_uv.y,1.0-ao_uv.y)));
+			float occlusion=texture(contact_ao_texture,ao_uv).r*contact_ao_strength*border*(1.0-puddle*.6);
+			AO=1.0-occlusion;
+			ALBEDO*=1.0-occlusion*.25;
+		}
 	}
 	EMISSION = emission_color;
 }

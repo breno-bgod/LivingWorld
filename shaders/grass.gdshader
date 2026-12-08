@@ -9,6 +9,9 @@ uniform float tile_pixels = 48.0;
 uniform float world_time = 0.0;
 uniform float wind_strength : hint_range(0.0, 1.5) = 0.55;
 uniform float storm = 0.0;
+uniform vec3 leaf_light_direction=vec3(0.0,1.0,0.0);
+uniform vec3 leaf_light_color : source_color=vec3(1.0,.9,.6);
+uniform float leaf_light_energy=0.0;
 uniform vec3 player_position;
 uniform float player_active = 1.0;
 // xz position, ground height, remaining strength
@@ -74,5 +77,8 @@ void fragment() {
 	if (texel.a < 0.5) { discard; }
 	vec3 tint = mix(vec3(0.64,0.72,0.55),blade_color*1.6,0.70);
 	ALBEDO = clamp(texel.rgb*tint*(0.87+blade_h*0.20)+vec3(0.035,0.05,0.015)*gust*blade_h,vec3(0.0),vec3(1.0));
+	vec3 world_n=normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.0)).xyz);
+	float transmit=pow(max(0.0,dot(-world_n,leaf_light_direction)),2.0)*blade_h;
+	EMISSION=ALBEDO*leaf_light_color*transmit*leaf_light_energy*.28;
 	ROUGHNESS = 0.95;
 }

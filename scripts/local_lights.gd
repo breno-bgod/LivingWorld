@@ -1,0 +1,161 @@
+extends Node3D
+# Bounded real local lights. A single optional local shadow caster.
+const COUNT=4
+const Geo=preload("res://scripts/geometry.gd")
+var terrain
+var society
+var forest
+var lamps: Array[OmniLight3D]=[]
+var fire: Node3D
+var flame: MeshInstance3D
+var torch_flame: MeshInstance3D
+var fire_position=Vector3.ZERO
+var fire_valid=false
+var active_count=0
+var timer=1.0
+var selected_homes: Array[Node3D]=[]
+
+func setup(t: Node3D,s: Node3D,f: Node3D) -> void:
+	terrain=t
+	society=s
+	forest=f
+	# Deterministic dry, reasonably clear spot within the settlement.
+	for radius in [5.0,7.0,9.0,11.0,14.0]:
+		if fire_valid: break
+		for i in range(16):
+			var a=float(i)*TAU/16.0
+			var p: Vector3=society.center+Vector3(cos(a)*radius,0,sin(a)*radius)
+			if p.x<4.0 or p.z<4.0 or p.x>1020.0 or p.z>1020.0: continue
+			if terrain.depth(p.x,p.z)>.08: continue
+			p.y=terrain.height(p.x,p.z)
+			var clear=true
+			for home in society.houses:
+				if Vector2(p.x-home.position.x,p.z-home.position.z).length()<4.0:
+					clear=false
+					break
+			if not clear: continue
+			for tree in forest.records:
+				if tree.state=="alive" and Vector2(p.x-tree.x,p.z-tree.z).length()<2.5:
+					clear=false
+					break
+			if clear:
+				fire_position=p
+				fire_valid=true
+				break
+
+func flame_mesh(parent: Node3D) -> MeshInstance3D:
+	var m=MeshInstance3D.new()
+	var shape=SphereMesh.new()
+	shape.radius=.20
+	shape.height=.78
+	shape.radial_segments=6
+	shape.rings=3
+	m.mesh=shape
+	var mat=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color=Color(1.0,.52,.09)
+	m.material_override=mat
+	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(m)
+	return m
+
+func ensure_pool() -> void:
+	if not lamps.is_empty(): return
+	for i in range(COUNT):
+		var light=OmniLight3D.new()
+		light.light_color=Color(1.0,.68,.35)
+		light.light_energy=0.0
+		light.omni_range=6.0
+		light.omni_attenuation=1.35
+		light.shadow_enabled=false
+		light.light_bake_mode=Light3D.BAKE_DISABLED
+		add_child(light)
+		light.hide()
+		lamps.append(light)
+	if fire_valid:
+		fire=Node3D.new()
+		add_child(fire)
+		fire.position=fire_position
+		for i in range(6):
+			var a=float(i)*TAU/6.0
+			Geo.ball(fire,Vector3(cos(a)*.5,.12,sin(a)*.5),.16,Color(.40,.40,.37))
+		for i in range(2):
+			var a=float(i)*PI*.5
+			var v=Vector3(cos(a)*.40,.16,sin(a)*.40)
+			Geo.limb(fire,Vector3(-v.x,v.y,-v.z),v,.07,.07,Color(.30,.17,.09))
+		flame=flame_mesh(fire)
+		flame.position.y=.48
+		fire.hide()
+	torch_flame=flame_mesh(self)
+	torch_flame.hide()
+
+func disable() -> void:
+	active_count=0
+	for light in lamps:
+		light.hide()
+		light.shadow_enabled=false
+	if is_instance_valid(fire): fire.hide()
+	if is_instance_valid(torch_flame): torch_flame.hide()
+
+func select_homes(observer: Vector3) -> void:
+	selected_homes.clear()
+	for home in society.houses:
+		if not is_instance_valid(home) or home.get_meta("ruined",false): continue
+		if terrain.depth(home.position.x,home.position.z)>.15: continue
+		if home.position.distance_to(observer)>20.0: continue
+		selected_homes.append(home)
+	selected_homes.sort_custom(func(a: Node3D,b: Node3D): return a.position.distance_squared_to(observer)<b.position.distance_squared_to(observer))
+	while selected_homes.size()>2: selected_homes.pop_back()
+
+func activate_light(i: int,p: Vector3,energy: float,reach: float,color: Color,shadow: bool) -> void:
+	var light=lamps[i]
+	light.global_position=p
+	light.light_color=color
+	light.omni_range=reach
+	light.light_energy=energy
+	light.shadow_enabled=shadow
+	light.show()
+	active_count+=1
+
+func sync(dt: float,t: float,observer: Vector3,facing: Vector3,solar: float,rain: float,storm: float,mode: int,torch: bool,overview: bool,allow_shadow: bool) -> void:
+	if mode==0 or overview:
+		disable()
+		return
+	var darkness=1.0-smoothstep(.10,.55,solar)
+	if darkness<.02 and not torch and lamps.is_empty(): return
+	ensure_pool()
+	active_count=0
+	for light in lamps:
+		light.hide()
+		light.shadow_enabled=false
+	var flicker=.87+.10*sin(t*11.0)+.03*sin(t*23.0)
+	var shadow_available=mode==2 and allow_shadow
+	var torch_on=torch and terrain.depth(observer.x,observer.z)<.9 and rain<.88
+	torch_flame.visible=torch_on
+	if torch_on:
+		var direction=Vector3(facing.x,0,facing.z).normalized()
+		var p=observer+Vector3.UP*1.25+direction*.58
+		torch_flame.global_position=p
+		torch_flame.scale=Vector3(.44,.53*flicker,.44)
+		activate_light(0,p,1.30*flicker,6.0,Color(1.0,.65,.30),shadow_available)
+		shadow_available=false
+	var fire_on=fire_valid and darkness>.06 and rain<.70 and terrain.depth(fire_position.x,fire_position.z)<.10 and fire_position.distance_to(observer)<26.0
+	if is_instance_valid(fire):
+		fire.visible=fire_position.distance_to(observer)<26.0
+		flame.visible=fire_on
+		if fire_on:
+			flame.scale=Vector3(.85+.08*sin(t*8.0),flicker,1.0)
+			activate_light(1,fire_position+Vector3.UP*.78,1.65*darkness*flicker,8.0,Color(1.0,.60,.25),shadow_available)
+			shadow_available=false
+	timer+=dt
+	if timer>=.5:
+		timer=0.0
+		select_homes(observer)
+	if darkness>.06:
+		var i=2
+		for home in selected_homes:
+			if not is_instance_valid(home) or home.get_meta("ruined",false): continue
+			if terrain.depth(home.position.x,home.position.z)>.15: continue
+			activate_light(i,home.to_global(Vector3(0,1.65,.45)),.88*darkness,4.5,Color(1.0,.76,.43),shadow_available)
+			shadow_available=false
+			i+=1

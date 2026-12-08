@@ -322,7 +322,7 @@ func update_house_floods(dt: float) -> void:
 			if i>=defaults.size(): break
 			var tr: Transform3D=defaults[i]
 			var damage=1.0-integrity/100.0
-			if i>=2:
+			if child.get_meta("roof",false):
 				tr.origin.y-=damage*.72
 				tr.basis=Basis(Vector3.FORWARD,damage*.26*(1.0 if i%2==0 else -1.0))*tr.basis
 			if ruined:

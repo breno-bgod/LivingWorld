@@ -13,6 +13,8 @@ const FishEcology = preload("res://scripts/fish_ecology.gd")
 const LeafDrift = preload("res://scripts/leaf_drift.gd")
 const CelStyle=preload("res://scripts/cel_style.gd")
 const SunShafts=preload("res://scripts/sun_shafts.gd")
+const LocalLights=preload("res://scripts/local_lights.gd")
+const ContactAO=preload("res://scripts/contact_ao.gd")
 @export var use_npc_vat: bool = true
 var terrain
 var forest
@@ -27,6 +29,20 @@ var shaft_mode=0
 var sun_shafts: SunShafts
 var solar_direction=Vector3.UP
 var solar_energy=0.0
+var moon_enabled=true
+var moon_energy=0.0
+var moon_direction=Vector3.UP
+var moon_phase=0.0
+var local_light_mode=1
+var local_lights: LocalLights
+var torch_enabled=false
+var contact_ao_enabled=true
+var contact_ao=ContactAO.new()
+var indirect_enabled=true
+var leaf_transmission=true
+var water_shadows=false
+var water_base_shader: Shader
+var water_lit_shader: Shader
 var fog_mode=1 # 0 off, 1 natural, 2 dense
 var fog_strength=0.0
 var fog_culling=true
@@ -164,6 +180,9 @@ func _ready() -> void:
 	add_child(society)
 	society.setup(terrain,forest,player.position,seed_value,use_npc_vat)
 	society.fish_ecology=fish_ecology
+	local_lights=LocalLights.new()
+	add_child(local_lights)
+	local_lights.setup(terrain,society,forest)
 	configure_shadows()
 	camera=Camera3D.new()
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
@@ -183,6 +202,7 @@ func _ready() -> void:
 	create_ui()
 	forest.update_visible(player.position)
 	update_grass()
+	contact_ao.sync(0.0,contact_ao_enabled,player.position,terrain,forest,society)
 	aquatic.refresh(player.position,false,true,detail_radius)
 
 func create_grass() -> void:
@@ -426,6 +446,11 @@ func _physics_process(dt: float) -> void:
 	update_grass_trails(old)
 	forest.update_visible(player.position)
 	sun_shafts.sync(dt,world_time,player.position,solar_direction,sun.light_color,solar_energy,fog_strength,storm,shaft_mode,camera_overview,detail_radius)
+	local_lights.sync(dt,world_time,player.position,player.facing,solar_energy,rain_amount,storm,local_light_mode,torch_enabled,camera_overview,shadow_mode==2)
+	contact_ao.sync(dt,contact_ao_enabled and not camera_overview,player.position,terrain,forest,society)
+	grass_material.set_shader_parameter("leaf_light_direction",solar_direction if solar_energy>moon_energy else moon_direction)
+	grass_material.set_shader_parameter("leaf_light_color",sun.light_color)
+	grass_material.set_shader_parameter("leaf_light_energy",maxf(solar_energy,moon_energy) if leaf_transmission else 0.0)
 	update_grass()
 	leaf_drift.simulate(dt,sim_dt,world_time,storm,rain_amount,forest.season,player.position,leaf_mode,camera_overview,detail_radius)
 	aquatic.refresh(player.position,camera_overview,aquatic_enabled,detail_radius)
@@ -540,6 +565,29 @@ func update_fog(dt: float,immediate: bool=false) -> void:
 func npc_visual_radius() -> float:
 	return maxf(45.0,zoom*2.5+8.0) if not fog_culling else minf(maxf(45.0,zoom*2.5+8.0),detail_radius)
 
+func set_water_shadows(enabled: bool) -> void:
+	if not terrain.water_material: return
+	var mat: ShaderMaterial=terrain.water_material
+	if water_base_shader==null: water_base_shader=mat.shader
+	if enabled and water_lit_shader==null:
+		water_lit_shader=load("res://shaders/water_shadow.gdshader") as Shader
+		if water_lit_shader==null or water_lit_shader.get_shader_uniform_list().is_empty():
+			water_lit_shader=null
+			water_shadows=false
+			if is_instance_valid(status): status.text="Variante de sombras na água indisponível."
+			return
+	var target: Shader=water_lit_shader if enabled else water_base_shader
+	if target==null: return
+	if mat.shader!=target:
+		var saved: Dictionary={}
+		for info in water_base_shader.get_shader_uniform_list():
+			var key: StringName=info.get("name","")
+			var value=mat.get_shader_parameter(key)
+			if value!=null: saved[key]=value
+		mat.shader=target
+		for key in saved: mat.set_shader_parameter(key,saved[key])
+	water_shadows=enabled
+
 func configure_shadows() -> void:
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if shadow_mode==2 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance=260.0
@@ -548,7 +596,7 @@ func configure_shadows() -> void:
 	sun.directional_shadow_blend_splits=false
 	sun.shadow_bias=.08
 	sun.shadow_normal_bias=.7
-	sun.shadow_enabled=shadow_mode>0 and not camera_overview and solar_energy>.035
+	sun.shadow_enabled=shadow_mode>0 and not camera_overview and maxf(solar_energy,moon_energy)>.035
 	if is_instance_valid(society) and society.vat_enabled and is_instance_valid(society.vat):
 		society.vat.set_shadow_mode(shadow_mode==2)
 
@@ -567,7 +615,11 @@ func update_atmosphere() -> void:
 	zenith=zenith.lerp(Color(.24,.30,.36),storm*.65)
 	if atmosphere:
 		atmosphere.background_color=horizon
-		atmosphere.ambient_light_color=Color(.36,.43,.62).lerp(Color(.80,.86,.84),day_light).lerp(Color(.58,.63,.70),storm*.45)
+		var ambient=Color(.36,.43,.62).lerp(Color(.80,.86,.84),day_light).lerp(Color(.58,.63,.70),storm*.45)
+		if indirect_enabled:
+			var ground: Color=terrain.ground_color(player.position.x,player.position.z)
+			ambient=ambient.lerp(ground.lerp(ambient,.45),day_light*.30*(1.0-storm*.55))
+		atmosphere.ambient_light_color=ambient
 		atmosphere.ambient_light_energy=lerpf(.23,.53 if shadow_mode>0 and not camera_overview else .65,day_light)
 		atmosphere.fog_light_color=horizon.lerp(Color(.68,.75,.80)*lerpf(.27,1.0,day_light),.38)
 	# Direct solar light fades to zero below the horizon. Night uses ambient light.
@@ -576,10 +628,22 @@ func update_atmosphere() -> void:
 		solar_direction=(solar_direction+Vector3(.01,0.0,0.0)).normalized()
 	var light_vector=solar_direction
 	solar_energy=smoothstep(0.0,.19,altitude)*(1.0-storm*.76)
-	sun.look_at(sun.global_position-light_vector,Vector3.UP)
-	sun.light_color=sunlight
-	sun.light_energy=solar_energy
-	sun.shadow_enabled=shadow_mode>0 and not camera_overview and solar_energy>.035
+	# Approximate 28-day lunar orbit: phase controls both rise time and brightness.
+	var lunar_angle=(float(day%28)+clock/1440.0)/28.0*TAU
+	moon_phase=.5-.5*cos(lunar_angle)
+	var lunar_orbit=angle-lunar_angle
+	var lunar_alt=sin(lunar_orbit)
+	moon_direction=Vector3(cos(lunar_orbit)*.85,maxf(lunar_alt,.025),sin(lunar_orbit)*.53).normalized()
+	if absf(moon_direction.dot(Vector3.UP))>.999: moon_direction=(moon_direction+Vector3(.01,0,0)).normalized()
+	moon_energy=.24*moon_phase*smoothstep(.02,.25,lunar_alt)*(1.0-smoothstep(-.15,.08,altitude))*(1.0-storm*.85) if moon_enabled else 0.0
+	# Reuse one directional light: one set of shadow maps, no simultaneous
+	# sun and moon shadow passes.
+	var moon_active=moon_energy>solar_energy
+	var active_direction=moon_direction if moon_active else light_vector
+	sun.look_at(sun.global_position-active_direction,Vector3.UP)
+	sun.light_color=Color(.55,.70,1.0) if moon_active else sunlight
+	sun.light_energy=moon_energy if moon_active else solar_energy
+	sun.shadow_enabled=shadow_mode>0 and not camera_overview and maxf(solar_energy,moon_energy)>.035
 	sun.shadow_opacity=lerpf(.88,.34,storm)
 	sun.shadow_blur=lerpf(1.0,1.7,storm)
 	if terrain.water_material:
@@ -593,6 +657,8 @@ func update_atmosphere() -> void:
 		mat.set_shader_parameter("daylight",day_light)
 		mat.set_shader_parameter("sun_direction",light_vector)
 		mat.set_shader_parameter("solar_visibility",solar_energy)
+		mat.set_shader_parameter("moon_direction",moon_direction)
+		mat.set_shader_parameter("moon_visibility",moon_energy)
 		mat.set_shader_parameter("horizon_color",horizon)
 		mat.set_shader_parameter("zenith_color",zenith)
 		mat.set_shader_parameter("sun_color",sunlight)
@@ -723,7 +789,8 @@ func update_hud() -> void:
 	hud.text+="\nPeixes ~%d · Capturas %d · Turbidez %d%%" % [fish_ecology.total_population,fish_ecology.total_caught,roundi(terrain.sediment_load*100.0)]
 	hud.text+="\nNeblina %d%% · Alcance %.0f m · Grama %d · Árvores %d" % [roundi(fog_strength*100.0),detail_radius,grass.multimesh.visible_instance_count if grass.visible else 0,forest.shown.size()]
 	hud.text+=" · Folhas %d · %d FPS" % [leaf_drift.visible_count,Engine.get_frames_per_second()]
-	hud.text+="\nSol %d%% · Sombras %s · Feixes %d" % [roundi(solar_energy*100.0),"ativas" if sun.shadow_enabled else "off",sun_shafts.visible_count]
+	hud.text+="\nSol %d%% · Lua %d%% · Sombras %s · Feixes %d" % [roundi(solar_energy*100.0),roundi(moon_energy*100.0),"ativas" if sun.shadow_enabled else "off",sun_shafts.visible_count]
+	hud.text+=" · Luzes locais %d" % local_lights.active_count
 	if society.vat_enabled:
 		hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
 	var items=[]
@@ -885,6 +952,56 @@ func create_ui() -> void:
 		if index==0: sun_shafts.disable()
 	)
 	box.add_child(shaft_option)
+	var moon_toggle=CheckButton.new()
+	moon_toggle.text="Luz lunar"
+	moon_toggle.button_pressed=moon_enabled
+	moon_toggle.toggled.connect(func(enabled: bool): moon_enabled=enabled)
+	box.add_child(moon_toggle)
+	var local_option=OptionButton.new()
+	local_option.add_item("Luzes locais: desligadas",0)
+	local_option.add_item("Luzes locais: leves",1)
+	local_option.add_item("Luzes locais: detalhadas",2)
+	local_option.select(local_light_mode)
+	local_option.item_selected.connect(func(index: int):
+		local_light_mode=index
+		if index==0: local_lights.disable()
+	)
+	box.add_child(local_option)
+	var torch_toggle=CheckButton.new()
+	torch_toggle.text="Tocha do jogador"
+	torch_toggle.button_pressed=torch_enabled
+	torch_toggle.toggled.connect(func(enabled: bool): torch_enabled=enabled)
+	box.add_child(torch_toggle)
+	var ao_toggle=CheckButton.new()
+	ao_toggle.text="Sombras de contato"
+	ao_toggle.button_pressed=contact_ao_enabled
+	ao_toggle.toggled.connect(func(enabled: bool):
+		contact_ao_enabled=enabled
+		if not enabled: contact_ao.sync(0.0,false,player.position,terrain,forest,society)
+	)
+	box.add_child(ao_toggle)
+	var bounce_toggle=CheckButton.new()
+	bounce_toggle.text="Luz indireta aproximada"
+	bounce_toggle.button_pressed=indirect_enabled
+	bounce_toggle.toggled.connect(func(enabled: bool): indirect_enabled=enabled)
+	box.add_child(bounce_toggle)
+	var foliage_toggle=CheckButton.new()
+	foliage_toggle.text="Translucidez das folhas"
+	foliage_toggle.button_pressed=leaf_transmission
+	foliage_toggle.toggled.connect(func(enabled: bool):
+		leaf_transmission=enabled
+		Geo.set_leaf_transmission(enabled)
+	)
+	box.add_child(foliage_toggle)
+	var water_shadow_toggle=CheckButton.new()
+	water_shadow_toggle.text="Sombras na água (experimental)"
+	water_shadow_toggle.button_pressed=water_shadows
+	water_shadow_toggle.toggled.connect(func(enabled: bool): set_water_shadows(enabled))
+	box.add_child(water_shadow_toggle)
+	button(box,"Horário + 6 horas",func():
+		# Advance through the actual clock rollover on the next simulation step.
+		clock+=360.0
+	)
 	var outline_option=OptionButton.new()
 	outline_option.add_item("Contorno: desligado",0)
 	outline_option.add_item("Contorno: leve",1)

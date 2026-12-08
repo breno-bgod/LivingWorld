@@ -59,7 +59,7 @@ func build_tree(t: Dictionary) -> StaticBody3D:
 		var tip = Vector3(cos(a)*h*.18,y+h*.07,sin(a)*h*.18)
 		Geo.limb(body,Vector3(0,y-h*.11,0),tip,r*.5,r*.18,bark,true)
 		if t.state!="dead" and (season!=3 or t.species==2):
-			Geo.ball(body,tip+Vector3(0,h*.07,0),h*.19,c,6)
+			Geo.foliage(body,tip+Vector3(0,h*.07,0),h*.19,c)
 	if t.state in ["fallen","falling"]: apply_fall(t,body)
 	return body
 
