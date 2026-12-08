@@ -10,6 +10,7 @@ const Cascade = preload("res://scripts/cascade.gd")
 const FloatingDebris = preload("res://scripts/floating_debris.gd")
 const WaterReflection = preload("res://scripts/water_reflection.gd")
 const FishEcology = preload("res://scripts/fish_ecology.gd")
+const LeafDrift = preload("res://scripts/leaf_drift.gd")
 @export var use_npc_vat: bool = true
 var terrain
 var forest
@@ -26,6 +27,8 @@ var detail_radius=65.0
 var grass_radius=25
 var grass_budget=1600
 var fog_update_clock=0.0
+var leaf_mode=0 # Optional, disabled at startup for stability/performance.
+var leaf_drift: LeafDrift
 var outline_mode=0 # off by default, then light/detailed
 var outline_thickness=1.5
 var outline_intensity=.72
@@ -126,6 +129,9 @@ func _ready() -> void:
 	forest=Forest.new()
 	add_child(forest)
 	forest.setup(terrain,seed_value)
+	leaf_drift=LeafDrift.new()
+	add_child(leaf_drift)
+	leaf_drift.setup(terrain,forest,seed_value)
 	player=Actor.new()
 	add_child(player)
 	var start=Vector2(512,512)
@@ -375,6 +381,7 @@ func _physics_process(dt: float) -> void:
 	update_atmosphere()
 	forest.update_visible(player.position)
 	update_grass()
+	leaf_drift.simulate(dt,sim_dt,world_time,storm,rain_amount,forest.season,player.position,leaf_mode,camera_overview,detail_radius)
 	aquatic.refresh(player.position,camera_overview,aquatic_enabled,detail_radius)
 	aquatic.set_weather(world_time,storm)
 	cascade.simulate(world_time,storm,player.position,cascades_enabled,camera_overview,clampf(sun.light_energy,.12,1.0),water_quality)
@@ -650,7 +657,7 @@ func update_hud() -> void:
 	hud.text+="\nCasas alagadas %d · Ruínas %d · Troncos %d" % [society.flooded_houses,society.ruined_houses,debris.records.size()]
 	hud.text+="\nPeixes ~%d · Capturas %d · Turbidez %d%%" % [fish_ecology.total_population,fish_ecology.total_caught,roundi(terrain.sediment_load*100.0)]
 	hud.text+="\nNeblina %d%% · Alcance %.0f m · Grama %d · Árvores %d" % [roundi(fog_strength*100.0),detail_radius,grass.multimesh.visible_instance_count if grass.visible else 0,forest.shown.size()]
-	hud.text+=" · %d FPS" % Engine.get_frames_per_second()
+	hud.text+=" · Folhas %d · %d FPS" % [leaf_drift.visible_count,Engine.get_frames_per_second()]
 	if society.vat_enabled:
 		hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
 	var items=[]
@@ -775,6 +782,16 @@ func create_ui() -> void:
 	fog_opt.button_pressed=fog_culling
 	fog_opt.toggled.connect(func(enabled: bool): fog_culling=enabled)
 	box.add_child(fog_opt)
+	var leaf_option=OptionButton.new()
+	leaf_option.add_item("Folhas ao vento: desligadas",0)
+	leaf_option.add_item("Folhas ao vento: leve",1)
+	leaf_option.add_item("Folhas ao vento: detalhado",2)
+	leaf_option.select(leaf_mode)
+	leaf_option.item_selected.connect(func(index: int):
+		leaf_mode=index
+		if index==0: leaf_drift.clear_effect()
+	)
+	box.add_child(leaf_option)
 	var outline_option=OptionButton.new()
 	outline_option.add_item("Contorno: desligado",0)
 	outline_option.add_item("Contorno: leve",1)
