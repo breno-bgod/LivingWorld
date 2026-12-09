@@ -3,6 +3,7 @@ extends Node3D
 const Art = preload("res://scripts/illustrated_buildings.gd")
 const Illustrated = preload("res://scripts/illustrated_vegetation.gd")
 const Geo = preload("res://scripts/geometry.gd")
+const Recipes = preload("res://scripts/modular_recipes.gd")
 var terrain
 var forest
 var plots: Dictionary = {}
@@ -14,7 +15,7 @@ var last_overview := false
 func setup(ground: Node3D, trees: Node3D, village_center: Vector3) -> void:
 	terrain=ground
 	forest=trees
-	var entries: Array = []
+	var entries: Array = Recipes.ENTRIES.duplicate()
 	for entry in Art.ENTRIES:
 		if Illustrated.art(entry[0]) != null: entries.append(entry)
 	if entries.is_empty(): return
@@ -27,7 +28,7 @@ func setup(ground: Node3D, trees: Node3D, village_center: Vector3) -> void:
 				candidates.append(Vector2(village_center.x+float(x)*16.0,village_center.z+float(z)*16.0))
 	var cursor := 0
 	for entry in entries:
-		var size := Art.footprint(entry)
+		var size := Recipes.size_for(entry[0]) if Recipes.has_recipe(entry[0]) else Art.footprint(entry)
 		while cursor<candidates.size():
 			var q: Vector2 = candidates[cursor]
 			cursor+=1
@@ -88,6 +89,7 @@ func refresh(observer: Vector3, radius: float, overview: bool) -> void:
 		elif active.has(id):
 			var node: Node3D=active[id]
 			node.hide()
+			if node is StaticBody3D: node.set_deferred("collision_layer",0)
 			node.queue_free()
 			active.erase(id)
 
@@ -97,6 +99,12 @@ func spawn(id: String, plot: Dictionary) -> void:
 	add_child(root)
 	root.position=plot.position
 	var size: Vector2=plot.size
+	if Recipes.has_recipe(id):
+		var foundation_fill := maxf(.12,root.position.y-float(plot.low))
+		Geo.box(root,Vector3(0,-foundation_fill*.5,0),Vector3(size.x,foundation_fill,size.y),Color("#777264"))
+		Recipes.build(root,id)
+		active[id]=root
+		return
 	var card := Art.place(root,id,size)
 	if card == null:
 		root.queue_free()
