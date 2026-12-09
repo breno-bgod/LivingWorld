@@ -1,6 +1,7 @@
 extends Node3D
 # Lightweight buoyant logs; kinematic integration, not a rigid-body fluid solver.
 const Geo=preload("res://scripts/geometry.gd")
+const WoodArt=preload("res://scripts/illustrated_wood.gd")
 const CAPACITY=32
 var terrain
 var records: Array[Dictionary]=[]
@@ -32,8 +33,13 @@ func restore_log(position: Vector3, entry: Dictionary) -> void:
 	add_child(root)
 	root.position=position
 	root.rotation.y=entry.angle
-	Geo.limb(root,Vector3(-.60,0,0),Vector3(.60,0,0),.13,.11,Color(.39,.25,.14))
-	Geo.limb(root,Vector3(-.61,0,0),Vector3(-.57,0,0),.10,.10,Color(.66,.48,.26))
+	var direction := Vector2(cos(float(entry.angle)),-sin(float(entry.angle)))
+	var art := WoodArt.log_card(root,"log_fallen_06",root.global_position,1.2,.26,direction)
+	if art == null:
+		Geo.limb(root,Vector3(-.60,0,0),Vector3(.60,0,0),.13,.11,Color(.39,.25,.14))
+		Geo.limb(root,Vector3(-.61,0,0),Vector3(-.57,0,0),.10,.10,Color(.66,.48,.26))
+	else:
+		root.set_meta("illustrated_log",art)
 	entry.node=root
 	records.append(entry)
 
@@ -84,6 +90,10 @@ func simulate(dt: float,t: float,storm: float,observer: Vector3,overview: bool) 
 		n.position=p
 		n.rotation=Vector3(0.0,entry.angle,sin(t*1.6+p.x)*.11 if entry.wet else 0.0)
 		n.visible=not overview and p.distance_to(observer)<70.0
+		if n.visible and n.has_meta("illustrated_log"):
+			var art: MeshInstance3D = n.get_meta("illustrated_log")
+			var direction := Vector2(cos(float(entry.angle)),-sin(float(entry.angle)))
+			WoodArt.orient_log(art,"log_fallen_06",n.global_position,1.2,.26,direction)
 
 func collect_near(pos: Vector3) -> bool:
 	var best=3.0

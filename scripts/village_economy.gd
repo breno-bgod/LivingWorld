@@ -2,6 +2,7 @@ extends Node3D
 
 const FarmCycle = preload("res://scripts/farm_cycle.gd")
 const Geo = preload("res://scripts/geometry.gd")
+const WoodArt = preload("res://scripts/illustrated_wood.gd")
 const LOAD_SIZE := 4
 const SAW_TIME := 9.0
 const PLANKS_PER_LOG := 2
@@ -19,6 +20,7 @@ var mill_position: Vector3
 var granary_position: Vector3
 var field_position: Vector3
 var piles: Dictionary = {}
+var illustrated_log_piles: Array[MeshInstance3D] = []
 var signs: Dictionary = {}
 var mill_log: MeshInstance3D
 var sprouts: Array[MeshInstance3D] = []
@@ -63,6 +65,13 @@ func setup(society) -> void:
 				_:
 					item = Geo.ball(self,at+Vector3((-.9 if i%2==0 else .9),.18,-.9+float(i/2)*.55),.22,Color("#80a04c"),6)
 			piles[key].append(item)
+	# Small stock uses the original single logs. Larger stock uses one illustrated pile.
+	var pile_anchor := depot_position+Vector3(1.96,0,0)
+	pile_anchor.y=village.terrain.height(pile_anchor.x,pile_anchor.z)
+	for i in range(4):
+		var art := WoodArt.upright(self,"wood_pile_%02d" % (i+1),pile_anchor,.65+float(i)*.075,1.05)
+		if art != null: art.hide()
+		illustrated_log_piles.append(art)
 	for key in ["depot","mill","granary","field"]:
 		var label := Label3D.new()
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -207,6 +216,15 @@ func sync_visuals() -> void:
 	for key in piles:
 		for i in piles[key].size():
 			piles[key][i].visible = i<counts[key]
+	var pile_index := clampi(floori(float(village.timber-3)/2.0),0,3) if village.timber>=3 else -1
+	var has_art := false
+	for i in range(illustrated_log_piles.size()):
+		var art := illustrated_log_piles[i]
+		if is_instance_valid(art):
+			art.visible = i==pile_index
+			has_art = has_art or art.visible
+	if has_art:
+		for item in piles["logs"]: item.hide()
 	set_sign("depot","Depósito · %d toras" % village.timber)
 	set_sign("mill","Serraria · %d tábuas%s" % [planks," · serrando" if saw_input else ""])
 	set_sign("granary","Celeiro · %d frescas · %d em conserva" % [floori(village.food),farm.preserved])

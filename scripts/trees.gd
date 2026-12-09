@@ -2,6 +2,7 @@ extends Node3D
 const WeatherCycle = preload("res://scripts/weather_cycle.gd")
 const Geo = preload("res://scripts/geometry.gd")
 const Illustrated = preload("res://scripts/illustrated_vegetation.gd")
+const WoodArt = preload("res://scripts/illustrated_wood.gd")
 var terrain
 var records: Array = []
 var shown: Dictionary = {}
@@ -42,7 +43,11 @@ func build_tree(t: Dictionary) -> StaticBody3D:
 		var stump = Node3D.new()
 		add_child(stump)
 		stump.position = body.position
-		Geo.limb(stump,Vector3.ZERO,Vector3(0,.52,0),r*1.1,r,Color(.43,.31,.20))
+		var stump_art := WoodArt.upright(stump,WoodArt.stump_name(int(t.id)),stump.global_position,maxf(.46,r*1.8),1.0)
+		if stump_art == null:
+			Geo.limb(stump,Vector3.ZERO,Vector3(0,.52,0),r*1.1,r,Color(.43,.31,.20))
+		if t.state=="processed" or int(t.broken)>0:
+			add_branch_remnants(stump,t,h)
 		body.set_meta("stump",stump)
 	if t.state=="processed": return body
 	var bark = Color(.71,.67,.55) if t.species==1 else Color(.40,.28,.18)
@@ -84,14 +89,42 @@ func build_tree(t: Dictionary) -> StaticBody3D:
 				var top := Geo.foliage(canopy,Vector3(0,h*.43,0),h*.23,c.lightened(.07))
 				top.scale = Vector3(1.24,.78,1.16) if t.species==0 else Vector3(.82,1.18,.80)
 	if t.state in ["fallen","falling"]: apply_fall(t,body)
+	if t.state=="fallen":
+		var point := log_point(t)
+		point.y = maxf(terrain.height(point.x,point.z)+r*.65,body.global_position.y)
+		var art := WoodArt.log_card(body,WoodArt.log_name(int(t.id),int(t.species)),point,h*.86,r*2.0,Vector2(t.direction))
+		if art != null:
+			WoodArt.hide_procedural_meshes(body,art)
+	elif t.state=="dead":
+		# Retain collision and simulation; tall split-trunk sprite is an optional visual.
+		var dead_art := WoodArt.upright(body,"dead_trunk_02",body.global_position,h*.69,.85)
+		if dead_art != null:
+			WoodArt.hide_procedural_meshes(body,dead_art)
+		add_branch_remnants(body,t,h)
 	return body
+
+func add_branch_remnants(parent: Node3D,t: Dictionary,h: float) -> void:
+	# Decorative remnants use existing tree state, not extra collectible inventory.
+	var count := clampi(int(t.broken),1,2)
+	for k in range(count):
+		var angle := float(t.id)*2.39996+float(k)*2.39996
+		var direction := Vector2.from_angle(angle)
+		var distance := minf(1.2,h*.19)+float(k)*.35
+		var point := Vector3(t.x+direction.x*distance,0,t.z+direction.y*distance)
+		point.y=terrain.height(point.x,point.z)+.13
+		var name := "branch_dead_%02d" % (posmod(int(t.id)+k,7)+1)
+		WoodArt.log_card(parent,name,point,clampf(h*.18,.5,1.6),.16,direction)
 
 func remove_visual(id: int) -> void:
 	if shown.has(id):
 		var n = shown[id]
 		n.hide()
 		n.set_deferred("collision_layer",0)
-		if n.has_meta("stump"): n.get_meta("stump").queue_free()
+		if n.has_meta("stump"):
+			var stump: Node3D = n.get_meta("stump")
+			if is_instance_valid(stump):
+				stump.hide()
+				stump.queue_free()
 		n.queue_free()
 		shown.erase(id)
 
@@ -158,7 +191,12 @@ func simulate(dt: float) -> void:
 		if t.state!="falling": continue
 		t.angle=minf(PI/2,t.angle+dt*(.18+t.angle*.65))
 		if shown.has(t.id): apply_fall(t,shown[t.id])
-		if t.angle>=PI/2-.001: t.state="fallen"
+		if t.angle>=PI/2-.001:
+			t.angle=PI/2
+			t.state="fallen"
+			if shown.has(t.id):
+				remove_visual(t.id)
+				shown[t.id]=build_tree(t)
 
 func daily(new_day: int, rain: float, temp: float) -> void:
 	day=new_day
