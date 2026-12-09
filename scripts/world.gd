@@ -389,6 +389,7 @@ func _physics_process(dt: float) -> void:
 	landscape_effects.sync(dt, world_time, player.position, solar_energy, rain_amount, storm, temperature(), clock / 60.0, camera_overview)
 	wind.update(world_time,storm)
 	ground_cover.update_motion(old,player.position,world_time,wind.velocity)
+	flora.update_motion(player.position,wind.velocity,world_time)
 	forest.update_visible(player.position)
 	flora.visible = not camera_overview
 	if flora.visible: flora.refresh(player.position)

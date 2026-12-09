@@ -1,6 +1,7 @@
 extends Node3D
 const WeatherCycle = preload("res://scripts/weather_cycle.gd")
 const Geo = preload("res://scripts/geometry.gd")
+const Illustrated = preload("res://scripts/illustrated_vegetation.gd")
 var terrain
 var records: Array = []
 var shown: Dictionary = {}
@@ -48,6 +49,9 @@ func build_tree(t: Dictionary) -> StaticBody3D:
 	var c = [Color(.29,.48,.22),Color(.48,.63,.28),Color(.19,.38,.26)][t.species]
 	if season==2 and t.species!=2: c=Color(.72,.43,.18)
 	c=c.lerp(Color(.53,.45,.24),1.-t.health/100.)
+	var art_tint := Color(1.0,1.0,1.0)
+	if season==2: art_tint = Color(1.0,.77,.48)
+	art_tint = art_tint.lerp(Color(.78,.71,.50),1.0-t.health/100.0)
 	Geo.limb(body,Vector3.ZERO,Vector3(0,h*.86,0),r,r*.25,bark,true)
 	var canopy := Node3D.new()
 	body.add_child(canopy)
@@ -62,8 +66,12 @@ func build_tree(t: Dictionary) -> StaticBody3D:
 		var tip := Vector3(cos(angle)*reach,y+h*.09,sin(angle)*reach)
 		Geo.limb(body,Vector3(0,y-h*.11,0),tip,r*.49,r*.15,bark,true)
 		if green and t.species!=2:
-			var leaves := Geo.foliage(canopy,tip-Vector3.UP*canopy.position.y,h*.19,c.lightened(k*.042))
-			leaves.scale = Vector3(1.28,.70,1.12) if t.species==0 else Vector3(.84,1.30,.86)
+			var leaf_pos := tip-Vector3.UP*canopy.position.y
+			var width_factor := 1.24 if t.species==0 else .87
+			var tint := art_tint.darkened(.06*float(3-k))
+			if not Illustrated.crown(canopy,leaf_pos,h*.37,width_factor,int(t.id)*5+k,tint):
+				var leaves := Geo.foliage(canopy,leaf_pos,h*.19,c.lightened(k*.042))
+				leaves.scale = Vector3(1.28,.70,1.12) if t.species==0 else Vector3(.84,1.30,.86)
 	if green:
 		if t.species==2:
 			for tier in range(3):
@@ -72,8 +80,9 @@ func build_tree(t: Dictionary) -> StaticBody3D:
 				var leaves := Geo.limb(canopy,base,base+Vector3.UP*h*.32,breadth,.025,c.lightened(tier*.095))
 				leaves.rotation.y = tier * .47
 		else:
-			var top := Geo.foliage(canopy,Vector3(0,h*.43,0),h*.23,c.lightened(.07))
-			top.scale = Vector3(1.24,.78,1.16) if t.species==0 else Vector3(.82,1.18,.80)
+			if not Illustrated.crown(canopy,Vector3(0,h*.43,0),h*.44,1.20 if t.species==0 else .85,int(t.id)+1,art_tint):
+				var top := Geo.foliage(canopy,Vector3(0,h*.43,0),h*.23,c.lightened(.07))
+				top.scale = Vector3(1.24,.78,1.16) if t.species==0 else Vector3(.82,1.18,.80)
 	if t.state in ["fallen","falling"]: apply_fall(t,body)
 	return body
 

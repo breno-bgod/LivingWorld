@@ -2,6 +2,7 @@ extends Node3D
 
 const WeatherCycle = preload("res://scripts/weather_cycle.gd")
 const Geo = preload("res://scripts/geometry.gd")
+const Illustrated = preload("res://scripts/illustrated_vegetation.gd")
 const CELL_SIZE := 7
 const FRUITS = {
 	"Morango silvestre": [0, 5, Color("#dc3144")],
@@ -115,10 +116,13 @@ func plant(key: Vector2i,p: Vector2,kind: String) -> void:
 	elif FRUITS.has(kind):
 		var low := kind=="Morango silvestre"
 		var clump := .19 if low else .35
-		for i in range(3):
-			var side := Vector3(cos(i*TAU/3.0),0,sin(i*TAU/3.0))
-			var pos := side*.22 + Vector3.UP*(.23 if low else .52)
-			Geo.ball(root,pos,clump,Color("#336348"),6).scale = Vector3(1.03,.80,1.12)
+		var variation := 1+mini(6,floori(sample(key,706)*7.0))
+		var name := "bush_%02d" % variation
+		if not Illustrated.ground(root,name,.73 if low else 1.29,1.1,Color.WHITE,true):
+			for i in range(3):
+				var side := Vector3(cos(i*TAU/3.0),0,sin(i*TAU/3.0))
+				var pos := side*.22 + Vector3.UP*(.23 if low else .52)
+				Geo.ball(root,pos,clump,Color("#336348"),6).scale = Vector3(1.03,.80,1.12)
 		var fruit := Node3D.new()
 		fruit.name = "Fruit"
 		root.add_child(fruit)
@@ -128,9 +132,17 @@ func plant(key: Vector2i,p: Vector2,kind: String) -> void:
 			var side := Vector3(cos(angle),0,sin(angle))
 			Geo.ball(fruit,side*(.31 if low else .43)+Vector3.UP*(.37 if low else .69),
 				.085 if low else .12,definition[2],7)
+	elif kind in ["Erva","Samambaia"]:
+		var variation := 1+mini(6,floori(sample(key,707)*7.0))
+		var name := "herb_%02d" % variation
+		if not Illustrated.ground(root,name,height,.94,Color.WHITE,false):
+			add_stems(root,kind,height)
 	else:
 		add_stems(root,kind,height)
 	sync_harvestable(key,root)
+
+func update_motion(position: Vector3, field: Vector2, world_time: float) -> void:
+	Illustrated.update_motion(position,field,world_time)
 
 func add_stems(root: Node3D,kind: String,height: float) -> void:
 	if not plant_meshes.has(kind):
