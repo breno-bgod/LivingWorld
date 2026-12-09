@@ -8,6 +8,8 @@ const Forest = preload("res://scripts/trees.gd")
 const Actor = preload("res://scripts/actor.gd")
 const Society = preload("res://scripts/society.gd")
 const Geo = preload("res://scripts/geometry.gd")
+const BuildingDistrict = preload("res://scripts/building_district.gd")
+const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const GroundCover = preload("res://scripts/ground_cover.gd")
 const WindField = preload("res://scripts/wind_field.gd")
 const WeatherCycle = preload("res://scripts/weather_cycle.gd")
@@ -28,6 +30,8 @@ var terrain
 var forest
 var player
 var society
+var building_district := BuildingDistrict.new()
+var building_catalog: AcceptDialog
 var camera: Camera3D
 var sun: DirectionalLight3D
 var atmosphere: Environment
@@ -206,6 +210,8 @@ func _ready() -> void:
 	add_child(flora)
 	flora.setup(terrain,society.center,seed_value,society.houses)
 	if not resume.is_empty(): WorldSave.restore(self,resume.data)
+	add_child(building_district)
+	building_district.setup(terrain,forest,society.center)
 	add_child(landscape_effects)
 	landscape_effects.setup(terrain, society.center, seed_value)
 	local_lights=LocalLights.new()
@@ -334,7 +340,7 @@ func _physics_process(dt: float) -> void:
 	var window_size=DisplayServer.window_get_size()
 	var portrait=window_size.y>window_size.x
 	rotate_prompt.visible=portrait
-	if portrait or paused or village_panel.visible: return
+	if portrait or paused or village_panel.visible or (is_instance_valid(building_catalog) and building_catalog.visible): return
 	var v=input_vector
 	if not menu_open:
 		var keyboard=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
@@ -391,6 +397,7 @@ func _physics_process(dt: float) -> void:
 	ground_cover.update_motion(old,player.position,world_time,wind.velocity)
 	flora.update_motion(player.position,wind.velocity,world_time)
 	forest.update_visible(player.position)
+	building_district.refresh(player.position,detail_radius,camera_overview)
 	flora.visible = not camera_overview
 	if flora.visible: flora.refresh(player.position)
 	sun_shafts.sync(dt,world_time,player.position,solar_direction,sun.light_color,solar_energy,fog_strength,storm,shaft_mode,camera_overview,detail_radius)
@@ -1235,6 +1242,7 @@ func create_ui() -> void:
 	erosion_toggle.toggled.connect(func(enabled: bool): erosion_enabled=enabled)
 	box.add_child(erosion_toggle)
 	button(box,"Doar peixes no celeiro",func(): status.text = donate_fish())
+	button(box,"Catálogo de construções",func(): building_catalog.popup_centered())
 	button(box,"Visitar cachoeira",visit_cascade)
 	button(box,"Soltar tronco na água",spawn_test_log)
 	button(box,"Recolher tronco",collect_log)
@@ -1246,6 +1254,11 @@ func create_ui() -> void:
 	inventory_label.custom_minimum_size.x=210
 	panel.hide()
 	create_village_panel(root)
+	var catalog := BuildingCatalog.new()
+	root.add_child(catalog)
+	catalog.setup(building_district)
+	catalog.visit_requested.connect(visit_building)
+	building_catalog=catalog
 	rotate_prompt=ColorRect.new()
 	root.add_child(rotate_prompt)
 	rotate_prompt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1300,6 +1313,20 @@ func visit_cascade() -> void:
 	ground_cover.invalidate()
 	flora.invalidate()
 	status.text="Cascata do rio."
+
+func visit_building(id: String) -> void:
+	var target := building_district.destination(id)
+	if not target.is_finite():
+		status.text="Sem entrada seca para este modelo. Confira as texturas e o catálogo."
+		building_catalog.hide()
+		return
+	building_catalog.hide()
+	if menu_open: toggle_menu()
+	player.position=target
+	ground_cover.invalidate()
+	flora.invalidate()
+	building_district.refresh(player.position,detail_radius,camera_overview)
+	status.text="Distrito de demonstração de construções."
 
 func spawn_test_log() -> void:
 	if debris.spawn_near(player.position): status.text="Tronco solto na água."

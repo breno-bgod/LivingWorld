@@ -136,6 +136,9 @@ static func house(parent: Node3D, p: Vector3, variant: int) -> Node3D:
 		awning.set_meta("phase", 3)
 	else:
 		box(root,Vector3(-width*.32,wall_height+.63,-depth*.25),Vector3(.52,1.28,.52),Color("#846d5c")).set_meta("phase", 3)
+	for child in root.get_children():
+		if child is MeshInstance3D and child.get_meta("phase",1)>0:
+			child.set_meta("house_shell",true)
 	return root
 
 static func doorstep(house: Node3D) -> Vector3:
@@ -172,10 +175,13 @@ static func foundation(house: Node3D, ground: float, approach: float, length: fl
 
 static func show_house_phase(house: Node3D, phase: int) -> void:
 	house.set_meta("phase", phase)
+	var art := house.get_node_or_null("IllustratedHouse") as MeshInstance3D
+	var ruined: bool = house.get_meta("ruined",false)
+	var use_art := is_instance_valid(art) and phase>=3 and not ruined
 	for piece in house.get_children():
 		if piece is MeshInstance3D:
-			var visible_now: bool = piece.get_meta("phase", 1) <= phase
-			piece.visible = visible_now
+			var built: bool = piece.get_meta("phase", 1) <= phase
+			piece.visible = use_art if piece==art else (built and not (use_art and piece.get_meta("house_shell",false)))
 			for child in piece.get_children():
 				if child is StaticBody3D:
-					child.set_deferred("collision_layer", 1 if visible_now else 0)
+					child.set_deferred("collision_layer", 1 if built and not ruined else 0)

@@ -1,0 +1,58 @@
+extends AcceptDialog
+const Art = preload("res://scripts/illustrated_buildings.gd")
+const Illustrated = preload("res://scripts/illustrated_vegetation.gd")
+signal visit_requested(id: String)
+var district
+var filter: OptionButton
+var options: OptionButton
+var preview: TextureRect
+var info: Label
+var ids: Array[String] = []
+
+func setup(exhibition: Node3D) -> void:
+	district=exhibition
+	title="Catálogo de construções · 58 modelos"
+	min_size=Vector2i(430,430)
+	ok_button_text="Fechar"
+	add_button("Visitar no mapa",true,"visit")
+	custom_action.connect(func(action: StringName):
+		if action==&"visit" and options.selected>=0 and options.selected<ids.size():
+			visit_requested.emit(ids[options.selected])
+	)
+	var layout := VBoxContainer.new()
+	add_child(layout)
+	filter=OptionButton.new()
+	filter.add_item("Todas as categorias")
+	for category in Art.CATEGORIES: filter.add_item(category)
+	layout.add_child(filter)
+	options=OptionButton.new()
+	layout.add_child(options)
+	preview=TextureRect.new()
+	preview.custom_minimum_size=Vector2(400,300)
+	preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	layout.add_child(preview)
+	info=Label.new()
+	info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(info)
+	filter.item_selected.connect(func(_index: int): rebuild())
+	options.item_selected.connect(func(_index: int): update_preview())
+	rebuild()
+
+func rebuild() -> void:
+	ids.clear()
+	options.clear()
+	for entry in Art.ENTRIES:
+		if filter.selected>0 and entry[2]!=Art.CATEGORIES[filter.selected-1]: continue
+		ids.append(entry[0])
+		options.add_item(entry[1])
+	if not ids.is_empty(): options.select(0)
+	update_preview()
+
+func update_preview() -> void:
+	if options.selected<0 or options.selected>=ids.size(): return
+	var id := ids[options.selected]
+	preview.texture=Illustrated.art(id)
+	var availability := "Posição no mapa disponível." if district.plots.has(id) else "Sem local seco reservado para este modelo."
+	if preview.texture==null: availability="Textura ausente. Instale o pacote local de construções."
+	info.text="%d de %d · %s" % [options.selected+1,ids.size(),availability]

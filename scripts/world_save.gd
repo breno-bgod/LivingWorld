@@ -10,7 +10,7 @@ const TERRAIN_FIELDS = ["heights","water_offset","tide_offset","bed_pending","se
 const VILLAGE_FIELDS = ["food","water","medicine","goods","treasury","timber","births","deaths","day","relations","events","community_fish","flood_damage_clock","flood_debris"]
 const SANDBOX_FIELDS = ["coins","partner","leader","rival","generosity","intimidation","news","next_memory_id"]
 const FISH_FIELDS = ["stocks","last_day","total_caught","total_births","total_deaths","oxygen_index","quality_index"]
-const HOUSE_FIELDS = ["grade","under_construction","phase","integrity","ruined","player_owned","tenant","player_home","owner_id","rent_rate","build_quality"]
+const HOUSE_FIELDS = ["building_art","grade","under_construction","phase","integrity","ruined","player_owned","tenant","player_home","owner_id","rent_rate","build_quality"]
 
 static var pending: Dictionary = {}
 
@@ -160,7 +160,7 @@ static func restore(world, data: Dictionary) -> void:
 	set_properties(world.salina,data.get("salina",{}),world.salina.FIELDS)
 	world.salina.update_sign()
 	for record in data.houses:
-		var house: Node3D = village.add_house_at(record.position,record.yaw,record.style,record.under_construction,record.grade)
+		var house: Node3D = village.add_house_at(record.position,record.yaw,record.style,record.under_construction,record.grade,str(record.get("building_art","")))
 		for key in ["player_owned","tenant","player_home","owner_id","rent_rate","build_quality"]:
 			if record.has(key): house.set_meta(key,record[key])
 		var index: int = village.houses.size()-1

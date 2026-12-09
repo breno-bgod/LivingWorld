@@ -1,5 +1,6 @@
 extends Node3D
 const Geo = preload("res://scripts/geometry.gd")
+const BuildingArt = preload("res://scripts/illustrated_buildings.gd")
 const Actor = preload("res://scripts/actor.gd")
 const HouseholdTrades = preload("res://scripts/household_trades.gd")
 const Council = preload("res://scripts/village_council.gd")
@@ -167,13 +168,14 @@ func plot(pos: Vector3, yaw: float, style: int) -> Dictionary:
 			length = clampf((high+.12-approach)*2.25,1.2,5.0)
 	return {"level":high+.12,"low":low,"depth":depth,"length":length,"approach":approach}
 
-func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool = false, saved_grade: Dictionary = {}) -> Node3D:
+func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool = false, saved_grade: Dictionary = {}, saved_art: String = "") -> Node3D:
 	var variant := houses.size() % 3 if style < 0 else posmod(style,3)
 	var grade := plot(pos,yaw,variant) if saved_grade.is_empty() else saved_grade
 	pos.y = grade.level
 	var house=Geo.house(self,pos,variant)
 	house.rotation.y = yaw
 	Geo.foundation(house,grade.low,grade.approach,grade.length)
+	BuildingArt.attach_house(house,houses.size(),saved_art)
 	house.set_meta("grade",grade)
 	house.set_meta("under_construction", staged)
 	Geo.show_house_phase(house,-1 if staged else 3)
@@ -560,12 +562,9 @@ func update_house_floods(dt: float) -> void:
 
 func apply_house_condition(house: Node3D, ruined: bool) -> void:
 	var integrity: float = house.get_meta("integrity",100.0)
-	if ruined != house.get_meta("ruined",false):
-		for piece in house.get_children():
-			for child in piece.get_children():
-				if child is StaticBody3D:
-					child.set_deferred("collision_layer",0 if ruined else 1)
+	var changed: bool = ruined != house.get_meta("ruined",false)
 	house.set_meta("ruined",ruined)
+	if changed: Geo.show_house_phase(house,int(house.get_meta("phase",3)))
 	var defaults: Array=house.get_meta("intact_transforms",[])
 	var i=0
 	for child in house.get_children():
