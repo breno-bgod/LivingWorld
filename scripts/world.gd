@@ -1,6 +1,10 @@
 extends Node3D
 const MassMetrics=preload("res://scripts/adaptive/mass_metrics.gd")
 var mass_metrics:=MassMetrics.new()
+const ProcessingManager=preload("res://scripts/adaptive/processing_manager.gd")
+var processing_manager:=ProcessingManager.new()
+@export var optional_cpu_budget_usec: int=3500
+@export var virtual_time_budget_usec: int=1500
 const EntityRegistry=preload("res://scripts/entities/registry.gd")
 var entity_registry:=EntityRegistry.new()
 @export var decision_time_budget_usec: int=1500
@@ -224,6 +228,9 @@ func _ready() -> void:
 	society.pixel_residents=pixel_characters
 	society.setup(terrain,forest,player.position,seed_value,use_npc_vat)
 	society.life.decision_time_budget_usec=maxi(0,decision_time_budget_usec)
+	processing_manager.budget_usec=maxi(0,optional_cpu_budget_usec)
+	society.life.processing_manager=processing_manager
+	society.life.virtual_time_budget_usec=maxi(0,virtual_time_budget_usec)
 	society.fish_ecology=fish_ecology
 	add_child(salina)
 	salina.setup(terrain,society.center)
@@ -470,6 +477,7 @@ func _physics_process(dt: float) -> void:
 	stage_start=Time.get_ticks_usec()
 	forest.simulate(sim_dt)
 	if continent.scheduler.home_active(): society.simulate(sim_dt,clock/60.,player.position,storm,npc_visual_radius()+12.0,camera_overview)
+	else: processing_manager.begin_tick()
 	mass_metrics.record("residents",Time.get_ticks_usec()-stage_start)
 	stage_start=Time.get_ticks_usec()
 	weather.update(sim_dt,sim_dt,day,clock,terrain,seed_value)
@@ -497,7 +505,12 @@ func _physics_process(dt: float) -> void:
 	contact_ao.sync(dt,contact_ao_enabled and not camera_overview,player.position,terrain,forest,society)
 	ground_cover.update_light(solar_direction if solar_energy>moon_energy else moon_direction,
 		sun.light_color,maxf(solar_energy,moon_energy) if leaf_transmission else 0.0)
-	forest.apply_wind(dt,wind.velocity)
+	var canopy_dt: float=processing_manager.periodic_due("canopy",dt,1.0/30.0,.10)
+	if canopy_dt>0.0:
+		processing_manager.begin_lane("canopy",1,0)
+		processing_manager.take("canopy")
+		forest.apply_wind(canopy_dt,wind.velocity)
+		processing_manager.end_lane("canopy")
 	ground_cover.refresh(player.position,camera_overview,forest.season)
 	leaf_drift.simulate(dt,sim_dt,world_time,storm,rain_amount,forest.season,player.position,leaf_mode,camera_overview,detail_radius)
 	aquatic.refresh(player.position,camera_overview,aquatic_enabled,detail_radius)
@@ -513,7 +526,12 @@ func _physics_process(dt: float) -> void:
 	if ui_timer>.25:
 		ui_timer=0.
 		update_discoveries()
+	var hud_dt: float=processing_manager.periodic_due("hud",dt,.25,.25)
+	if hud_dt>0.0:
+		processing_manager.begin_lane("hud",1,0)
+		processing_manager.take("hud")
 		update_hud()
+		processing_manager.end_lane("hud")
 	mass_metrics.record("presentation",Time.get_ticks_usec()-stage_start)
 	mass_metrics.record("physics_tick",Time.get_ticks_usec()-tick_start)
 
@@ -1746,6 +1764,6 @@ func show_adaptive_simulation() -> void:
 	var label:=Label.new()
 	label.custom_minimum_size.x=445
 	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	label.text=entity_registry.report()+"\n"+mass_metrics.report()+"\nDecisões: %d · tarefas físicas: %d · virtuais: %d · limite de decisões: %d µs\n\n" % [society.life.last_decisions,society.life.last_physical_steps,society.life.last_virtual_steps,society.life.decision_time_budget_usec]+continent.scheduler.report(continent)
+	label.text=entity_registry.report()+"\n"+processing_manager.report()+"\n"+mass_metrics.report()+"\nDecisões: %d · tarefas físicas: %d · virtuais: %d · limite de decisões: %d µs\n\n" % [society.life.last_decisions,society.life.last_physical_steps,society.life.last_virtual_steps,society.life.decision_time_budget_usec]+continent.scheduler.report(continent)
 	scroll.add_child(label)
 	continent_dialog.popup_centered(Vector2i(490,400))
