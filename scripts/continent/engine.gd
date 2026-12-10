@@ -3,6 +3,8 @@ const Territories=preload("res://scripts/continent/territories.gd")
 const Residents=preload("res://scripts/continent/residents.gd")
 const Economy=preload("res://scripts/continent/local_economy.gd")
 const Streaming=preload("res://scripts/continent/streaming.gd")
+const Civilization=preload("res://scripts/civilization/engine.gd")
+var civilization:=Civilization.new()
 var geography:=Territories.new()
 var visuals:=Streaming.new()
 var regions: Dictionary={}
@@ -21,6 +23,7 @@ func setup(t,forest,district,center: Vector3,salina,seed_value: int,day: int) ->
 		regions[r.id]=r
 	last_day=day
 	geography.rebuild(terrain,regions,home)
+	civilization.setup(terrain,forest,district,regions)
 func advance_day(day: int,rain: float,temp: float) -> void:
 	if day<=last_day: return
 	for d in range(last_day+1,day+1):
@@ -32,9 +35,11 @@ func advance_day(day: int,rain: float,temp: float) -> void:
 			Residents.daily(r,d,rng)
 			Economy.daily(r,d,local_rain,local_temp,rng)
 			r.last_day=d
+		civilization.daily(self,d)
 	last_day=day
 func tick(observer: Vector3,dt: float,overview: bool,hour: float,daylight: float) -> void:
 	visuals.tick(regions,observer,dt,overview,hour,daylight)
+	visuals.tick_caravans(civilization.trade.shipments,observer,dt,overview,last_day,hour,daylight)
 func population(r: Dictionary) -> int:
 	var count:=0
 	for p in r.people:
@@ -57,34 +62,51 @@ func label(id: String) -> String:
 	return str(regions.get(id,{}).get("name","Território desconhecido"))
 func report(r: Dictionary) -> String:
 	var lines: Array[String]=["%s · %s" % [r.name,r.people_name],"Vocação: "+r.specialty,"Habitantes: %d · Nascimentos: %d · Mortes: %d" % [population(r),r.births,r.deaths],"Alimentos: %d · Água: %d · Madeira: %d · Pedra: %d" % [r.food,r.water,r.wood,r.stone],"Tesouro: %d · Preço da refeição: %d · Produção diária: %d" % [r.treasury,r.food_price,r.last_production]]
+	lines.append("Residências: %d · Imigrantes: %d · Emigrantes: %d" % [r.lots.size(),r.get("immigration",0),r.get("emigration",0)])
+	lines.append("Caravanas em trânsito: %d" % civilization.trade.shipments.filter(func(s): return s.from==r.id or s.to==r.id).size())
+	for event in civilization.expansion.history.slice(-12):
+		if event.region==r.id: lines.append("Dia %d: %s" % [event.day,event.text])
 	for p in r.people:
 		if not p.alive: continue
 		lines.append("%s · %d anos · %s · %d moedas · %s (%d%%)" % [p.name,floori(p.age),p.career,p.money,p.goal,roundi(p.goal_progress*100.0)])
 	return "\n".join(lines)
 func snapshot() -> Dictionary:
-	return {"version":1,"last_day":last_day,"regions":regions.duplicate(true)}
+	return {"version":1,"last_day":last_day,"regions":regions.duplicate(true),"civilization":civilization.snapshot()}
 func restore(data: Dictionary) -> void:
 	if data.get("version",0)!=1: return
 	visuals.clear()
 	regions=data.regions.duplicate(true)
 	last_day=int(data.last_day)
+	civilization.restore(data.get("civilization",{}),regions)
 	geography.rebuild(terrain,regions,home)
 static func valid(data: Dictionary) -> bool:
 	if data.get("version",0)!=1 or not data.get("regions") is Dictionary or not data.get("last_day") is int: return false
 	if data.regions.size()>8: return false
+	var alive_uids: Dictionary={}
+	if data.has("civilization") and not data.civilization is Dictionary: return false
 	for id in data.regions:
 		var r=data.regions[id]
 		if not r is Dictionary or r.get("id")!=id or not r.get("center") is Vector2 or not r.center.is_finite(): return false
 		if r.center.x<0 or r.center.y<0 or r.center.x>1024 or r.center.y>1024: return false
-		if not r.get("lots") is Array or r.lots.is_empty() or r.lots.size()>8 or not r.get("people") is Array: return false
+		if not r.get("lots") is Array or r.lots.is_empty() or r.lots.size()>12 or not r.get("people") is Array: return false
 		for lot in r.lots:
 			if not lot is Vector2 or not lot.is_finite(): return false
 		for i in range(r.people.size()):
 			var p=r.people[i]
-			if not p is Dictionary or p.get("id",-1)!=i or p.get("uid","")!=str(id)+":"+str(i): return false
+			if not p is Dictionary or p.get("id",-1)!=i or not p.get("uid") is String or p.uid.is_empty(): return false
+			if p.get("alive",false):
+				if alive_uids.has(p.uid): return false
+				alive_uids[p.uid]=true
 			if not p.get("parents") is Array or not p.get("life") is Dictionary: return false
 			for parent in p.parents:
 				if not parent is int or parent<0 or parent>=i: return false
 			var mate=p.get("partner",-1)
 			if not mate is int or mate<-1 or mate>=r.people.size() or mate==i: return false
+	if data.has("civilization"):
+		var trade: Dictionary=data.civilization.get("trade",{})
+		if not trade.get("shipments",[]) is Array or trade.get("shipments",[]).size()>16: return false
+		for s in trade.get("shipments",[]):
+			if not s is Dictionary or not data.regions.has(s.get("from")) or not data.regions.has(s.get("to")): return false
+			if s.get("kind") not in ["food","wood","stone","goods"] or int(s.get("amount",0))<1 or int(s.get("escrow",0))<1: return false
+			if not s.get("path") is PackedVector2Array or s.path.size()<2: return false
 	return true

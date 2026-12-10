@@ -23,6 +23,14 @@ func _draw() -> void:
 				draw_line(origin+Vector2(x,z)*unit,origin+Vector2(x+1,z)*unit,Color("#242b33"),1.0)
 	var font:=ThemeDB.fallback_font
 	var scale:=side/Territories.SIZE
+	for route in engine.civilization.routes.links.values():
+		var points:=PackedVector2Array()
+		for q in route.path: points.append(origin+q*scale)
+		if points.size()>1: draw_polyline(points,Color("#d9c7a0"),1.2,true)
+	for shipment in engine.civilization.trade.shipments:
+		var progress:=clampf(float(engine.last_day-shipment.depart)/maxf(1.0,float(shipment.arrive-shipment.depart)),0,1)
+		var q: Vector2=preload("res://scripts/civilization/routes.gd").position_at(shipment.path,progress)
+		draw_circle(origin+q*scale,3.0,Color("#f4c35d"))
 	var home: Vector2=origin+engine.home*scale
 	draw_circle(home,5.0,Color("#f8e9c8"))
 	draw_string(font,home+Vector2(7,-4),"Vila (%d)" % main_population,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)

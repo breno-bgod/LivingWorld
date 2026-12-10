@@ -5,32 +5,24 @@ const CAP:=18
 var terrain
 var active: Dictionary={}
 var refresh_clock:=0.0
+var caravan_clock:=0.0
+var caravan_nodes: Dictionary={}
+const Routes=preload("res://scripts/civilization/routes.gd")
 func setup(t) -> void:
 	terrain=t
 func clear() -> void:
 	for entry in active.values():
 		if is_instance_valid(entry.root): entry.root.free()
 	active.clear()
+	for node in caravan_nodes.values():
+		if is_instance_valid(node): node.free()
+	caravan_nodes.clear()
 func spawn(region: Dictionary) -> void:
 	var root:=Node3D.new()
 	root.name="Territorio_"+region.id
 	add_child(root)
 	var center: Vector2=region.center
-	for i in range(region.lots.size()):
-		var p: Vector2=region.lots[i]
-		var low: float=terrain.height(p.x,p.y)
-		var high:=low
-		for off in [Vector2(-2.8,-2.8),Vector2(2.8,-2.8),Vector2(-2.8,2.8),Vector2(2.8,2.8)]:
-			var q: Vector2=p+off
-			var y: float=terrain.height(q.x,q.y)
-			low=minf(low,y)
-			high=maxf(high,y)
-		var house:=Geo.house(root,Vector3(p.x,high+.04,p.y),i%3)
-		house.set_meta("region_id",region.id)
-		Geo.foundation(house,low,terrain.height(p.x,p.y+4.0),1.2,terrain)
-		for piece in house.get_children():
-			if piece is MeshInstance3D and piece.get_meta("roof",false): Geo.pixel_surface(piece,region.color.darkened(.22),2)
-		Geo.show_house_phase(house,3)
+	for i in range(region.lots.size()): spawn_house(root,region,i)
 	var at:=Vector3(center.x,terrain.height(center.x,center.y),center.y)
 	Geo.box(root,at+Vector3(0,.6,0),Vector3(.18,1.2,.18),Color("#654934"))
 	Geo.box(root,at+Vector3(.4,1.02,0),Vector3(.9,.52,.10),region.color)
@@ -49,6 +41,8 @@ func despawn(id: String) -> void:
 	entry.root.queue_free()
 	active.erase(id)
 func update(region: Dictionary,entry: Dictionary,hour: float,daylight: float) -> void:
+	while entry.houses.size()<region.lots.size():
+		entry.houses.append(spawn_house(entry.root,region,entry.houses.size()))
 	var ids: Array=[]
 	for p in region.people:
 		if not p.alive: continue
@@ -108,3 +102,50 @@ func walk_height(x: float,z: float,ground: float) -> float:
 			var size: Vector2=house.get_meta("footprint")
 			if absf(x-p.x)<size.x*.5 and absf(z-p.z)<size.y*.5 and p.y-y<1.6: y=maxf(y,p.y)
 	return y
+
+func spawn_house(root: Node3D,region: Dictionary,i: int) -> Node3D:
+	var p: Vector2=region.lots[i]
+	var low: float=terrain.height(p.x,p.y)
+	var high:=low
+	for off in [Vector2(-2.8,-2.8),Vector2(2.8,-2.8),Vector2(-2.8,2.8),Vector2(2.8,2.8)]:
+		var q: Vector2=p+off
+		var y: float=terrain.height(q.x,q.y)
+		low=minf(low,y)
+		high=maxf(high,y)
+	var house:=Geo.house(root,Vector3(p.x,high+.04,p.y),i%3)
+	house.set_meta("region_id",region.id)
+	Geo.foundation(house,low,terrain.height(p.x,p.y+4.0),1.2,terrain)
+	for piece in house.get_children():
+		if piece is MeshInstance3D and piece.get_meta("roof",false): Geo.pixel_surface(piece,region.color.darkened(.22),2)
+	Geo.show_house_phase(house,3)
+	return house
+
+func tick_caravans(shipments: Array,observer: Vector3,dt: float,overview: bool,day: int,hour: float,daylight: float) -> void:
+	caravan_clock+=dt
+	if caravan_clock<.35: return
+	caravan_clock=0.0
+	var shown: Dictionary={}
+	if not overview:
+		for shipment in shipments:
+			var progress:=clampf((float(day-int(shipment.depart))+hour/24.0)/maxf(1.0,float(shipment.arrive-shipment.depart)),0,1)
+			var q:=Routes.position_at(shipment.path,progress)
+			if q.distance_squared_to(Vector2(observer.x,observer.z))>65.0*65.0: continue
+			var id: int=shipment.id
+			shown[id]=true
+			if not caravan_nodes.has(id):
+				var sprite:=Sprite3D.new()
+				Pixel.configure(sprite)
+				add_child(sprite)
+				caravan_nodes[id]=sprite
+			var s: Sprite3D=caravan_nodes[id]
+			var ahead:=Routes.position_at(shipment.path,minf(1.0,progress+.005))
+			var dir:=Pixel.direction(Vector3(ahead.x-q.x,0,ahead.y-q.y))
+			s.texture=Pixel.get_frame(Color("#94734e"),Pixel.SKIN[2],Pixel.HAIR[0],0,0,2,dir,"walk",floori(hour*20.0)%4,"cargo")
+			s.pixel_size=1.46/float(Pixel.H)
+			s.position=Vector3(q.x,terrain.height(q.x,q.y),q.y)+Pixel.FRAME.y*.73
+			s.modulate=Color(.62,.75,1.0).lerp(Color(1.0,.97,.88),daylight)*lerpf(.42,1.0,daylight)
+			s.modulate.a=1.0
+	for id in caravan_nodes.keys():
+		if shown.has(id): continue
+		caravan_nodes[id].queue_free()
+		caravan_nodes.erase(id)

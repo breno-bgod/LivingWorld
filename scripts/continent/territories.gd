@@ -36,7 +36,7 @@ func dry_plot(terrain,q: Vector2,r: float,max_slope: float) -> bool:
 		low=minf(low,y)
 		high=maxf(high,y)
 	return high-low<=max_slope
-func choose_plots(terrain,center: Vector2,district) -> Array:
+func choose_plots(terrain,center: Vector2,district,limit: int=4,existing: Array=[]) -> Array:
 	var plots: Array=[]
 	for ring in range(1,6):
 		for x in range(-ring,ring+1):
@@ -49,11 +49,11 @@ func choose_plots(terrain,center: Vector2,district) -> Array:
 					var p: Vector3=plot.position
 					if q.distance_squared_to(Vector2(p.x,p.z))<144.0: clash=true; break
 				if clash: continue
-				for old in plots:
+				for old in plots+existing:
 					if q.distance_squared_to(old)<64.0: clash=true; break
 				if clash: continue
 				plots.append(q)
-				if plots.size()==4: return plots
+				if plots.size()==limit: return plots
 	return plots
 func generate(terrain,forest,district,center: Vector3,salina) -> Array:
 	index_trees(forest)

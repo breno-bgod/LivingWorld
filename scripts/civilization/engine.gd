@@ -1,0 +1,45 @@
+extends RefCounted
+const Routes=preload("res://scripts/civilization/routes.gd")
+const Trade=preload("res://scripts/civilization/trade.gd")
+const Migration=preload("res://scripts/civilization/migration.gd")
+const Expansion=preload("res://scripts/civilization/expansion.gd")
+var routes:=Routes.new()
+var trade:=Trade.new()
+var expansion:=Expansion.new()
+var district
+var forest
+var migrations:=0
+func setup(terrain,trees,exhibition,regions: Dictionary) -> void:
+	district=exhibition
+	forest=trees
+	routes.setup(terrain)
+	for r in regions.values(): Migration.lineage(r)
+	routes.rebuild(regions)
+func daily(world,day: int) -> void:
+	trade.settle(world.regions,day)
+	trade.plan(world.regions,routes,day)
+	if Migration.review(world.regions,routes,day): migrations+=1
+	if day%30==0:
+		world.geography.index_trees(forest)
+		for r in world.regions.values():
+			expansion.build(r,world.geography,world.terrain,district,day)
+	if day%180==0:
+		for r in world.regions.values():
+			if expansion.found(world.regions,r,world.geography,world.terrain,district,routes,world.home,day):
+				routes.rebuild(world.regions)
+				world.geography.rebuild(world.terrain,world.regions,world.home)
+				break
+func cash(regions: Dictionary) -> int:
+	var result:=trade.money_in_transit()
+	for r in regions.values():
+		result+=int(r.treasury)
+		for p in r.people: result+=int(p.money)
+	return result
+func snapshot() -> Dictionary:
+	return {"trade":trade.snapshot(),"history":expansion.history.duplicate(true),"migrations":migrations}
+func restore(data: Dictionary,regions: Dictionary) -> void:
+	trade.restore(data.get("trade",{}))
+	expansion.history=data.get("history",[]).duplicate(true)
+	migrations=int(data.get("migrations",0))
+	for r in regions.values(): Migration.lineage(r)
+	routes.rebuild(regions)

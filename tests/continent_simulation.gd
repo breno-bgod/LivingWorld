@@ -31,11 +31,7 @@ func run() -> void:
 			check(world.terrain.depth(lot.x,lot.y)<.06,"dry house")
 	var main_food: float=world.society.food
 	var main_cash: float=world.society.treasury
-	var cash: Dictionary={}
-	for r in e.regions.values():
-		var total: int=r.treasury
-		for p in r.people: total+=p.money
-		cash[r.id]=total
+	var cash: int=e.civilization.cash(e.regions)
 	e.advance_day(720,.45,23.0)
 	check(e.last_day==720,"two years simulated")
 	check(world.society.food==main_food and world.society.treasury==main_cash,"independent economies")
@@ -45,9 +41,7 @@ func run() -> void:
 		check(r.last_day==720,"regional clock")
 		check(e.population(r)>0,"region survives two years")
 		check(r.food>=0 and r.treasury>=0,"nonnegative resources")
-		var total: int=r.treasury
-		for p in r.people: total+=p.money
-		check(total==cash[r.id],"regional monetary conservation")
+	check(e.civilization.cash(e.regions)==cash,"continental monetary conservation including escrow")
 	var after: Dictionary=e.snapshot()
 	e.advance_day(720,.45,23.0)
 	check(after==e.snapshot(),"day idempotent")

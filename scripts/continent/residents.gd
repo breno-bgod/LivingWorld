@@ -6,6 +6,16 @@ static func create(region: Dictionary,age: float,sex: int,career: String,parents
 	var p: Dictionary={"id":id,"uid":region.id+":"+str(id),"name":region.names[id%region.names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"parents":parents.duplicate(),"partner":-1,"due":-1,"pregnancy_partner":-1,"last_birth":day-600,"alive":true,"money":0 if age==0.0 else 12,"health":100.0,"hunger":0.0,"happiness":70.0,"education":0.0,"ill":false,"home_slot":id%region.lots.size(),"task":"descanso","courtship":0,"candidate":-1,"goal":"Construir uma vida estável","goal_progress":0.0}
 	Profile.ensure(p,int(region.seed),day)
 	p.life.region_id=region.id
+	p.origin_region=region.id
+	p.parent_uids=[]
+	p.ancestor_uids=[]
+	p.migration_day=-1000
+	for parent in parents:
+		var ancestor: Dictionary=region.people[parent]
+		p.parent_uids.append(ancestor.uid)
+		if not p.ancestor_uids.has(ancestor.uid): p.ancestor_uids.append(ancestor.uid)
+		for uid in ancestor.get("ancestor_uids",[]):
+			if not p.ancestor_uids.has(uid): p.ancestor_uids.append(uid)
 	if parents.size()>0:
 		p.home_slot=region.people[parents[0]].home_slot
 		for trait_key in Profile.TRAITS:
@@ -36,11 +46,13 @@ static func ancestors(region: Dictionary,id: int) -> Array:
 		if frontier.is_empty(): break
 	return found
 static func related(region: Dictionary,a: int,b: int) -> bool:
-	var aa:=ancestors(region,a)
-	var bb:=ancestors(region,b)
-	if a==b or a in bb or b in aa: return true
-	for id in aa:
-		if id in bb: return true
+	var first: Dictionary=region.people[a]
+	var second: Dictionary=region.people[b]
+	var aa: Array=first.get("ancestor_uids",[])
+	var bb: Array=second.get("ancestor_uids",[])
+	if a==b or first.uid in bb or second.uid in aa: return true
+	for uid in aa:
+		if uid in bb: return true
 	return false
 static func seed_people(region: Dictionary,day: int) -> void:
 	var rng:=RandomNumberGenerator.new()
