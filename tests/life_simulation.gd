@@ -31,6 +31,33 @@ func run() -> void:
 	village.life.tick(village,2.1)
 	village.life.decide_batch(village,12.0,world.player.position,0.0,-1)
 	check(village.life.last_decisions<=village.life.decision_budget,"bounded decision budget")
+	# Same individual task executor, two rates. Test the actual scheduler,
+	# independent of the render camera and without inventing stock or wages.
+	var far:=Vector3(2,0,2)
+	var phase: float=a.actor.action_phase
+	var old_task: String=a.task
+	var old_wait: float=a.decision_wait
+	a.task="rest"
+	a.decision_wait=100.0
+	a.actor.position=a.home
+	a.energy=20.0
+	var energy: float=a.energy
+	var virtual_steps:=0
+	for i in range(20):
+		village.simulate(.05,22.0,far,0.0,30.0)
+		virtual_steps+=village.life.last_virtual_steps
+		check(village.life.last_virtual_steps<=8 and village.life.last_physical_steps==0,"virtual budget")
+	check(a.actor.action_phase==phase,"remote visual animation suspended")
+	check(a.energy>energy,"remote task still executes")
+	check(virtual_steps<20*village.people.size(),"reduced task calls")
+	var saved_position: Vector3=a.actor.position
+	var id: int=a.id
+	village.simulate(.05,22.0,a.actor.position,0.0,30.0)
+	check(village.life.last_physical_steps>0 and a.id==id,"physical resume same identity")
+	check(a.actor.position.distance_to(saved_position)<1.0,"no transition teleport")
+	a.task=old_task
+	a.decision_wait=old_wait
+	print("VIRTUAL NPC TEST: 20 ticks; remote task calls=",virtual_steps,"; animation suspended")
 	var mother: Dictionary=village.people[5]
 	mother.due=world.day+1
 	mother.pregnancy_partner=4

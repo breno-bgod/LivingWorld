@@ -12,6 +12,71 @@ var decision_cursor:=0
 var decision_budget:=8
 var last_decisions:=0
 var initialized:=false
+# Runtime scheduling only. Individual tasks, cargo, timers and needs remain
+# in the existing person records. No second economy or replacement NPCs.
+const VIRTUAL_INTERVAL: float=.50
+const VIRTUAL_BUDGET: int=8
+var execution_cursor:=0
+var execution_debt: Dictionary={}
+var near_ids: Dictionary={}
+var last_physical_steps:=0
+var last_virtual_steps:=0
+var weather_debt: Dictionary={}
+var weather_cursor:=0
+func classify(people: Array,observer: Vector3,radius: float,overview: bool) -> void:
+	near_ids.clear()
+	for p in people:
+		if not p.alive: continue
+		var position:=SpatialIndex.position_of(p)
+		var gap:=Vector2(position.x-observer.x,position.z-observer.z)
+		if not observer.is_finite() or (not overview and gap.length_squared()<=radius*radius):
+			near_ids[p.id]=true
+func execution_batch(people: Array,dt: float,observer: Vector3,radius: float,overview: bool=false) -> Array:
+	classify(people,observer,radius,overview)
+	last_physical_steps=0
+	last_virtual_steps=0
+	var batch: Array=[]
+	var count: int=people.size()
+	if count==0: return batch
+	for p in people:
+		if not p.alive:
+			execution_debt.erase(p.id)
+			weather_debt.erase(p.id)
+			continue
+		var debt: float=float(execution_debt.get(p.id,0.0))+dt
+		if near_ids.has(p.id):
+			# Repay pending logical time gradually when a resident becomes visible.
+			var slice:=minf(debt,dt+.08)
+			batch.append({"id":p.id,"dt":slice,"physical":true})
+			execution_debt[p.id]=maxf(0.0,debt-slice)
+			last_physical_steps+=1
+		else: execution_debt[p.id]=debt
+	var scanned:=0
+	while scanned<count and last_virtual_steps<VIRTUAL_BUDGET:
+		var p: Dictionary=people[execution_cursor%count]
+		execution_cursor=(execution_cursor+1)%count
+		scanned+=1
+		if not p.alive or near_ids.has(p.id): continue
+		var debt: float=execution_debt.get(p.id,0.0)
+		if debt+.000001<VIRTUAL_INTERVAL: continue
+		var slice:=minf(debt,VIRTUAL_INTERVAL)
+		batch.append({"id":p.id,"dt":slice,"physical":false})
+		execution_debt[p.id]=maxf(0.0,debt-slice)
+		last_virtual_steps+=1
+	return batch
+func weather_batch(people: Array,dt: float,observer: Vector3,radius: float,overview: bool=false) -> Array:
+	var batch: Array=[]
+	for p in people:
+		if not p.alive: continue
+		var pos:=SpatialIndex.position_of(p)
+		var gap:=Vector2(pos.x-observer.x,pos.z-observer.z)
+		var physical:=not overview and gap.length_squared()<=radius*radius
+		var debt: float=float(weather_debt.get(p.id,0.0))+dt
+		if physical or debt>=1.0:
+			batch.append({"id":p.id,"dt":debt,"physical":physical})
+			weather_debt[p.id]=0.0
+		else: weather_debt[p.id]=debt
+	return batch
 
 func register(person: Dictionary,seed_value: int,day: int) -> void:
 	Profile.ensure(person,seed_value,day)
@@ -27,14 +92,14 @@ func tick(village,dt: float) -> void:
 		spatial.rebuild(village.people)
 		# Only actual local contacts, never every pair on the continent.
 		for a in village.people:
-			if not a.alive or not is_instance_valid(a.actor): continue
-			for id in spatial.query(a.actor.position,3.0,10):
+			if not a.alive: continue
+			for id in spatial.query(SpatialIndex.position_of(a),3.0,10):
 				if id<=a.id: continue
 				Relationships.encounter(a,village.people[id],village,village.day)
 		Memory.exchange(village.people,village.day,spatial)
 
 func decision_interval(person: Dictionary,observer: Vector3) -> float:
-	var pos: Vector3=person.actor.position
+	var pos: Vector3=SpatialIndex.position_of(person)
 	if not observer.is_finite() or observer.distance_squared_to(pos)>60.0*60.0: return 3.2+float(person.id%7)*.16
 	return .8+float(person.id%6)*.12
 

@@ -414,7 +414,7 @@ func _physics_process(dt: float) -> void:
 	player.animate(sim_dt,traveled,run)
 	update_action(sim_dt)
 	forest.simulate(sim_dt)
-	if continent.scheduler.home_active(): society.simulate(sim_dt,clock/60.,player.position,storm)
+	if continent.scheduler.home_active(): society.simulate(sim_dt,clock/60.,player.position,storm,npc_visual_radius()+12.0,camera_overview)
 	weather.update(sim_dt,sim_dt,day,clock,terrain,seed_value)
 	update_ground_rain()
 	update_fog(dt)
@@ -473,7 +473,7 @@ func update_character_weather(dt: float,daylight: float) -> void:
 	var detail=character_wet_detail and not camera_overview
 	player.update_wetness(dt,rain_amount,temp,society.sheltered_at(pos,1.8),terrain.depth(pos.x,pos.z))
 	player.apply_wet_visual(rain_amount,t,1.0 if detail else 0.0,daylight)
-	society.update_character_weather(dt,rain_amount,temp,t,pos,detail,daylight)
+	if continent.scheduler.home_active(): society.update_character_weather(dt,rain_amount,temp,t,pos,detail,daylight,npc_visual_radius()+12.0,camera_overview)
 
 # Approximate atmosphere shared by the background, light and water reflections.
 # No cubemap generation, no screen sampling and no optical-depth marching.

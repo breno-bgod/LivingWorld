@@ -2,12 +2,17 @@ extends RefCounted
 const CELL := 6.0
 var buckets: Dictionary={}
 var points: Dictionary={}
+# Position access is centralized, so intelligence need not know the visual rig.
+static func position_of(person: Dictionary) -> Vector3:
+	var actor: Variant=person.get("actor")
+	if is_instance_valid(actor): return actor.position
+	return person.get("position",person.get("home",Vector3.ZERO))
 func rebuild(people: Array) -> void:
 	buckets.clear()
 	points.clear()
 	for person in people:
-		if not person.alive or not is_instance_valid(person.get("actor")): continue
-		var p: Vector3=person.actor.position
+		if not person.alive: continue
+		var p: Vector3=position_of(person)
 		var cell:=Vector2i(floori(p.x/CELL),floori(p.z/CELL))
 		if not buckets.has(cell): buckets[cell]=[]
 		buckets[cell].append(person.id)

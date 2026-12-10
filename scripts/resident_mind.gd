@@ -3,12 +3,13 @@ extends RefCounted
 const Memory = preload("res://scripts/social_memory.gd")
 const Profile=preload("res://scripts/life/profile.gd")
 const Goals=preload("res://scripts/life/goals.gd")
+const SpatialIndex=preload("res://scripts/life/spatial_index.gd")
 
 func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: float, sawyer: int) -> Dictionary:
 	var result := {"task":"wander","score":10.0,"reason":"Quero circular pela vila.","target":-1}
 	var adult: bool = person.age>=18.0 and person.age<65.0
 	var night := hour<6.0 or hour>=21.0
-	var actor: Node3D = person.actor
+	var origin: Vector3 = SpatialIndex.position_of(person)
 	var economy = village.economy
 	var attitude := Memory.attitude(person,village.day)
 	var fatigue := 100.0-float(person.energy)
@@ -22,12 +23,12 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 		offer(result,"shelter",76.0,"Minha casa está alagada. Vou ficar em terreno seco.")
 	if person.get("recovery_left",0.0)>0.0:
 		offer(result,"shelter",91.0,"Acabei de escapar da enchente. Preciso me recompor em abrigo.")
-	for relative_id in village.life.spatial.query(actor.position,22.0,64):
+	for relative_id in village.life.spatial.query(origin,22.0,64):
 		var relative: Dictionary=village.people[relative_id]
 		if not relative.alive or relative.id==person.id: continue
 		if relative.id!=person.partner and relative.id not in person.parents and person.id not in relative.parents: continue
-		if actor.position.distance_squared_to(relative.actor.position)>420.0: continue
-		var position: Vector3 = relative.actor.position
+		if origin.distance_squared_to(SpatialIndex.position_of(relative))>420.0: continue
+		var position: Vector3 = SpatialIndex.position_of(relative)
 		if village.terrain.depth(position.x,position.z)>.35:
 			offer(result,"family",108.0,"Vi %s perto da enchente. Vou acompanhá-lo da margem." % relative.name,relative.id)
 		elif not night and person.get("last_family_visit",-1)!=village.day:
@@ -65,7 +66,7 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 			var study_score: float=22.0+Profile.trait_value(person,"curiosity")*18.0+(22.0 if person.age<18 else 0.0)+(12.0 if Goals.active(person,"education") else 0.0)
 			offer(result,"study",study_score,"Quero aprender e praticar meus conhecimentos.")
 		if life.last_social_day!=village.day:
-			for id in village.life.spatial.query(actor.position,18.0,10):
+			for id in village.life.spatial.query(origin,18.0,10):
 				if id==person.id: continue
 				var other: Dictionary=village.people[id]
 				if not other.alive or other.age<3: continue
@@ -81,7 +82,7 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 				var need: float=100.0-float(child.life.childhood.care)
 				offer(result,"care_child",37.0+need*.52+Profile.trait_value(person,"empathy")*12.0,"Quero cuidar de "+child.name+".",id)
 		if person.age>=3 and person.age<18 and childhood.last_play!=village.day:
-			for id in village.life.spatial.query(actor.position,20.0,12):
+			for id in village.life.spatial.query(origin,20.0,12):
 				var other: Dictionary=village.people[id]
 				if id==person.id or not other.alive or other.age<3 or other.age>=18: continue
 				offer(result,"play",42.0+(100.0-float(person.life.leisure))*.35,"Quero brincar com "+other.name+".",id)
@@ -89,7 +90,7 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 		if person.age>=6 and person.age<24 and schooling.last_lesson!=village.day and mentor>=0 and mentor<village.people.size() and village.people[mentor].alive:
 			offer(result,"lesson",55.0+Profile.trait_value(person,"curiosity")*18.0+(10.0 if person.age<18 else 0.0),"Quero aprender com "+village.people[mentor].name+".",mentor)
 	if observer.is_finite():
-		var gap := actor.position.distance_to(observer)
+		var gap := origin.distance_to(observer)
 		var avoiding: bool = person.get("task","")=="avoid_player"
 		if attitude.x>=4.0 and gap<(10.0 if avoiding else 7.0):
 			offer(result,"avoid_player",68.0+attitude.x*1.5-Profile.trait_value(person,"courage")*8.0,"Ainda me lembro da ameaça. Vou manter distância do jogador.")

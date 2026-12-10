@@ -48,6 +48,7 @@ var council := Council.new()
 var mind := ResidentMind.new()
 var gossip_clock := 0.0
 var player_obstacle := Vector3(INF,0,INF)
+var virtual_execution:=false
 var economy = preload("res://scripts/village_economy.gd").new()
 const BUILD_ROLES = ["Terraplenagem", "Transporte", "Carpintaria", "Escada"]
 
@@ -372,12 +373,20 @@ func move(p: Dictionary,target: Vector3,dt: float, stop: float = .85) -> float:
 	if distance<=stop: return 0.
 	var step := minf(distance-stop,dt*(.85 if p.age>=65 else 1.55))
 	var direction := v/distance
-	var limit := minf(step,.24)
+	var limit := minf(step,.80 if virtual_execution else .24)
 	var preferred: float = p.get("detour",1.0 if p.id%2==0 else -1.0)
 	for turn in [0.0,preferred*.60,preferred*1.15,preferred*1.70,preferred*2.25,-preferred*.65,-preferred*1.35,-preferred*2.20]:
 		var heading := direction.rotated(Vector3.UP,turn)
 		var q := a.position+heading*limit
-		if clear_step(p,q):
+		# Virtual movement covers more elapsed time but samples the same
+		# collision interval, rather than jumping across walls or water.
+		var clear:=true
+		var samples:=maxi(1,ceili(limit/.24))
+		for i in range(1,samples+1):
+			if not clear_step(p,a.position.lerp(q,float(i)/samples)):
+				clear=false
+				break
+		if clear:
 			p.detour = signf(turn) if absf(turn)>0.1 else preferred
 			a.position=Vector3(q.x,walk_height(q.x,q.z,terrain.height(q.x,q.z)),q.z)
 			a.orient(heading)
@@ -412,7 +421,7 @@ func escape_flood(a: Actor,dt: float) -> float:
 	a.activity="swim" if d>1.1 else "idle"
 	return step
 
-func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), storm: float = 0.0) -> void:
+func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), storm: float = 0.0, physical_radius: float=60.0, overview: bool=false) -> void:
 	player_obstacle = observer
 	life.tick(self,dt)
 	assign_crew()
@@ -420,8 +429,10 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 	for person in people:
 		if person.alive: person.decision_wait=float(person.get("decision_wait",0.0))-dt
 	life.decide_batch(self,hour,observer,storm,sawyer)
-	for person in people:
-		if not person.alive: continue
+	for step in life.execution_batch(people,dt,observer,physical_radius,overview):
+		var person: Dictionary=people[step.id]
+		var elapsed: float=step.dt
+		virtual_execution=not step.physical
 		var actor: Actor = person.actor
 		actor.activity = "idle"
 		if terrain.depth(actor.position.x,actor.position.z)>.35:
@@ -431,8 +442,8 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 			person.task = "escape"
 			person.decision_reason = "A água subiu aqui. Preciso ir para um lugar mais seco."
 			person.decision_wait = 0.0
-			var escaped := escape_flood(actor,dt)
-			actor.animate(dt,escaped,false)
+			var escaped := escape_flood(actor,elapsed)
+			if step.physical: actor.animate(elapsed,escaped,false)
 			continue
 		actor.position.y = walk_height(actor.position.x,actor.position.z,terrain.height(actor.position.x,actor.position.z))
 		if person.age<2: continue
@@ -440,12 +451,13 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 			person.task="shelter"
 			person.decision_wait=0.0
 		if person.get("recovery_left",0.0)>0.0:
-			person.recovery_left = maxf(0.0,person.recovery_left-dt)
-		var moved := act(person,dt,observer,sawyer)
+			person.recovery_left = maxf(0.0,person.recovery_left-elapsed)
+		var moved := act(person,elapsed,observer,sawyer)
 		if moved>.001 or actor.activity!="idle":
-			person.energy = maxf(0.0,person.energy-dt*.068)
-		if person.task in ["wood","farm","fish","saw","site"] and actor.activity!="idle": LifeGoals.practice(person,dt)
-		actor.animate(dt,moved,false)
+			person.energy = maxf(0.0,person.energy-elapsed*.068)
+		if person.task in ["wood","farm","fish","saw","site"] and actor.activity!="idle": LifeGoals.practice(person,elapsed)
+		if step.physical: actor.animate(elapsed,moved,false)
+	virtual_execution=false
 	finish_site()
 	economy.sync_visuals()
 
@@ -612,14 +624,15 @@ func sheltered_at(pos: Vector3,body_height: float) -> bool:
 		if q.y>=-.25 and q.y+body_height<roof_height: return true
 	return false
 
-func update_character_weather(dt: float,rain: float,temp: float,t: float,observer: Vector3,detail_enabled: bool,daylight: float) -> void:
-	for p in people:
-		if not p.alive or not is_instance_valid(p.actor): continue
+func update_character_weather(dt: float,rain: float,temp: float,t: float,observer: Vector3,detail_enabled: bool,daylight: float,physical_radius: float=60.0,overview: bool=false) -> void:
+	for step in life.weather_batch(people,dt,observer,physical_radius,overview):
+		var p: Dictionary=people[step.id]
+		if not is_instance_valid(p.actor): continue
 		var a: Actor=p.actor
 		var pos: Vector3=a.global_position
 		var height_factor: float=.92 if p.age>=65.0 else clampf(.35+p.age/22.0,.35,1.0)
-		a.update_wetness(dt,rain,temp,sheltered_at(pos,height_factor*1.8),terrain.depth(pos.x,pos.z))
-		if a.pixel_enabled or (is_instance_valid(a.rig) and a.rig.visible):
+		a.update_wetness(step.dt,rain,temp,sheltered_at(pos,height_factor*1.8),terrain.depth(pos.x,pos.z))
+		if step.physical and (a.pixel_enabled or (is_instance_valid(a.rig) and a.rig.visible)):
 			var detail=1.0 if detail_enabled and pos.distance_to(observer)<18.0 else 0.0
 			a.apply_wet_visual(rain,t,detail,daylight)
 	if vat_enabled and is_instance_valid(vat):
