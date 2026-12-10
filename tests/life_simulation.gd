@@ -16,7 +16,9 @@ func run() -> void:
 	await process_frame
 	var village=world.society
 	check(village.people.size()==13,"founders")
-	for p in village.people: check(p.has("life"),"registered resident")
+	for p in village.people:
+		check(p.has("life"),"registered resident")
+		check(p.uid=="vila_inicial:"+str(p.id),"persistent home UID")
 	var a: Dictionary=village.people[0]
 	var b: Dictionary=village.people[1]
 	a.life.contacts.clear()
@@ -96,7 +98,10 @@ func run() -> void:
 	var snapshot: Dictionary=Save.snapshot(world)
 	check(Save.valid(snapshot),"compatible complete save")
 	var decoded: Dictionary=bytes_to_var(var_to_bytes(snapshot))
-	check(decoded.people[0].life==a.life,"life persisted")
+	check(decoded.people[0].life==a.life and decoded.people[0].uid==a.uid,"life and UID persisted")
+	var collision: Dictionary=decoded.duplicate(true)
+	collision.people[1].uid=collision.people[0].uid
+	check(not Save.valid(collision),"duplicate home identity rejected")
 	check(decoded.people[-1].life.childhood==child.life.childhood,"guardianship persisted")
 	check(decoded.people[11].life.schooling==pupil.life.schooling,"education persisted")
 	# Courtship requires several separate encounters, not a single affinity threshold.
@@ -134,7 +139,7 @@ func run() -> void:
 	var restored_child: Dictionary=restored_village.people[-1]
 	check(restored_child.life.childhood.guardian==restored_guardian,"actual save guardian")
 	check(restored_village.family.tree.children[4].has(restored_child.id),"rebuilt genealogy after load")
-	check(restored_village.people[0].partner==1,"restored union")
+	check(restored_village.people[0].partner==1 and restored_village.people[0].uid=="vila_inicial:0","restored union and identity")
 	check(restored_village.commerce.snapshot()==saved.commerce,"commerce snapshot restored")
 	check(resumed.continent.snapshot()==saved.continent,"continent persisted in real reload")
 	print("LIFE SIMULATION: ",failures," failures; ",original_day," days; ",historical_count," historical residents")

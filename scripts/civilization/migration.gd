@@ -78,6 +78,8 @@ static func move_family(source: Dictionary,target: Dictionary,ids: Array,day: in
 		p.courtship=0
 		p.migration_day=day
 		p.life.region_id=target.id
+		Profile.capture_contacts(p,source.people,source.id)
+		# Rebuild local contact indexes after all family members arrive.
 		p.life.contacts={}
 		for event in p.life.biography:
 			var other: int=event.get("other",-1)
@@ -96,6 +98,7 @@ static func move_family(source: Dictionary,target: Dictionary,ids: Array,day: in
 		old.money=0
 		old.partner=-1
 	for p in copies: target.people.append(p)
+	for p in copies: p.life.contacts=Profile.local_contacts(p,target.people,target.id,day)
 	source["emigration"]=int(source.get("emigration",0))+ids.size()
 	target["immigration"]=int(target.get("immigration",0))+ids.size()
 	return true

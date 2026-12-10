@@ -130,6 +130,7 @@ static func valid(data: Dictionary) -> bool:
 	if data.has("chronicles") and (not data.chronicles is Dictionary or not Chronicles.valid(data.chronicles)): return false
 	if data.has("adaptive") and (not data.adaptive is Dictionary or not Adaptive.valid(data.adaptive,data.regions)): return false
 	var alive_uids: Dictionary={}
+	var final_uids: Dictionary={}
 	if data.has("civilization") and not data.civilization is Dictionary: return false
 	for id in data.regions:
 		var r=data.regions[id]
@@ -146,8 +147,11 @@ static func valid(data: Dictionary) -> bool:
 		for i in range(r.people.size()):
 			var p=r.people[i]
 			if not p is Dictionary or p.get("id",-1)!=i or not p.get("uid") is String or p.uid.is_empty(): return false
+			if not p.get("emigrated",false):
+				if final_uids.has(p.uid): return false
+				final_uids[p.uid]=true
 			if p.get("alive",false):
-				if alive_uids.has(p.uid): return false
+				if p.get("emigrated",false) or alive_uids.has(p.uid): return false
 				alive_uids[p.uid]=true
 			if not p.get("parents") is Array or not p.get("life") is Dictionary: return false
 			for parent in p.parents:

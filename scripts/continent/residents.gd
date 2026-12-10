@@ -1,10 +1,12 @@
 extends RefCounted
 const Profile=preload("res://scripts/life/profile.gd")
 const Chronicle=preload("res://scripts/life/chronicle.gd")
+const Goals=preload("res://scripts/life/goals.gd")
+const Relationships=preload("res://scripts/life/relationships.gd")
 static func create(region: Dictionary,age: float,sex: int,career: String,parents: Array,rng: RandomNumberGenerator,day: int) -> Dictionary:
 	var id: int=region.people.size()
 	var p: Dictionary={"id":id,"uid":region.id+":"+str(id),"name":region.names[id%region.names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"parents":parents.duplicate(),"partner":-1,"due":-1,"pregnancy_partner":-1,"last_birth":day-600,"alive":true,"money":0 if age==0.0 else 12,"health":100.0,"hunger":0.0,"happiness":70.0,"education":0.0,"ill":false,"home_slot":id%region.lots.size(),"task":"descanso","courtship":0,"candidate":-1,"goal":"Construir uma vida estável","goal_progress":0.0}
-	Profile.ensure(p,int(region.seed),day)
+	Profile.ensure(p,int(region.seed),day,region.id)
 	p.life.region_id=region.id
 	p.origin_region=region.id
 	p.parent_uids=[]
@@ -24,7 +26,8 @@ static func create(region: Dictionary,age: float,sex: int,career: String,parents
 			var mean: float=Profile.trait_value(region.people[parents[0]],trait_key)
 			if parents.size()>1: mean=(mean+Profile.trait_value(region.people[parents[1]],trait_key))*.5
 			p.life.traits[trait_key]=clampf(mean+rng.randf_range(-.18,.18),.05,.98)
-	p.goal="Aprender um ofício" if age<18 else ("Poupar 40 moedas" if Profile.trait_value(p,"ambition")>.55 else "Fortalecer a família")
+	Goals.review(p,day)
+	update_goal_summary(p)
 	Chronicle.record(p,day,"nascimento" if age==0.0 else "registro","Nasceu em "+region.name+"." if age==0.0 else "Registro iniciado em "+region.name+".")
 	region.people.append(p)
 	return p
@@ -101,51 +104,74 @@ static func daily(region: Dictionary,day: int,rng: RandomNumberGenerator) -> voi
 				p.due=day+270
 				p.pregnancy_partner=p.partner
 				Chronicle.record(p,day,"gestação","Iniciou uma gestação.")
-		if p.age>=6 and p.age<18:
+		if Profile.age_stage(p) in [1,2]:
 			p.education=minf(100.0,p.education+.18)
 			p.task="estudo"
-		elif p.age<6: p.task="brincadeira"
-		elif p.age>=65: p.task="descanso"
+		elif Profile.age_stage(p)==0: p.task="brincadeira"
+		elif not Profile.working_age(p): p.task="descanso"
 		else:
 			if p.career=="morador":
 				var learned: String=region.jobs[p.id%region.jobs.size()]
 				for parent in p.parents:
 					if region.people[parent].career in region.jobs: learned=region.people[parent].career; break
+				# Preserve the inherited profession as a preference, while
+				# sharing the same aptitude scoring as the local mind.
+				var best: float=Goals.job_appeal(p,learned,region.food<live.size()*2,region.wood<3)+8.0
+				for job in region.jobs:
+					var score: float=Goals.job_appeal(p,job,region.food<live.size()*2,region.wood<3)
+					if score>best: learned=job; best=score
 				p.career=learned
-				p.goal="Poupar 40 moedas"
+				p.life.last_career_change=day
 				Chronicle.record(p,day,"profissão","Escolheu trabalhar como "+learned+".")
 			p.task=p.career
 			var skills: Dictionary=p.life.skills
 			skills[p.career]=minf(100.0,float(skills.get(p.career,0.0))+.12)
-		if p.goal=="Poupar 40 moedas": p.goal_progress=clampf(float(p.money)/40.0,0,1)
-		elif p.goal=="Aprender um ofício": p.goal_progress=clampf(p.education/50.0,0,1)
-		else: p.goal_progress=1.0 if p.partner>=0 else .0
-		if p.goal_progress>=1.0 and not p.get("goal_recorded",false):
-			p.goal_recorded=true
-			Chronicle.record(p,day,"conquista","Concluiu: "+p.goal)
+		Relationships.prune(p,day)
+		Goals.review(p,day)
+		update_goal_summary(p)
 	for parents in births:
 		var child:=create(region,0.0,rng.randi_range(0,1),"morador",parents,rng,day)
 		region.births+=1
 		for id in parents: Chronicle.record(region.people[id],day,"filho","Nasceu "+child.name,child.id)
-	# Weekly, limited local matching. No global all-pairs scan.
-	if day%7==0:
-		var eligible: Array=live.filter(func(p): return p.alive and p.age>=18 and p.age<65 and p.partner<0 and p.health>40 and p.happiness>30)
-		for p in eligible:
-			if p.partner>=0: continue
-			var best: Dictionary={}
-			for other in eligible:
-				if other.id==p.id or other.partner>=0 or other.sex==p.sex or absf(other.age-p.age)>24.0: continue
-				if related(region,p.id,other.id): continue
-				best=other
-				break
-			if best.is_empty(): continue
-			if p.candidate!=best.id or best.candidate!=p.id:
-				p.candidate=best.id
-				best.candidate=p.id
-				p.courtship=0
-				best.courtship=0
-			# One increment per pair per week.
-			if p.id>best.id: continue
-			p.courtship+=1
-			best.courtship=p.courtship
-			if p.courtship>=4: pair(region,p,best,day)
+	# Weekly matching preserves valid mutual candidates before seeking
+	# new ones. A resident cannot be assigned to multiple pairs per review.
+	if day%7==0: review_courtship(region,live,day)
+static func update_goal_summary(p: Dictionary) -> void:
+	var goals: Array=p.life.goals
+	if goals.is_empty(): return
+	var goal: Dictionary=goals[0]
+	for item in goals:
+		if item.state=="active": goal=item; break
+	p.goal=goal.label
+	p.goal_progress=clampf(float(goal.progress)/maxf(1.0,float(goal.target)),0,1)
+static func compatible(region: Dictionary,a: Dictionary,b: Dictionary) -> bool:
+	return a.id!=b.id and a.sex!=b.sex and absf(a.age-b.age)<=24.0 and not related(region,a.id,b.id)
+static func review_courtship(region: Dictionary,live: Array,day: int) -> void:
+	var eligible: Array=live.filter(func(p): return p.alive and Profile.working_age(p) and p.partner<0 and p.health>40 and p.happiness>30)
+	var by_id: Dictionary={}
+	var reserved: Dictionary={}
+	for p in eligible: by_id[p.id]=p
+	for p in eligible:
+		if reserved.has(p.id): continue
+		var other: Dictionary=by_id.get(p.candidate,{})
+		if other.is_empty() or other.candidate!=p.id or reserved.has(other.id) or not compatible(region,p,other):
+			p.candidate=-1
+			p.courtship=0
+			continue
+		reserved[p.id]=true
+		reserved[other.id]=true
+		var progress:=mini(int(p.courtship),int(other.courtship))+1
+		p.courtship=progress
+		other.courtship=progress
+		if progress>=4: pair(region,p,other,day)
+	for p in eligible:
+		if reserved.has(p.id) or p.partner>=0: continue
+		for other in eligible:
+			if reserved.has(other.id) or other.partner>=0 or not compatible(region,p,other): continue
+			p.candidate=other.id
+			other.candidate=p.id
+			p.courtship=1
+			other.courtship=1
+			reserved[p.id]=true
+			reserved[other.id]=true
+			break

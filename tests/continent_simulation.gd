@@ -29,6 +29,24 @@ func run() -> void:
 			check(p.life.region_id==r.id,"regional origin")
 		for lot in r.lots:
 			check(world.terrain.depth(lot.x,lot.y)<.06,"dry house")
+	# Controlled regression: two compatible pairs retain progress even
+	# when several other candidates are present.
+	var test_region: Dictionary=e.regions.values()[0].duplicate(true)
+	var singles: Array=[]
+	for id in [12,13,14,15]:
+		var p: Dictionary=test_region.people[id]
+		p.partner=-1
+		p.candidate=-1
+		p.courtship=0
+		p.health=100.0
+		p.happiness=80.0
+		singles.append(p)
+	var Residents=preload("res://scripts/continent/residents.gd")
+	for week in range(1,5): Residents.review_courtship(test_region,singles,week*7)
+	for p in singles: check(p.partner>=0,"stable courtship completes")
+	for r in e.regions.values():
+		for p in r.people:
+			if p.age>=6: check(not p.life.goals.is_empty(),"shared personal goals")
 	var main_food: float=world.society.food
 	var main_cash: float=world.society.treasury
 	var cash: int=e.civilization.cash(e.regions)

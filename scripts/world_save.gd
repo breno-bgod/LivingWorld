@@ -113,9 +113,13 @@ static func valid(data: Dictionary) -> bool:
 		if pad.half.x<.5 or pad.half.y<.5 or pad.half.x>10.0 or pad.half.y>10.0 or pad.margin<.1 or pad.margin>5.0: return false
 	for key in WORLD_FIELDS:
 		if not data.world.has(key): return false
+	var local_uids: Dictionary={}
 	for index in data.people.size():
 		var person = data.people[index]
 		if not person is Dictionary or person.get("id",-1)!=index: return false
+		var uid: String="vila_inicial:"+str(index)
+		if person.has("uid") and (not person.uid is String or person.uid!=uid): return false
+		local_uids[uid]=true
 		if person.get("alive",false) and not person.get("appearance") is Dictionary: return false
 		if not valid_index(person.get("lease_index",-1),data.houses.size()): return false
 		if not valid_index(person.get("tree_index",-1),data.trees.size()): return false
@@ -126,6 +130,9 @@ static func valid(data: Dictionary) -> bool:
 	if data.has("commerce") and not data.commerce is Dictionary: return false
 	if data.has("continent"):
 		if not data.continent is Dictionary or not preload("res://scripts/continent/engine.gd").valid(data.continent): return false
+		for region in data.continent.regions.values():
+			for person in region.people:
+				if local_uids.has(person.uid): return false
 	for section in ["farm","council","salina"]:
 		if data.has(section) and not data[section] is Dictionary: return false
 	for site in data.sites:

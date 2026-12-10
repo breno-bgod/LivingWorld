@@ -9,6 +9,8 @@ static func encounter(a: Dictionary,b: Dictionary,village,day: int) -> void:
 	if int(contacts.get(b.id,-1))==day: return
 	contacts[b.id]=day
 	b.life.contacts[a.id]=day
+	Profile.capture_contacts(a,village.people,a.life.region_id)
+	Profile.capture_contacts(b,village.people,b.life.region_id)
 	var key: String=village.relation_key(a.id,b.id)
 	var similarity:=1.0-absf(Profile.trait_value(a,"empathy")-Profile.trait_value(b,"empathy"))
 	var old: float=village.relations.get(key,0.0)
@@ -24,3 +26,7 @@ static func prune(person: Dictionary,day: int) -> void:
 	var contacts: Dictionary=person.life.contacts
 	for id in contacts.keys():
 		if day-int(contacts[id])>90: contacts.erase(id)
+	# This is the existing recent-contact window, not a new memory mechanic.
+	var global_contacts: Dictionary=person.life.get("contact_uids",{})
+	for uid in global_contacts.keys():
+		if day-int(global_contacts[uid])>90: global_contacts.erase(uid)

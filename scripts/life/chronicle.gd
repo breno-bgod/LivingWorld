@@ -1,4 +1,5 @@
 extends RefCounted
+const Profile=preload("res://scripts/life/profile.gd")
 # Important milestones are retained for the whole life, unlike recent rumors.
 static func record(person: Dictionary,day: int,kind: String,message: String,other: int=-1) -> void:
 	if not person.has("life"): return
@@ -9,7 +10,7 @@ static func record(person: Dictionary,day: int,kind: String,message: String,othe
 	history.append({"day":day,"age":float(person.age),"kind":kind,"text":message,"other":other})
 static func observe(person: Dictionary,day: int) -> void:
 	var known: Dictionary=person.life.known
-	var stage:=0 if person.age<6 else (1 if person.age<12 else (2 if person.age<18 else (3 if person.age<65 else 4)))
+	var stage:=Profile.age_stage(person)
 	if known.is_empty():
 		record(person,day,"registro","Registro de vida iniciado nesta comunidade.")
 	else:

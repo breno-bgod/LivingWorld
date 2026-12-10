@@ -6,7 +6,12 @@ var children: Dictionary={}
 func add_region(id: String,records: Array) -> void:
 	for p in records:
 		var uid: String=p.get("uid",id+":"+str(p.id))
-		if people.has(uid) and (p.get("emigrated",false) or (people[uid].person.alive and not p.alive)): continue
+		# A departure record must never replace the final record, including
+		# when the person died after moving. Among departures keep the latest.
+		if people.has(uid):
+			var previous: Dictionary=people[uid].person
+			if p.get("emigrated",false) and (not previous.get("emigrated",false) or int(p.get("migration_day",-1000))<=int(previous.get("migration_day",-1000))): continue
+			if previous.alive and not p.alive: continue
 		var parents: Array=p.get("parent_uids",[]).duplicate()
 		if not p.has("parent_uids"):
 			for k in p.get("parents",[]):

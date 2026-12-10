@@ -42,6 +42,8 @@ func run() -> void:
 		check(family.size()==4,"whole household")
 		var uid: String=a.people[0].uid
 		var child_uid: String=a.people[8].uid
+		var friend_uid: String=a.people[12].uid
+		a.people[0].life.contacts={1:190,12:190}
 		var origin_count: int=e.population(a)
 		var dest_count: int=e.population(b)
 		# Give the destination actual capacity without inventing people.
@@ -53,6 +55,8 @@ func run() -> void:
 		var child: Dictionary=b.people.filter(func(p): return p.alive and p.uid==child_uid)[0]
 		check(child.parents.has(moved.id) and child.parent_uids.has(uid),"genealogy after migration")
 		check(moved.life.region_id==b.id and moved.origin_region==a.id,"origin and destination")
+		check(moved.life.contact_uids.has(friend_uid) and moved.life.contacts.has(moved.partner),"migration preserves global and remapped contacts")
+		check(not moved.life.contacts.has(12),"no stale local index")
 		check(Continent.valid(e.snapshot()),"valid migrant save")
 	e.restore(initial)
 	# Favorable but controlled population and stock: prove real construction

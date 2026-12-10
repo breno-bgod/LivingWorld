@@ -35,8 +35,16 @@ static func practice(person: Dictionary,dt: float) -> void:
 	if person.career not in JOBS: return
 	var skills: Dictionary=person.life.skills
 	skills[person.career]=minf(100.0,float(skills.get(person.career,0.0))+dt*.003)
+# Shared aptitude and motivation score. Regional and physical economies
+# supply their own capacities and resource pressure.
+static func job_appeal(person: Dictionary,job: String,food_shortage: bool,wood_shortage: bool) -> float:
+	var appeal:=float(person.life.skills.get(job,0.0))*.4
+	appeal+=12.0 if job in ["agricultor","coletor"] and food_shortage else 0.0
+	appeal+=10.0 if job=="lenhador" and wood_shortage else 0.0
+	appeal+=Profile.trait_value(person,"curiosity")*5.0 if job in ["artesão","pedreiro"] else Profile.trait_value(person,"discipline")*4.0
+	return appeal
 static func career_review(person: Dictionary,village,day: int,counts: Dictionary) -> void:
-	if person.age<18 or person.age>=65 or day-int(person.life.last_career_change)<30: return
+	if not Profile.working_age(person) or day-int(person.life.last_career_change)<30: return
 	if person.get("cargo",0)>0 or person.get("food_cargo",0)>0 or person.get("mill_cargo",false): return
 	if not village.sites.is_empty() and person.id in village.sites[0].crew: return
 	var unemployed: bool=person.career in ["morador","desempregado"]
@@ -47,10 +55,7 @@ static func career_review(person: Dictionary,village,day: int,counts: Dictionary
 	for job in JOBS:
 		if int(counts.get(job,0))>=int(capacities[job]): continue
 		if job=="pescador" and not is_instance_valid(village.fish_ecology): continue
-		var appeal:=float(person.life.skills.get(job,0.0))*.4
-		appeal+=12.0 if job=="agricultor" and village.food<26.0 else 0.0
-		appeal+=10.0 if job=="lenhador" and village.timber<3 else 0.0
-		appeal+=Profile.trait_value(person,"curiosity")*5.0 if job=="artesão" else Profile.trait_value(person,"discipline")*4.0
+		var appeal:=job_appeal(person,job,village.food<26.0,village.timber<3)
 		if appeal>score: score=appeal; best=job
 	if best==person.career: return
 	counts[person.career]=maxi(0,int(counts.get(person.career,0))-1)
