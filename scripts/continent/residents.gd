@@ -8,14 +8,16 @@ static func create(region: Dictionary,age: float,sex: int,career: String,parents
 	p.life.region_id=region.id
 	p.origin_region=region.id
 	p.parent_uids=[]
-	p.ancestor_uids=[]
+	p.ancestor_depth={}
 	p.migration_day=-1000
 	for parent in parents:
 		var ancestor: Dictionary=region.people[parent]
 		p.parent_uids.append(ancestor.uid)
-		if not p.ancestor_uids.has(ancestor.uid): p.ancestor_uids.append(ancestor.uid)
-		for uid in ancestor.get("ancestor_uids",[]):
-			if not p.ancestor_uids.has(uid): p.ancestor_uids.append(uid)
+		p.ancestor_depth[ancestor.uid]=1
+		for uid in ancestor.get("ancestor_depth",{}):
+			var depth: int=int(ancestor.ancestor_depth[uid])+1
+			if depth<=4: p.ancestor_depth[uid]=mini(int(p.ancestor_depth.get(uid,4)),depth)
+	p.ancestor_uids=p.ancestor_depth.keys()
 	if parents.size()>0:
 		p.home_slot=region.people[parents[0]].home_slot
 		for trait_key in Profile.TRAITS:

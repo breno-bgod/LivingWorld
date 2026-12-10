@@ -50,7 +50,9 @@ func found(regions: Dictionary,source: Dictionary,geography,terrain,district,rou
 			var at: Vector2=source.center+Vector2.from_angle(float(i)*TAU/16.0)*ring
 			if at.distance_to(home)<130.0 or not geography.dry_plot(terrain,at,5.0,3.5) or not geography.tree_clear(at,2.0): continue
 			if regions.values().any(func(r): return at.distance_to(r.center)<78.0): continue
-			var candidates: Array=geography.choose_plots(terrain,at,district)
+			var existing: Array=[]
+			for region in regions.values(): existing.append_array(region.lots)
+			var candidates: Array=geography.choose_plots(terrain,at,district,4,existing)
 			if candidates.size()<3 or routes.between(source.center,at).is_empty(): continue
 			q=at
 			lots=candidates

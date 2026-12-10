@@ -9,11 +9,19 @@ static func lineage(r: Dictionary) -> void:
 		if not p.has("parent_uids"):
 			p.parent_uids=[]
 			for id in p.parents: p.parent_uids.append(r.people[id].uid)
-		if not p.has("ancestor_uids"):
-			p.ancestor_uids=p.parent_uids.duplicate()
+		if not p.has("ancestor_depth"):
+			var depths: Dictionary={}
+			for uid in p.parent_uids: depths[uid]=1
 			for id in p.parents:
-				for uid in r.people[id].get("ancestor_uids",[]):
-					if not p.ancestor_uids.has(uid): p.ancestor_uids.append(uid)
+				var parent: Dictionary=r.people[id]
+				for uid in parent.get("ancestor_depth",{}):
+					var depth: int=int(parent.ancestor_depth[uid])+1
+					if depth<=4: depths[uid]=mini(int(depths.get(uid,4)),depth)
+			# Preserve older cross-region ancestry when exact depth is unavailable.
+			for uid in p.get("ancestor_uids",[]):
+				if not depths.has(uid): depths[uid]=4
+			p.ancestor_depth=depths
+			p.ancestor_uids=depths.keys()
 		if not p.has("migration_day"): p.migration_day=-1000
 static func household(r: Dictionary,id: int,day: int) -> Array:
 	if id<0 or id>=r.people.size(): return []
@@ -33,7 +41,11 @@ static func household(r: Dictionary,id: int,day: int) -> Array:
 	ids.sort()
 	return ids
 static func move_family(source: Dictionary,target: Dictionary,ids: Array,day: int) -> bool:
+	ids=ids.duplicate()
+	ids.sort()
 	if source.id==target.id or ids.is_empty() or target.lots.is_empty(): return false
+	for i in range(1,ids.size()):
+		if ids[i]==ids[i-1]: return false
 	var live: int=target.people.filter(func(p): return p.alive).size()
 	if live+ids.size()>96 or live+ids.size()>target.lots.size()*5: return false
 	for id in ids:
@@ -67,6 +79,10 @@ static func move_family(source: Dictionary,target: Dictionary,ids: Array,day: in
 		p.migration_day=day
 		p.life.region_id=target.id
 		p.life.contacts={}
+		for event in p.life.biography:
+			var other: int=event.get("other",-1)
+			if not event.has("other_uid") and other>=0 and other<source.people.size(): event.other_uid=source.people[other].uid
+			event.other=mapping.get(other,-1)
 		p.erase("emigrated")
 		p.erase("migrated_to")
 		Chronicle.record(p,day,"migração","Mudou-se de "+source.name+" para "+target.name+".")
