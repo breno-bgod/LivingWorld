@@ -1,6 +1,7 @@
 extends RefCounted
 # Clean matte contamination once per source image. Original PNGs remain intact.
-const VERSION := "v3"
+const VERSION := "pixel_v1"
+const PixelStyle=preload("res://scripts/pixel_style.gd")
 const CACHE := "user://illustrated_cache_"+VERSION+"/"
 
 static func clean(source: Image) -> Image:
@@ -72,8 +73,8 @@ static func load_clean(path: String) -> Texture2D:
 	var cache_path := CACHE+path.get_file().get_basename()+"_"+source.get_data().hex_encode().sha256_text().substr(0,16)+".png"
 	var cached: Image
 	if FileAccess.file_exists(cache_path): cached=Image.load_from_file(cache_path)
-	if cached==null or cached.is_empty() or cached.get_size()!=source.get_size():
-		cached=clean(source)
+	if cached==null or cached.is_empty():
+		cached=PixelStyle.sprite(clean(source),path.get_file().get_basename())
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CACHE))
 		cached.save_png(cache_path)
 	cached.generate_mipmaps()

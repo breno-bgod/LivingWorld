@@ -1,6 +1,7 @@
 shader_type spatial;
-render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+render_mode cull_back, diffuse_toon, specular_disabled;
 #include "res://shaders/character_wet.gdshaderinc"
+#include "res://shaders/pixel_palette.gdshaderinc"
 
 uniform vec4 base_color : source_color = vec4(1.0);
 uniform int material_part = 0;
@@ -25,9 +26,9 @@ void fragment() {
 	float detail=wet_detail*(1.0-smoothstep(0.025,0.12,length(fwidth(relative_position))));
 	cw_surface(material_part,relative_position,n,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,
 		wetness,rain_exposure,rain_amount,weather_time,detail,wet_daylight,color,rough,spec,n,glow);
-	ALBEDO=color;
+	ALBEDO=lw_pixel_palette(color);
 	ROUGHNESS=rough;
 	SPECULAR=spec;
 	NORMAL=n;
-	EMISSION=glow;
+	EMISSION=glow*.32;
 }

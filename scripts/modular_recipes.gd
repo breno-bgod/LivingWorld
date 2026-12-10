@@ -25,6 +25,8 @@ static func size_for(id: String) -> Vector2:
 static func piece(parent: Node3D, pos: Vector3, size: Vector3, color: Color, phase: int, solid: bool=false, roll: float=0.0) -> MeshInstance3D:
 	var mesh := Geo.box(parent,pos,size,color)
 	mesh.rotation.z=roll
+	if color==STONE: Geo.pixel_surface(mesh,Color("#82745f"))
+	elif color==WOOD and size.y<.25 and size.x>1.0: Geo.pixel_surface(mesh,WOOD,1)
 	mesh.set_meta("modular_phase",phase)
 	if solid: Geo.solid(mesh)
 	return mesh

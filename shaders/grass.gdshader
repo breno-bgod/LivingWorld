@@ -1,7 +1,8 @@
 // Atlas selection and trampling adapted from the user's supplied shader.
 // Retains the prior wind concept (gennai, Grass Wind Shader, MIT).
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert, specular_disabled;
+render_mode cull_disabled, diffuse_toon, specular_disabled;
+#include "res://shaders/pixel_palette.gdshaderinc"
 
 uniform sampler2D main_texture : source_color, filter_nearest, repeat_disable;
 uniform vec2 texture_count = vec2(4.0, 4.0);
@@ -81,5 +82,6 @@ void fragment() {
 	vec3 world_n=normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.0)).xyz);
 	float transmit=pow(max(0.0,dot(-world_n,leaf_light_direction)),2.0)*blade_h;
 	EMISSION=ALBEDO*leaf_light_color*transmit*leaf_light_energy*.28;
+	ALBEDO=lw_pixel_palette(ALBEDO);
 	ROUGHNESS = 0.95;
 }

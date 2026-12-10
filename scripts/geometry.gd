@@ -4,6 +4,8 @@ const HOUSE_DEPTHS = [3.3, 3.8, 4.0]
 const HOUSE_STYLES = ["Chalé", "Casa com alpendre", "Sobrado"]
 const CelStyle=preload("res://scripts/cel_style.gd")
 const WorldScale=preload("res://scripts/world_scale.gd")
+const PixelStyle=preload("res://scripts/pixel_style.gd")
+static var pixel_surfaces: Dictionary={}
 # All meshes created in code. A shared material cache avoids duplicate resources.
 static var materials: Dictionary = {}
 static var foliage_materials: Dictionary={}
@@ -12,7 +14,9 @@ static func material(c: Color) -> StandardMaterial3D:
 	if not materials.has(c):
 		var m = StandardMaterial3D.new()
 		m.albedo_color = c
-		m.roughness = .92
+		m.roughness = .98
+		m.diffuse_mode=BaseMaterial3D.DIFFUSE_TOON
+		m.specular_mode=BaseMaterial3D.SPECULAR_DISABLED
 		CelStyle.apply_standard(m)
 		materials[c] = m
 	return materials[c]
@@ -33,7 +37,9 @@ static func foliage(parent: Node3D,p: Vector3,r: float,c: Color) -> MeshInstance
 	if not foliage_materials.has(c):
 		var mat=StandardMaterial3D.new()
 		mat.albedo_color=c
-		mat.roughness=.92
+		mat.roughness=.98
+		mat.diffuse_mode=BaseMaterial3D.DIFFUSE_TOON
+		mat.specular_mode=BaseMaterial3D.SPECULAR_DISABLED
 		mat.backlight=Color(c.r*.48,c.g*.62,c.b*.35,1.0)
 		mat.backlight_enabled=leaf_transmission
 		CelStyle.apply_standard(mat)
@@ -157,6 +163,17 @@ static func solid(piece: MeshInstance3D) -> void:
 	body.add_child(collider)
 	piece.add_child(body)
 
+static func pixel_surface(piece: MeshInstance3D, color: Color, kind: int=0) -> void:
+	var key := color.to_html()+str(kind)
+	if not pixel_surfaces.has(key):
+		var mat:=ShaderMaterial.new()
+		mat.shader=preload("res://shaders/pixel_masonry.gdshader")
+		mat.set_shader_parameter("stone_color",color)
+		mat.set_shader_parameter("mortar_color",color.darkened(.35))
+		mat.set_shader_parameter("surface_kind",kind)
+		pixel_surfaces[key]=mat
+	piece.material_override=pixel_surfaces[key]
+
 static func foundation(house: Node3D, ground: float, approach: float, length: float, terrain = null) -> void:
 	var size: Vector2 = house.get_meta("footprint")
 	var y := house.position.y
@@ -165,6 +182,7 @@ static func foundation(house: Node3D, ground: float, approach: float, length: fl
 	# stepped retaining blocks follow the local ground rather than one tall cube.
 	if terrain==null or fill<=.85:
 		var base := box(house,Vector3(0,-fill*.5,0),Vector3(size.x,fill,size.y),Color("#777264"))
+		pixel_surface(base,PixelStyle.STONE)
 		base.set_meta("phase",0)
 	else:
 		var cell := size/3.0
@@ -177,6 +195,7 @@ static func foundation(house: Node3D, ground: float, approach: float, length: fl
 					low=minf(low,terrain.height(point.x,point.z))
 				var depth := maxf(.24,y-low+.06)
 				var base := box(house,local+Vector3(0,-depth*.5,0),Vector3(cell.x+.01,depth,cell.y+.01),Color("#777264").darkened(.035*float((ix+iz)%3)))
+				pixel_surface(base,PixelStyle.STONE)
 				base.set_meta("phase",0)
 	# Keep a single simple collider, independent of the visible retaining blocks.
 	var support := box(house,Vector3(0,-fill*.5,0),Vector3(size.x,fill,size.y),Color("#777264"))
@@ -192,6 +211,7 @@ static func foundation(house: Node3D, ground: float, approach: float, length: fl
 		var top := lerpf(y, approach, float(i)/float(steps))
 		var height := maxf(.15,top-approach+.15)
 		var stair := box(house, Vector3(0,top-y-height*.5,size.y*.5+(i+.5)*depth),Vector3(1.35,height,depth+.02),Color("#847869"))
+		pixel_surface(stair,PixelStyle.STONE.lightened(.08))
 		stair.set_meta("phase", 2)
 
 static func show_house_phase(house: Node3D, phase: int) -> void:

@@ -1,3 +1,4 @@
+#include "res://shaders/pixel_palette.gdshaderinc"
 uniform float world_time = 0.0;
 uniform float storm = 0.0;
 // The gameplay water model sends the same profile used for buoyancy.
@@ -104,7 +105,7 @@ void fragment() {
 	float detail=(1.0-smoothstep(0.08,0.34,footprint))*(1.0-overview);
 	detail*=water_quality>0?1.0:0.0;
 	vec3 eye=normalize((INV_VIEW_MATRIX*vec4(VIEW,0.0)).xyz);
-	vec2 p=world_xz;
+	vec2 p=(floor(world_xz*12.0)+.5)/12.0;
 	// Three bounded local ray steps approximate the intersection with the
 	// wave height field, solely for surface shading in Detailed mode.
 	// Uses the actual orthographic camera view; never moves the shoreline.
@@ -138,7 +139,7 @@ void fragment() {
 	vec3 light=normalize(sun_direction);
 	float turbidity=clamp(sediment_load*mix(.90,.38,sea),0.0,1.0);
 	float absorption=1.0-exp(-d/(mix(2.6,4.0,sea)*water_clarity*mix(1.0,.42,turbidity)));
-	vec3 shallow=mix(vec3(0.25,0.56,0.43),vec3(0.20,0.61,0.57),sea);
+	vec3 shallow=mix(vec3(.25,.51,.46),vec3(.24,.56,.56),sea);
 	vec3 deep=mix(vec3(0.035,0.22,0.25),vec3(0.018,0.10,0.22),sea);
 	vec3 base=mix(shallow,deep,absorption)*mix(0.25,1.0,daylight);
 	base=mix(base,vec3(.26,.24,.13)*mix(.25,1.0,daylight),turbidity*.65);
@@ -153,7 +154,7 @@ void fragment() {
 	float foam=clamp(coast*foam_line*mix(0.55,0.95,sea)+crest*0.7,0.0,1.0);
 	float caustic=pow(max(0.0,sin(a+sin(b))*sin(b+cos(a))),6.0)*exp(-d*0.9);
 	color+=vec3(0.10,0.16,0.10)*caustic*edge*detail*solar_visibility;
-	float glint=pow(max(dot(refl,light),0.0),mix(120.0,35.0,storm))*solar_visibility;
+	float glint=step(.94,dot(refl,light))*solar_visibility*.55;
 	color+=sun_color*glint*0.38*edge*(1.0-storm*0.65);
 	color+=vec3(.57,.72,1.0)*pow(max(dot(refl,normalize(moon_direction)),0.0),65.0)*moon_visibility*.65*edge;
 	color=mix(color,vec3(0.82,0.89,0.86)*mix(0.28,1.0,daylight),foam*0.65);
@@ -174,6 +175,7 @@ void fragment() {
 	}
 	float haze=smoothstep(55.0,370.0,length(world_xz-water_observer))*0.26*(1.0-overview);
 	color=mix(color,horizon_color*mix(0.28,1.0,daylight),haze);
+	color=lw_pixel_palette(color);
 #ifdef WATER_WITH_SHADOWS
 	// Retain analytical reflection and water color as an emission baseline;
 	// a smaller directional component uses the engine's actual shadow attenuation.

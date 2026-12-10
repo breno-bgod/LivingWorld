@@ -1,13 +1,14 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_opaque;
 
-uniform sampler2D art_texture : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D art_texture : source_color, filter_nearest_mipmap, repeat_disable;
 uniform vec4 art_tint : source_color = vec4(1.0);
 uniform bool plant_motion = false;
 uniform vec2 wind = vec2(0.0);
 uniform vec3 player_position = vec3(-10000.0,0.0,-10000.0);
 uniform float world_time = 0.0;
 uniform vec3 scene_tint : source_color = vec3(0.84,0.86,0.82);
+#include "res://shaders/pixel_palette.gdshaderinc"
 
 void vertex() {
 	if (plant_motion) {
@@ -30,7 +31,7 @@ void fragment() {
 	// are applied once through scene_tint, rather than diffuse + ambient.
 	if (pixel.a < .58) { discard; }
 	// Edge cleanup is cached on the CPU; no neighbouring texture reads here.
-	ALBEDO = pixel.rgb * art_tint.rgb * scene_tint;
+	ALBEDO = lw_pixel_palette(pixel.rgb * art_tint.rgb * scene_tint);
 	ALPHA = pixel.a;
 	ALPHA_SCISSOR_THRESHOLD = .58;
 }

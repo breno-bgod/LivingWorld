@@ -1,8 +1,9 @@
 // VAT technique inspired by shadecore_dev; independent implementation for
 // Living World's procedurally generated character mesh. No external assets.
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx;
+render_mode cull_disabled, diffuse_toon, specular_disabled;
 #include "res://shaders/character_wet.gdshaderinc"
+#include "res://shaders/pixel_palette.gdshaderinc"
 
 uniform sampler2D vertex_animation : filter_nearest, repeat_disable;
 uniform sampler2D normal_animation : filter_nearest, repeat_disable;
@@ -75,9 +76,9 @@ void fragment() {
 	float detail=actor_detail*(1.0-smoothstep(0.025,0.12,length(fwidth(relative_position))));
 	cw_surface(actor_part,relative_position,n,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,
 		actor_wet,actor_exposure,rain_amount,weather_time,detail,wet_daylight,color,rough,spec,n,glow);
-	ALBEDO=color;
+	ALBEDO=lw_pixel_palette(color);
 	ROUGHNESS=rough;
 	SPECULAR=spec;
 	NORMAL=n;
-	EMISSION=glow;
+	EMISSION=glow*.32;
 }

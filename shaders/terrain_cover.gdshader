@@ -2,7 +2,8 @@
 // No external textures. UV.x is vegetation potential, UV.y is signed water depth
 // at zero offset, and UV2.x is the local hydrology response.
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx;
+render_mode cull_disabled, diffuse_toon, specular_disabled;
+#include "res://shaders/pixel_palette.gdshaderinc"
 
 // World-space moving cloud patches adapted from thatisuday (CC0 1.0).
 // Slope-based snow coverage adapted from rrh (CC0 1.0).
@@ -11,7 +12,7 @@ uniform float cloud_time = 0.0;
 uniform float snow_cover = 0.0;
 uniform vec2 village_center = vec2(512.0, 533.0);
 uniform float pattern_scale : hint_range(0.2, 4.0) = 1.0;
-uniform float pixel_size : hint_range(0.03, 0.5) = 0.12;
+uniform float pixel_size : hint_range(0.03, 0.5) = 0.085;
 uniform float overlay_strength : hint_range(0.0, 1.0) = 0.78;
 uniform float water_offset = 0.0;
 uniform sampler2D contact_ao_texture : filter_linear, repeat_disable;
@@ -176,8 +177,8 @@ void fragment() {
 	float detail = 1.0 - smoothstep(pixel_size * 0.65, pixel_size * 3.0, footprint);
 	vec2 pixel_p = (floor(p / pixel_size) + vec2(0.5)) * pixel_size;
 	vec2 sample_p = mix(p, pixel_p, detail);
-	float patch = noise2(p * 0.38);
-	float clump = mix(0.5, noise2(sample_p * 2.4), detail);
+	float patch = floor(noise2(sample_p * 0.38)*5.0+.5)/5.0;
+	float clump = mix(0.5, floor(noise2(sample_p * 2.4)*4.0+.5)/4.0, detail);
 	float grain = mix(0.5, hash2(floor(pixel_p / pixel_size)), detail * 0.65);
 	float mask = smoothstep(0.28, 0.66,
 		vegetation_potential * 0.65 + patch * 0.30 + clump * 0.22);
@@ -192,9 +193,15 @@ void fragment() {
 	sand *= mix(0.90, 1.10, mix(patch, clump, 0.45));
 	vec3 dry_color = clamp(mix(dry_ground,sand,shore),vec3(0.0),vec3(1.0));
 	float path = village_path(ground_xz) * (1.0-smoothstep(0.0,0.12,depth));
-	vec3 dusty_clay = vec3(0.56,0.42,0.28) * mix(0.94,1.04,clump);
+	vec3 dusty_clay = vec3(0.58,0.46,0.32) * mix(0.89,1.10,clump);
 	dusty_clay *= mix(0.85,1.05,grain);
-	dry_color = mix(dry_color, dusty_clay, path * 0.92);
+	// Small world-aligned clusters, never an overlay pasted over grass.
+	vec2 tile=floor(ground_xz*12.0);
+	vec2 group=floor(tile/vec2(4.0,3.0));
+	float speck=hash2(group);
+	float tuft=step(.68,speck)*step(.35,hash2(tile))*land*(1.0-path)*detail;
+	dry_color*=1.0-tuft*.16;
+	dry_color=mix(dry_color, dusty_clay, floor(path*5.0+.5)/5.0*.92);
 	// Use the actual terrain normal, not the source shader's flat +Y floor.
 	vec3 n_world = normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.0)).xyz);
 	float flatness = smoothstep(0.65,0.97,abs(n_world.y));
@@ -233,7 +240,7 @@ void fragment() {
 	// Approximate a thin water film: retain some substrate color, flatten the
 	// local reflection normal, and use an inexpensive analytic sky reflection.
 	vec3 pool_color = mix(film_color,puddle_water_color,0.48);
-	ALBEDO = mix(film_color,pool_color,puddle);
+	ALBEDO = lw_pixel_palette(mix(film_color,pool_color,puddle));
 	ROUGHNESS = mix(mix(0.95,0.24,wet_patch),0.045,puddle);
 	SPECULAR = mix(mix(0.08,0.75,wet_patch),0.92,puddle);
 	vec3 surface_normal = normalize(mix(n_world,vec3(0.0,1.0,0.0),puddle*0.85));
@@ -266,5 +273,5 @@ void fragment() {
 			ALBEDO*=1.0-occlusion*.25;
 		}
 	}
-	EMISSION = emission_color;
+	EMISSION = emission_color*.4;
 }

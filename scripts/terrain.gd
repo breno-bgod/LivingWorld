@@ -287,8 +287,8 @@ func ground_cover(x: float,z: float) -> float:
 func ground_dry_color(x: float,z: float) -> Color:
 	var y = height(x,z)
 	var n = noise_at(x/19,z/19,world_seed+49)
-	var grass = Color(.37,.54,.31).lerp(Color(.64,.65,.35),1.0-smoothstep(.27,.48,wet(x,z)))
-	grass = grass.lerp(Color(.49,.50,.46),smoothstep(95.,116.,y))
+	var grass = Color("#526c43").lerp(Color("#9ba563"),1.0-smoothstep(.27,.48,wet(x,z)))
+	grass = grass.lerp(Color("#858474"),smoothstep(95.,116.,y))
 	return grass * (0.87+n*.23)
 
 func ground_color(x: float,z: float) -> Color:

@@ -23,6 +23,10 @@ const WaterReflection = preload("res://scripts/water_reflection.gd")
 const FishEcology = preload("res://scripts/fish_ecology.gd")
 const LeafDrift = preload("res://scripts/leaf_drift.gd")
 const CelStyle=preload("res://scripts/cel_style.gd")
+const PixelStyle=preload("res://scripts/pixel_style.gd")
+var pixel_layer: CanvasLayer
+var pixel_material: ShaderMaterial
+var pixel_resolution := 360.0
 const SunShafts=preload("res://scripts/sun_shafts.gd")
 const LocalLights=preload("res://scripts/local_lights.gd")
 const ContactAO=preload("res://scripts/contact_ao.gd")
@@ -98,8 +102,8 @@ var soil_wetness: float:
 var puddle_storage: float:
 	get: return weather.puddle_storage
 var puddles_enabled = true
-var rain_quality = 1
-var character_wet_detail = true
+var rain_quality = 0
+var character_wet_detail = false
 var hydro_clock = 0.0
 var inland_target = 0.0
 var tide_target = 0.0
@@ -237,6 +241,7 @@ func _ready() -> void:
 	add_child(reflection)
 	reflection.setup(terrain,atmosphere)
 	society.sync_visuals(player.position,npc_visual_radius(),camera_overview)
+	create_pixel_world()
 	create_ui()
 	if not resume.is_empty():
 		status.text = "Partida recuperada da cópia de segurança." if resume.backup else "Partida carregada."
@@ -290,7 +295,7 @@ func set_cel_style(index: int) -> void:
 		CelStyle.apply_standard(leaf_drift.batch.material_override as StandardMaterial3D)
 	if is_instance_valid(status):
 		if ok:
-			status.text=["Iluminação natural","Anime suave","Anime marcado"][cel_mode]
+			status.text=["Iluminação pixel base","Anime suave","Anime marcado"][cel_mode]
 		else:
 			status.text="Alguns materiais mantiveram a iluminação anterior. Confira o depurador."
 
@@ -520,7 +525,7 @@ func set_water_shadows(enabled: bool) -> void:
 
 func configure_shadows() -> void:
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if shadow_mode==2 else DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance=260.0
+	sun.directional_shadow_max_distance=100.0 if shadow_mode<2 else 180.0
 	sun.directional_shadow_fade_start=.90
 	sun.directional_shadow_split_1=.58
 	sun.directional_shadow_blend_splits=false
@@ -555,7 +560,7 @@ func update_atmosphere() -> void:
 	sun.light_energy=moon_energy if moon_active else solar_energy
 	sun.shadow_enabled=shadow_mode>0 and not camera_overview and maxf(solar_energy,moon_energy)>.035
 	sun.shadow_opacity=lerpf(.88,.34,storm)
-	sun.shadow_blur=lerpf(1.0,1.7,storm)
+	sun.shadow_blur=lerpf(.25,.65,storm)
 	if terrain.water_material:
 		var mat: ShaderMaterial=terrain.water_material
 		mat.set_shader_parameter("world_time",fmod(world_time,8192.0))
@@ -972,8 +977,22 @@ func button(parent: Control,title: String,callback: Callable) -> Button:
 	b.pressed.connect(callback)
 	return b
 
+func create_pixel_world() -> void:
+	pixel_layer=CanvasLayer.new()
+	pixel_layer.layer=0
+	add_child(pixel_layer)
+	var screen:=ColorRect.new()
+	pixel_layer.add_child(screen)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pixel_material=ShaderMaterial.new()
+	pixel_material.shader=preload("res://shaders/pixel_world.gdshader")
+	pixel_material.set_shader_parameter("virtual_height",pixel_resolution)
+	screen.material=pixel_material
+
 func create_ui() -> void:
 	var canvas=CanvasLayer.new()
+	canvas.layer=1
 	add_child(canvas)
 	var root=Control.new()
 	canvas.add_child(root)
@@ -1100,12 +1119,22 @@ func create_ui() -> void:
 	)
 	box.add_child(leaf_option)
 	var cel_option=OptionButton.new()
-	cel_option.add_item("Iluminação: natural",0)
+	cel_option.add_item("Iluminação: pixel base",0)
 	cel_option.add_item("Iluminação: anime suave",1)
 	cel_option.add_item("Iluminação: anime marcada",2)
 	cel_option.select(cel_mode)
 	cel_option.item_selected.connect(set_cel_style)
 	box.add_child(cel_option)
+	var pixel_option:=OptionButton.new()
+	pixel_option.add_item("Pixel: fino (480 linhas)",0)
+	pixel_option.add_item("Pixel: padrão (360 linhas)",1)
+	pixel_option.add_item("Pixel: clássico (240 linhas)",2)
+	pixel_option.select(1)
+	pixel_option.item_selected.connect(func(index: int):
+		pixel_resolution=float([480,360,240][index])
+		pixel_material.set_shader_parameter("virtual_height",pixel_resolution)
+	)
+	box.add_child(pixel_option)
 	var shadow_option=OptionButton.new()
 	shadow_option.add_item("Sombras solares: desligadas",0)
 	shadow_option.add_item("Sombras solares: leves",1)

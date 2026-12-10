@@ -103,7 +103,8 @@ func spawn(id: String, plot: Dictionary) -> void:
 	var size: Vector2=plot.size
 	if Recipes.has_recipe(id):
 		var foundation_fill := maxf(.12,root.position.y-float(plot.low))
-		Geo.box(root,Vector3(0,-foundation_fill*.5,0),Vector3(size.x,foundation_fill,size.y),Color("#777264"))
+		var base:=Geo.box(root,Vector3(0,-foundation_fill*.5,0),Vector3(size.x,foundation_fill,size.y),Color("#777264"))
+		Geo.pixel_surface(base,Color("#82745f"))
 		Recipes.build(root,id)
 		active[id]=root
 		return
@@ -123,5 +124,6 @@ func spawn(id: String, plot: Dictionary) -> void:
 	collision.position.y=1.4
 	root.add_child(collision)
 	var fill := maxf(.12,root.position.y-float(plot.low))
-	Geo.box(root,Vector3(0,-fill*.5,0),Vector3(size.x,fill,size.y),Color("#777264"))
+	var base:=Geo.box(root,Vector3(0,-fill*.5,0),Vector3(size.x,fill,size.y),Color("#777264"))
+	Geo.pixel_surface(base,Color("#82745f"))
 	active[id]=root

@@ -9,6 +9,7 @@ const Parts=preload("res://scripts/modular_parts.gd")
 const Recipes=preload("res://scripts/modular_recipes.gd")
 const Trees=preload("res://scripts/trees.gd")
 const WorldScale=preload("res://scripts/world_scale.gd")
+const PixelStyle=preload("res://scripts/pixel_style.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -23,6 +24,7 @@ func run() -> void:
 	# Every committed PNG must decode; run the same cleanup used by gameplay.
 	var count := 0
 	var changed := 0
+	var styled := 0
 	var dir := DirAccess.open("res://assets/vegetation_local")
 	check(dir!=null,"asset directory")
 	if dir!=null:
@@ -34,10 +36,14 @@ func run() -> void:
 			var cleaned := Cleanup.clean(img)
 			check(cleaned!=null and cleaned.get_size()==img.get_size(),"dimensions "+file)
 			check(cleaned.get_format()==Image.FORMAT_RGBA8,"RGBA "+file)
+			var sprite := PixelStyle.sprite(cleaned,file.get_basename())
+			check(maxi(sprite.get_width(),sprite.get_height())<=PixelStyle.texture_limit(file.get_basename()),"pixel density "+file)
+			check(sprite.get_format()==Image.FORMAT_RGBA8,"pixel format "+file)
+			styled+=1
 			count+=1
 			if cleaned.get_data()!=img.get_data(): changed+=1
 	check(count==190,"all 190 PNGs")
-	print("ASSET AUDIT: ",count," processed, ",changed," changed in memory")
+	print("ASSET AUDIT: ",count," processed, ",changed," changed in memory, ",styled," pixel styled")
 	check(Buildings.ENTRIES.size()==58,"58 buildings")
 	check(Parts.entries().size()==82,"82 modular parts")
 	for entry in Buildings.ENTRIES:
