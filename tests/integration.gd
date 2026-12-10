@@ -76,6 +76,31 @@ func run() -> void:
 	check(t.prepare_lot(p,PI*.25,Vector2(4,3)) and t.lot_pads.size()==1,"duplicate pad")
 	t.flush_lots()
 	check(is_instance_valid(t.terrain_node),"graded mesh")
+	check(t.resident_sectors.size()==25 and t.ground_sectors.size()==25,"bounded initial terrain sectors")
+	var revision: int=t.water_revision
+	var held: MeshInstance3D=t.ground_sectors[Vector2i(4,4)]
+	t.refresh_sectors(Vector3(650,0,520),false)
+	check(t.ground_sectors[Vector2i(4,4)]==held,"overlapping terrain reused")
+	check(not t.resident_sectors.has(Vector2i(2,4)) and t.resident_sectors.has(Vector2i(7,4)),"sector transition loads and unloads")
+	check(t.water_revision==revision,"streaming does not change hydrology revision")
+	var loads: int=t.sector_loads
+	t.refresh_sectors(Vector3(660,0,525),false)
+	check(t.sector_loads==loads,"same sector no rebuild")
+	t.refresh_sectors(Vector3(30,0,30),false)
+	check(t.resident_sectors.size()==9,"world edge clipped")
+	t.refresh_sectors(Vector3(30,0,30),true)
+	check(t.ground_sectors.size()==64,"overview renders full existing map")
+	t.refresh_sectors(Vector3(512,0,520),false)
+	check(t.ground_sectors.size()==25 and absf(t.height(p.x,p.z)-original)<.12,"overview exit preserves graded height")
+	# The existing global heightfield is authoritative, including boundaries.
+	for key in t.ground_sectors:
+		var mesh: ArrayMesh=t.ground_sectors[key].mesh
+		var vertices: PackedVector3Array=mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for vertex in vertices:
+			if absf(vertex.y-t.height(vertex.x,vertex.z))>.002:
+				check(false,"sector vertex height continuity")
+				break
+	print("SECTOR TEST: 25 local / 64 overview; shared terrain; hydrology revision unchanged")
 	var fixture:=Node3D.new()
 	root.add_child(fixture)
 	var lot:=Geo.house(fixture,Vector3(p.x,original+.12,p.z),0)

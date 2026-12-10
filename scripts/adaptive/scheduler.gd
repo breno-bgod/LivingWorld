@@ -9,6 +9,7 @@ var summaries: Dictionary={}
 var last_active_steps:=0
 var last_dormant_steps:=0
 var positioned:=false
+var topology_size: int=-1
 func setup(regions: Dictionary,day: int) -> void:
 	events.ensure(regions,day)
 	for r in regions.values(): cache(r)
@@ -17,8 +18,9 @@ func cache(r: Dictionary) -> void:
 	summaries[r.id]["last_day"]=r.last_day
 func update(observer: Vector3,world,day: int,force: bool=true) -> void:
 	var point:=Vector2(observer.x,observer.z)
-	if not force and positioned and point.distance_squared_to(activation.observer)<64.0: return
+	if not force and positioned and topology_size==world.regions.size() and point.distance_squared_to(activation.observer)<64.0: return
 	positioned=true
+	topology_size=world.regions.size()
 	activation.update(point,world.regions,world.home)
 	for id in activation.active:
 		if world.regions.has(id):

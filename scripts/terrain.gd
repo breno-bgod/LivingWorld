@@ -9,8 +9,20 @@ var world_seed = 7241
 var water_offset = 0.0
 var tide_offset = 0.0
 var water_revision = 0
-var water_node: MeshInstance3D
-var terrain_node: MeshInstance3D
+# Shared heightfield; only the render meshes are sectorized.
+const SECTOR_CELLS: int=12
+const SECTOR_COUNT: int=8
+const SECTOR_SIZE: float=128.0
+const STREAM_RING: int=2
+var water_node: Node3D
+var terrain_node: Node3D
+var ground_sectors: Dictionary={}
+var water_sectors: Dictionary={}
+var resident_sectors: Dictionary={}
+var stream_cell:=Vector2i(-1,-1)
+var stream_overview:=false
+var sector_loads:=0
+var sector_unloads:=0
 var water_material: ShaderMaterial
 var terrain_material: ShaderMaterial
 var heights = PackedFloat32Array()
@@ -344,15 +356,81 @@ func apply_sediment() -> bool:
 	build_water()
 	return true
 
+func sector_at(point: Vector2) -> Vector2i:
+	return Vector2i(clampi(floori(point.x/SECTOR_SIZE),0,SECTOR_COUNT-1),clampi(floori(point.y/SECTOR_SIZE),0,SECTOR_COUNT-1))
+
+func desired_sectors(cell: Vector2i,overview: bool) -> Dictionary:
+	var result: Dictionary={}
+	var lo:=Vector2i.ZERO if overview else Vector2i(maxi(0,cell.x-STREAM_RING),maxi(0,cell.y-STREAM_RING))
+	var hi:=Vector2i(SECTOR_COUNT-1,SECTOR_COUNT-1) if overview else Vector2i(mini(SECTOR_COUNT-1,cell.x+STREAM_RING),mini(SECTOR_COUNT-1,cell.y+STREAM_RING))
+	for z in range(lo.y,hi.y+1):
+		for x in range(lo.x,hi.x+1): result[Vector2i(x,z)]=true
+	return result
+
+func ensure_render_roots() -> void:
+	if not is_instance_valid(terrain_node):
+		terrain_node=Node3D.new()
+		terrain_node.name="TerrainSectors"
+		add_child(terrain_node)
+	if not is_instance_valid(water_node):
+		water_node=Node3D.new()
+		water_node.name="WaterSectors"
+		add_child(water_node)
+	if not terrain_material:
+		terrain_material=ShaderMaterial.new()
+		terrain_material.shader=preload("res://shaders/terrain_cover.gdshader")
+	if not water_material:
+		water_material=ShaderMaterial.new()
+		water_material.shader=preload("res://shaders/water.gdshader")
+		WaterMotion.apply_profile(water_material)
+	terrain_material.set_shader_parameter("seed_offset",Vector2(float(world_seed % 997)*.137,float(world_seed % 613)*.271))
+	terrain_material.set_shader_parameter("water_offset",water_offset)
+	terrain_material.set_shader_parameter("tide_offset",tide_offset)
+	terrain_material.set_shader_parameter("village_center",VILLAGE)
+
+func release_sector(table: Dictionary,key: Vector2i) -> void:
+	if not table.has(key): return
+	var node: Variant=table[key]
+	if is_instance_valid(node):
+		node.hide()
+		node.queue_free()
+	table.erase(key)
+
+func refresh_sectors(position: Vector3,overview: bool=false) -> void:
+	var cell:=sector_at(Vector2(position.x,position.z))
+	if cell==stream_cell and overview==stream_overview and not resident_sectors.is_empty(): return
+	stream_cell=cell
+	stream_overview=overview
+	var wanted:=desired_sectors(cell,overview)
+	ensure_render_roots()
+	for key in resident_sectors.keys():
+		if wanted.has(key): continue
+		release_sector(ground_sectors,key)
+		release_sector(water_sectors,key)
+		resident_sectors.erase(key)
+		sector_unloads+=1
+	for key in wanted:
+		if resident_sectors.has(key): continue
+		build_ground_sector(key)
+		build_water_sector(key)
+		resident_sectors[key]=true
+		sector_loads+=1
+
 func build_terrain() -> void:
 	rebuild_lot_cells()
-	if is_instance_valid(terrain_node):
-		terrain_node.hide()
-		terrain_node.queue_free()
+	ensure_render_roots()
+	if resident_sectors.is_empty():
+		stream_cell=sector_at(VILLAGE)
+		resident_sectors=desired_sectors(stream_cell,false)
+	for key in resident_sectors:
+		release_sector(ground_sectors,key)
+		build_ground_sector(key)
+
+func build_ground_sector(key: Vector2i) -> void:
 	var st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for j in range(GRID):
-		for i in range(GRID):
+	for j in range(key.y*SECTOR_CELLS,mini(GRID,(key.y+1)*SECTOR_CELLS)):
+		for i in range(key.x*SECTOR_CELLS,mini(GRID,(key.x+1)*SECTOR_CELLS)):
 			var divisions := LOT_SUBDIV if lot_cells.has(Vector2i(i,j)) else 1
 			for sz in range(divisions):
 				for sx in range(divisions):
@@ -364,17 +442,12 @@ func build_terrain() -> void:
 						st.set_uv2(Vector2(sample(factors,p.x,p.z),puddle_basin(p.x,p.z)))
 						st.add_vertex(p)
 	st.generate_normals()
-	var mesh = st.commit()
-	terrain_node = MeshInstance3D.new()
-	terrain_node.mesh = mesh
-	if not terrain_material:
-		terrain_material = ShaderMaterial.new()
-		terrain_material.shader = preload("res://shaders/terrain_cover.gdshader")
-	terrain_material.set_shader_parameter("seed_offset",Vector2(float(world_seed % 997)*.137,float(world_seed % 613)*.271))
-	terrain_material.set_shader_parameter("water_offset",water_offset)
-	terrain_material.set_shader_parameter("village_center", VILLAGE)
-	terrain_node.material_override = terrain_material
-	add_child(terrain_node)
+	var node:=MeshInstance3D.new()
+	node.name="Ground_%d_%d" % [key.x,key.y]
+	node.mesh=st.commit()
+	node.material_override=terrain_material
+	terrain_node.add_child(node)
+	ground_sectors[key]=node
 
 func clip_triangle(points: Array) -> Array:
 	var out = []
@@ -387,19 +460,19 @@ func clip_triangle(points: Array) -> Array:
 	return out
 
 func build_water() -> void:
-	if terrain_material:
-		terrain_material.set_shader_parameter("water_offset",water_offset)
-		terrain_material.set_shader_parameter("tide_offset",tide_offset)
+	ensure_render_roots()
+	# Hydrology revision changes only for changed world data, not streaming.
 	water_revision+=1
-	if is_instance_valid(water_node):
-		water_node.hide()
-		water_node.queue_free()
-		water_node=null
+	for key in resident_sectors:
+		release_sector(water_sectors,key)
+		build_water_sector(key)
+
+func build_water_sector(key: Vector2i) -> void:
 	var st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var count = 0
-	for j in range(GRID):
-		for i in range(GRID):
+	for j in range(key.y*SECTOR_CELLS,mini(GRID,(key.y+1)*SECTOR_CELLS)):
+		for i in range(key.x*SECTOR_CELLS,mini(GRID,(key.x+1)*SECTOR_CELLS)):
 			var divisions := LOT_SUBDIV if lot_cells.has(Vector2i(i,j)) else 1
 			for sz in range(divisions):
 				for sx in range(divisions):
@@ -417,15 +490,15 @@ func build_water() -> void:
 								st.set_uv2(Vector2(zones.y,0.0))
 								st.add_vertex(Vector3(v.x,v.y,v.z))
 								count+=1
-	if count == 0: return
+	if count==0:
+		water_sectors[key]=null
+		return
 	st.generate_normals()
-	water_node = MeshInstance3D.new()
-	water_node.mesh = st.commit()
-	if not water_material:
-		water_material = ShaderMaterial.new()
-		water_material.shader = preload("res://shaders/water.gdshader")
-		WaterMotion.apply_profile(water_material)
-	water_node.material_override = water_material
-	water_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	water_node.extra_cull_margin = 1.0
-	add_child(water_node)
+	var node:=MeshInstance3D.new()
+	node.name="Water_%d_%d" % [key.x,key.y]
+	node.mesh=st.commit()
+	node.material_override=water_material
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.extra_cull_margin=1.0
+	water_node.add_child(node)
+	water_sectors[key]=node

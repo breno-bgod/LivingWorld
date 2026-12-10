@@ -1,6 +1,6 @@
 extends RefCounted
 const HOME: String="vila_inicial"
-const SECTOR_SIZE: float=128.0
+const SECTOR_SIZE: float=preload("res://scripts/terrain.gd").SECTOR_SIZE
 var radius: float=512.0
 var active: Dictionary={}
 var observer: Vector2=Vector2.ZERO
