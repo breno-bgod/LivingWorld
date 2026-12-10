@@ -1,0 +1,99 @@
+extends RefCounted
+const Demography=preload("res://scripts/chronicles/demography.gd")
+var events: Array=[]
+var years: Array=[]
+var states: Dictionary={}
+var last_day:=-1
+var home_day:=-1
+var baseline:=0
+var annual_trade: Dictionary={}
+func record(day: int,id: String,kind: String,message: String) -> void:
+	events.append({"day":day,"region":id,"kind":kind,"text":message})
+func initialize(regions: Dictionary,day: int) -> void:
+	baseline=day
+	last_day=day
+	for r in regions.values():
+		var state:=Demography.measure(r)
+		states[r.id]=state
+		record(day,r.id,"registro","Início do arquivo histórico de "+r.name+".")
+		years.append({"day":day,"region":r.id,"stats":state.duplicate(true),"trade":0})
+func import_retained(politics: Array,expansion: Array) -> void:
+	# Older saves contain only the recent operational logs. Do not fabricate lost history.
+	for source in [politics,expansion]:
+		for event in source:
+			record(int(event.day),str(event.region),str(event.kind),str(event.text))
+	events.sort_custom(func(a,b): return a.day<b.day)
+func measure(day: int,id: String,name: String,state: Dictionary) -> void:
+	var old: Dictionary=states.get(id,{})
+	if old.is_empty():
+		record(day,id,"fundação","Novo assentamento registrado: "+name+".")
+	elif int(old.population)>0 and int(state.population)==0:
+		record(day,id,"declínio",name+" ficou sem habitantes vivos.")
+	elif int(old.population)==0 and int(state.population)>0:
+		record(day,id,"retorno",name+" voltou a ter habitantes.")
+	if not old.is_empty() and int(old.population)>0 and int(state.population)>0 and int(state.population)%10==0 and int(old.population)<int(state.population):
+		record(day,id,"população",name+" alcançou %d habitantes." % state.population)
+	states[id]=state
+	if day%360==0 or old.is_empty():
+		years.append({"day":day,"region":id,"stats":state.duplicate(true),"trade":int(annual_trade.get(id,0))})
+		annual_trade[id]=0
+func daily(regions: Dictionary,day: int,politics: Array,expansion: Array,trade: Array) -> void:
+	if day<=last_day: return
+	for source in [politics,expansion]:
+		for event in source:
+			if int(event.day)>last_day and int(event.day)<=day:
+				record(int(event.day),str(event.region),str(event.kind),str(event.text))
+	for tx in trade:
+		if int(tx.day)<=last_day or int(tx.day)>day or not tx.delivered: continue
+		for id in [tx.from,tx.to]: annual_trade[id]=int(annual_trade.get(id,0))+1
+	for r in regions.values(): measure(day,r.id,r.name,Demography.measure(r))
+	last_day=day
+func capture_home(village,day: int) -> void:
+	if day<=home_day: return
+	measure(day,"vila_inicial","Vila inicial",Demography.home(village))
+	home_day=day
+func query(region: String="",kind: String="",offset: int=0,limit: int=60) -> Array:
+	var result: Array=[]
+	var skipped:=0
+	for i in range(events.size()-1,-1,-1):
+		var event: Dictionary=events[i]
+		if region!="" and event.region!=region: continue
+		if kind!="" and event.kind!=kind: continue
+		if skipped<offset: skipped+=1; continue
+		result.append(event)
+		if result.size()>=limit: break
+	return result
+func yearly(region: String="") -> String:
+	var lines: Array[String]=[]
+	for row in years:
+		if region!="" and row.region!=region: continue
+		var s: Dictionary=row.stats
+		lines.append("Dia %d · %s · População %d (%d crianças, %d idosos) · Nascimentos %d · Mortes %d · Casas %d · Tesouro %d · Entregas %d" % [row.day,row.region,s.population,s.children,s.elders,s.births,s.deaths,s.homes,s.treasury,row.trade])
+	return "\n".join(lines)
+func snapshot() -> Dictionary:
+	return {"version":1,"events":events.duplicate(true),"years":years.duplicate(true),"states":states.duplicate(true),"last_day":last_day,"home_day":home_day,"baseline":baseline,"annual_trade":annual_trade.duplicate(true)}
+func restore(data: Dictionary) -> void:
+	events=data.events.duplicate(true)
+	years=data.years.duplicate(true)
+	states=data.states.duplicate(true)
+	last_day=data.last_day
+	home_day=data.home_day
+	baseline=data.baseline
+	annual_trade=data.annual_trade.duplicate(true)
+static func valid(data: Dictionary) -> bool:
+	if data.get("version")!=1: return false
+	for key in ["last_day","home_day","baseline"]:
+		if not data.get(key) is int: return false
+	for key in ["states","annual_trade"]:
+		if not data.get(key) is Dictionary: return false
+	for key in ["events","years"]:
+		if not data.get(key) is Array: return false
+	for event in data.events:
+		if not event is Dictionary or not event.get("day") is int or not event.get("region") is String or not event.get("kind") is String or not event.get("text") is String: return false
+	for row in data.years:
+		if not row is Dictionary or not row.get("day") is int or not row.get("region") is String or not row.get("stats") is Dictionary or not row.get("trade") is int: return false
+		for key in ["population","children","elders","births","deaths","homes","treasury"]:
+			if not row.stats.get(key) is int: return false
+	for state in data.states.values():
+		if not state is Dictionary or not state.get("population") is int: return false
+	return true

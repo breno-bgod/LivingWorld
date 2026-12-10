@@ -231,6 +231,7 @@ func _ready() -> void:
 	add_child(continent)
 	continent.setup(terrain,forest,building_district,society.center,salina,seed_value,day)
 	if not resume.is_empty(): continent.restore(resume.data.get("continent",{}))
+	continent.chronicles.capture_home(society,day)
 	add_child(landscape_effects)
 	landscape_effects.setup(terrain, society.center, seed_value)
 	local_lights=LocalLights.new()
@@ -727,6 +728,7 @@ func advance_day() -> void:
 		var workers: int=society.people.filter(func(p): return p.alive and p.age>=18 and p.age<65 and p.health>40).size()
 		continent.advance_day(day,rainfall(),temperature(),{"live":live,"workers":workers,"houses":society.houses.size(),"food":society.food})
 		society.food+=continent.ecosystem.claim_home(day)
+		continent.chronicles.capture_home(society,day)
 
 func rest_at_home(house: Node3D) -> String:
 	if house.get_meta("ruined", false) or terrain.depth(house.position.x, house.position.z) > 0.18:
@@ -1093,6 +1095,7 @@ func create_ui() -> void:
 	button(box,"Explorar / mapa",func(): camera_overview=not camera_overview)
 	button(box,"Mapa político do continente",show_continent_map)
 	button(box,"Ecossistema · fauna e criação",show_ecosystem)
+	button(box,"Crônicas do mundo · história e famílias",show_world_chronicles)
 	button(box,"Zoom +",func(): zoom=maxf(8.,zoom-2.))
 	button(box,"Zoom −",func(): zoom=minf(45.,zoom+2.))
 	button(box,"Clima natural",func(): climate=0)
@@ -1570,3 +1573,14 @@ func show_ecosystem() -> void:
 	label.text=continent.ecosystem.report()
 	scroll.add_child(label)
 	continent_dialog.popup_centered(Vector2i(480,430))
+
+func show_world_chronicles() -> void:
+	if not is_instance_valid(continent): return
+	if is_instance_valid(continent_dialog): continent_dialog.free()
+	continent_dialog=AcceptDialog.new()
+	add_child(continent_dialog)
+	continent_dialog.title="Crônicas do mundo"
+	var browser=preload("res://scripts/chronicles/browser.gd").new()
+	continent_dialog.add_child(browser)
+	browser.setup(continent,society)
+	continent_dialog.popup_centered(Vector2i(580,460))
