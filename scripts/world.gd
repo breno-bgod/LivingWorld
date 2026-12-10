@@ -401,7 +401,7 @@ func _physics_process(dt: float) -> void:
 		desired+=terrain.water_current(old.x,old.z,world_time,storm)
 	if body_actions.state=="dive":
 		desired=body_actions.direction*3.0/rate
-	var attempted:=desired.length()*rate*dt
+	var attempted: float=desired.length()*rate*dt
 	player.velocity=desired*rate
 	if desired.length_squared()>.000001: player.move_and_slide()
 	var actual:=Vector2(player.position.x-old.x,player.position.z-old.z).length()
