@@ -171,9 +171,9 @@ func find_initial_house_lot(desired: Vector3,yaw: float,style: int) -> Vector3:
 				if blocked: continue
 				var low: float=terrain.height(q.x,q.z)
 				var high := low
-				var dry := terrain.depth(q.x,q.z)<.05
+				var dry: bool = terrain.depth(q.x,q.z)<.05
 				for local in [Vector3(-size.x*.5,0,-size.y*.5),Vector3(size.x*.5,0,-size.y*.5),Vector3(-size.x*.5,0,size.y*.5),Vector3(size.x*.5,0,size.y*.5),Vector3(0,0,size.y*.5+1.2)]:
-					var pt := q+rotation*local
+					var pt: Vector3 = q+rotation*local
 					var h: float=terrain.height(pt.x,pt.z)
 					low=minf(low,h)
 					high=maxf(high,h)

@@ -220,7 +220,7 @@ static func show_house_phase(house: Node3D, phase: int) -> void:
 static func update_house_occlusion(house: Node3D, observer: Vector3) -> void:
 	var size: Vector2=house.get_meta("footprint")
 	var p := house.to_local(observer)
-	var inside := absf(p.x)<size.x*.5-.15 and absf(p.z)<size.y*.5-.15 and p.y>=-.35 and p.y<3.0 and house.get_meta("phase",-1)>=3 and not house.get_meta("ruined",false)
+	var inside: bool = absf(p.x)<size.x*.5-.15 and absf(p.z)<size.y*.5-.15 and p.y>=-.35 and p.y<3.0 and house.get_meta("phase",-1)>=3 and not house.get_meta("ruined",false)
 	if inside==house.get_meta("viewer_inside",false): return
 	house.set_meta("viewer_inside",inside)
 	show_house_phase(house,int(house.get_meta("phase",3)))
