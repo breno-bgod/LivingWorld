@@ -21,5 +21,3 @@ export_credentials.cfg
 Thumbs.db
 .DS_Store
 
-# Optional third-party reference artwork, local evaluation only
-/assets/vegetation_local/
