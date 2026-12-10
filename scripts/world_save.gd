@@ -63,6 +63,7 @@ static func snapshot(world) -> Dictionary:
 		"sandbox":properties(village.sandbox,SANDBOX_FIELDS),
 		"economy":properties(village.economy,village.economy.FIELDS),
 		"commerce":village.commerce.snapshot(),
+		"continent":world.continent.snapshot(),
 		"farm":properties(village.economy.farm,village.economy.farm.FIELDS),
 		"council":properties(village.council,village.council.FIELDS),
 		"salina":properties(world.salina,world.salina.FIELDS),
@@ -123,6 +124,8 @@ static func valid(data: Dictionary) -> bool:
 		for key in preload("res://scripts/village_economy.gd").FIELDS:
 			if not data.economy.has(key): return false
 	if data.has("commerce") and not data.commerce is Dictionary: return false
+	if data.has("continent"):
+		if not data.continent is Dictionary or not preload("res://scripts/continent/engine.gd").valid(data.continent): return false
 	for section in ["farm","council","salina"]:
 		if data.has(section) and not data[section] is Dictionary: return false
 	for site in data.sites:

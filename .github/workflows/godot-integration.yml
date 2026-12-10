@@ -44,6 +44,13 @@ jobs:
           Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/economy_simulation.gd 2>&1 | tee /tmp/economy.log
           if grep -E 'SCRIPT ERROR|Parse Error|ECONOMY TEST FAILED' /tmp/economy.log; then exit 1; fi
           grep -F 'ECONOMY SIMULATION: 0 failures' /tmp/economy.log
+      - name: Continental territories and two-year simulation
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/continent_simulation.gd 2>&1 | tee /tmp/continent.log
+          if grep -E 'SCRIPT ERROR|Parse Error|CONTINENT TEST FAILED' /tmp/continent.log; then exit 1; fi
+          grep -F 'CONTINENT SIMULATION: 0 failures' /tmp/continent.log
       - name: Smoke test actual scene
         shell: bash
         run: |

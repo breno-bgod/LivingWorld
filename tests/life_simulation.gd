@@ -109,5 +109,6 @@ func run() -> void:
 	check(restored_village.family.tree.children[4].has(restored_child.id),"rebuilt genealogy after load")
 	check(restored_village.people[0].partner==1,"restored union")
 	check(restored_village.commerce.snapshot()==saved.commerce,"commerce snapshot restored")
+	check(resumed.continent.snapshot()==saved.continent,"continent persisted in real reload")
 	print("LIFE SIMULATION: ",failures," failures; ",original_day," days; ",historical_count," historical residents")
 	quit(0 if failures==0 else 1)

@@ -4,6 +4,10 @@ const RegionalRoute = preload("res://scripts/regional_route.gd")
 const SocialMemory = preload("res://scripts/social_memory.gd")
 const WorldSave = preload("res://scripts/world_save.gd")
 const Terrain = preload("res://scripts/terrain.gd")
+const ContinentalEngine=preload("res://scripts/continent/engine.gd")
+const ContinentMap=preload("res://scripts/continent/map_view.gd")
+var continent: ContinentalEngine
+var continent_dialog: AcceptDialog
 const Forest = preload("res://scripts/trees.gd")
 const Actor = preload("res://scripts/actor.gd")
 const Society = preload("res://scripts/society.gd")
@@ -223,6 +227,10 @@ func _ready() -> void:
 	terrain.flush_lots()
 	add_child(building_district)
 	building_district.setup(terrain,forest,society.center)
+	continent=ContinentalEngine.new()
+	add_child(continent)
+	continent.setup(terrain,forest,building_district,society.center,salina,seed_value,day)
+	if not resume.is_empty(): continent.restore(resume.data.get("continent",{}))
 	add_child(landscape_effects)
 	landscape_effects.setup(terrain, society.center, seed_value)
 	local_lights=LocalLights.new()
@@ -273,7 +281,9 @@ func screen_direction(v: Vector2) -> Vector3:
 func base_height(x: float,z: float) -> float:
 	var h=terrain.height(x,z)
 	var d=terrain.depth(x,z)
-	return society.walk_height(x,z,h+maxf(0,d-.95)) if is_instance_valid(society) else h+maxf(0,d-.95)
+	var y: float=society.walk_height(x,z,h+maxf(0,d-.95)) if is_instance_valid(society) else h+maxf(0,d-.95)
+	if is_instance_valid(continent): y=continent.visuals.walk_height(x,z,y)
+	return y
 
 func set_cel_style(index: int) -> void:
 	cel_mode=clampi(index,0,2)
@@ -352,7 +362,7 @@ func _physics_process(dt: float) -> void:
 	var window_size=DisplayServer.window_get_size()
 	var portrait=window_size.y>window_size.x
 	rotate_prompt.visible=portrait
-	if portrait or paused or village_panel.visible or (is_instance_valid(building_catalog) and building_catalog.visible): return
+	if portrait or paused or village_panel.visible or (is_instance_valid(building_catalog) and building_catalog.visible) or (is_instance_valid(continent_dialog) and continent_dialog.visible): return
 	var v=input_vector
 	if not menu_open:
 		var keyboard=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
@@ -412,6 +422,7 @@ func _physics_process(dt: float) -> void:
 	flora.update_motion(player.position,wind.velocity,world_time)
 	forest.update_visible(player.position)
 	building_district.refresh(player.position,detail_radius,camera_overview)
+	continent.tick(player.position,dt,camera_overview,clock/60.0,clampf(solar_energy,.12,1.0))
 	flora.visible = not camera_overview
 	if flora.visible: flora.refresh(player.position)
 	sun_shafts.sync(dt,world_time,player.position,solar_direction,sun.light_color,solar_energy,fog_strength,storm,shaft_mode,camera_overview,detail_radius)
@@ -711,6 +722,7 @@ func advance_day() -> void:
 	fish_ecology.daily(day, temperature(), rainfall(), terrain.sediment_load)
 	society.daily(day, rainfall(), temperature())
 	salina.daily()
+	if is_instance_valid(continent): continent.advance_day(day,rainfall(),temperature())
 
 func rest_at_home(house: Node3D) -> String:
 	if house.get_meta("ruined", false) or terrain.depth(house.position.x, house.position.z) > 0.18:
@@ -734,6 +746,9 @@ func update_discoveries() -> void:
 		place = "Lago"
 	elif player.position.z > 960:
 		place = "Costa"
+	if is_instance_valid(continent):
+		var remote: Dictionary=continent.nearby(player.position)
+		if not remote.is_empty(): place=remote.name
 	if not place.is_empty() and not discoveries.has(place):
 		discoveries.append(place)
 
@@ -860,6 +875,10 @@ Aproxime-se de um morador para interagir.")
 		else:
 			village_button("Comprar casa · %d moedas" % village.HOUSE_PRICE, village.buy.bind(house))
 	var economy = society.economy
+	if is_instance_valid(continent):
+		lines.append("Território: "+continent.label(continent.territory_at(player.position)))
+		var remote: Dictionary=continent.nearby(player.position)
+		if not remote.is_empty(): village_button("Conhecer "+str(remote.name),show_remote_region.bind(remote.id))
 	village_button("Economia da vila · preços e negócios",show_economy_report)
 	if economy.nearby(player.position,society.center,16.0):
 		lines.append("Conselho · " + society.council.report)
@@ -932,6 +951,8 @@ func update_hud() -> void:
 	for p in society.people:
 		if p.alive: live+=1
 	hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,WeatherCycle.SEASON_NAMES[WeatherCycle.season(day)],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
+	if is_instance_valid(continent):
+		hud.text+="\n"+continent.label(continent.territory_at(player.position))+" · Continente: %d vivos" % (live+continent.total_population())
 	var weather_label := "Sem precipitação"
 	if rain_amount > 0.12:
 		weather_label = "Neve" if landscape_effects.snowfall >= 0.5 else "Chuva"
@@ -1066,6 +1087,7 @@ func create_ui() -> void:
 	button(box,"Pausar / retomar",func(): paused=not paused)
 	button(box,"Tempo 1× / 2× / 4× / 8×",func(): rate=1. if rate>=8. else rate*2.)
 	button(box,"Explorar / mapa",func(): camera_overview=not camera_overview)
+	button(box,"Mapa político do continente",show_continent_map)
 	button(box,"Zoom +",func(): zoom=maxf(8.,zoom-2.))
 	button(box,"Zoom −",func(): zoom=minf(45.,zoom+2.))
 	button(box,"Clima natural",func(): climate=0)
@@ -1486,3 +1508,44 @@ func show_economy_report() -> String:
 	dialog.canceled.connect(dialog.queue_free)
 	dialog.popup_centered(Vector2i(470,330))
 	return "Mercado local"
+
+func show_continent_map() -> void:
+	if not is_instance_valid(continent): return
+	if is_instance_valid(continent_dialog): continent_dialog.free()
+	continent_dialog=AcceptDialog.new()
+	add_child(continent_dialog)
+	continent_dialog.title="Territórios e povos"
+	var box:=VBoxContainer.new()
+	continent_dialog.add_child(box)
+	var map:=ContinentMap.new()
+	map.engine=continent
+	map.observer=player.position
+	map.main_population=society.people.filter(func(p): return p.alive).size()
+	box.add_child(map)
+	var note:=Label.new()
+	note.text="Ponto branco: jogador · limites por proximidade\nAs comunidades evoluem mesmo quando distantes."
+	box.add_child(note)
+	for r in continent.regions.values():
+		var b:=Button.new()
+		b.text="%s · %d habitantes" % [r.name,continent.population(r)]
+		b.pressed.connect(func(): show_remote_region(r.id))
+		box.add_child(b)
+	continent_dialog.popup_centered(Vector2i(460,560))
+
+func show_remote_region(id: String) -> String:
+	if not continent.regions.has(id): return "Território indisponível."
+	var dialog:=AcceptDialog.new()
+	add_child(dialog)
+	dialog.title=continent.label(id)
+	var scroll:=ScrollContainer.new()
+	scroll.custom_minimum_size=Vector2(460,350)
+	dialog.add_child(scroll)
+	var label:=Label.new()
+	label.custom_minimum_size.x=435
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.text=continent.report(continent.regions[id])
+	scroll.add_child(label)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(480,400))
+	return continent.label(id)
