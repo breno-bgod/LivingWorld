@@ -43,7 +43,16 @@ func advance_day_all(day: int,rain: float,temp: float,main: Dictionary={}) -> vo
 	advance_day(day,rain,temp,main,true)
 func advance_day(day: int,rain: float,temp: float,main: Dictionary={},all_regions: bool=false) -> void:
 	if day<=last_day: return
+	scheduler.begin_advance()
+	if not all_regions:
+		# Initialize missing candidates at the first eligible day, just as the
+		# daily path did. Never reschedule an existing candidate on entry.
+		scheduler.events.ensure(regions,last_day+1)
+		if scheduler.activation.active.is_empty():
+			advance_sleeping(day,rain,temp)
+			return
 	for d in range(last_day+1,day+1):
+		scheduler.last_cycles+=1
 		var selected: Dictionary=regions if all_regions else scheduler.activation.subset(regions)
 		var scope: Variant=null if all_regions else scheduler.activation.active
 		scheduler.last_active_steps=selected.size()
@@ -58,14 +67,39 @@ func advance_day(day: int,rain: float,temp: float,main: Dictionary={},all_region
 			Economy.daily(r,d,local_rain,local_temp,rng)
 			r.last_day=d
 		ecosystem.daily(regions,civilization.routes,d,rain,temp,main,scope)
-		politics.daily(regions,civilization.routes,d,civilization.trade.history,scope)
+		if not selected.is_empty():
+			politics.daily(regions,civilization.routes,d,civilization.trade.history,scope)
+		var region_count: int=regions.size()
 		civilization.daily(self,d,scope)
-		politics.ensure(regions,d)
+		if regions.size()!=region_count: politics.ensure(regions,d)
 		if not all_regions: scheduler.distant_day(self,d,rain,temp)
 		for r in regions.values():
 			if all_regions or selected.has(r.id) or not scheduler.summaries.has(r.id): scheduler.cache(r)
 			else: scheduler.refresh_resources(r)
 		chronicles.daily(regions,d,politics.history,civilization.expansion.history,civilization.trade.history,scope)
+	last_day=day
+func advance_sleeping(day: int,rain: float,temp: float) -> void:
+	# No society, including the home village, is active. Only an existing
+	# contract or queued major event may change the remote world. Process
+	# deadlines in chronological order, then synchronize the global clock.
+	scheduler.last_active_steps=0
+	scheduler.last_dormant_steps=regions.size()
+	var cursor: int=last_day
+	while cursor<day:
+		var d: int=scheduler.next_strategic_day(self,cursor,day)
+		scheduler.last_skipped_days+=d-cursor-1
+		scheduler.last_cycles+=1
+		civilization.routes.sync_conditions(regions,d)
+		var due: int=civilization.trade.next_due()
+		if due>=0 and due<=d: civilization.trade.settle(regions,d,civilization.routes)
+		scheduler.distant_day(self,d,rain,temp)
+		for r in regions.values():
+			if scheduler.summaries.has(r.id): scheduler.refresh_resources(r)
+			else: scheduler.cache(r)
+		# History uses the actual deadline day. No invented annual census.
+		chronicles.daily(regions,d,politics.history,civilization.expansion.history,civilization.trade.history,scheduler.activation.active)
+		ecosystem.last_day=d
+		cursor=d
 	last_day=day
 func tick(observer: Vector3,dt: float,overview: bool,hour: float,daylight: float) -> void:
 	visuals.tick(regions,observer,dt,overview,hour,daylight)
@@ -129,7 +163,6 @@ static func valid(data: Dictionary) -> bool:
 	if data.get("version",0)!=1 or not data.get("regions") is Dictionary or not data.get("last_day") is int: return false
 	if data.regions.size()>8: return false
 	if data.has("ecosystem") and (not data.ecosystem is Dictionary or not Ecosystem.valid(data.ecosystem)): return false
-	if data.has("politics") and (not data.politics is Dictionary or not Politics.valid(data.politics,data.regions)): return false
 	if data.has("chronicles") and (not data.chronicles is Dictionary or not Chronicles.valid(data.chronicles)): return false
 	if data.has("adaptive") and (not data.adaptive is Dictionary or not Adaptive.valid(data.adaptive,data.regions)): return false
 	var alive_uids: Dictionary={}
@@ -163,11 +196,14 @@ static func valid(data: Dictionary) -> bool:
 				if not parent is int or parent<0 or parent>=i: return false
 			var mate=p.get("partner",-1)
 			if not mate is int or mate<-1 or mate>=r.people.size() or mate==i: return false
+	if data.has("politics") and (not data.politics is Dictionary or not Politics.valid(data.politics,data.regions)): return false
 	if data.has("civilization"):
+		if not data.civilization.get("trade",{}) is Dictionary: return false
 		var trade: Dictionary=data.civilization.get("trade",{})
 		if not trade.get("shipments",[]) is Array or trade.get("shipments",[]).size()>16: return false
 		for s in trade.get("shipments",[]):
 			if not s is Dictionary or not data.regions.has(s.get("from")) or not data.regions.has(s.get("to")): return false
 			if s.get("kind") not in ["food","wood","stone","goods"] or int(s.get("amount",0))<1 or int(s.get("escrow",0))<1: return false
 			if not s.get("path") is PackedVector2Array or s.path.size()<2: return false
+			if not s.get("depart") is int or not s.get("arrive") is int or s.depart<0 or s.arrive<=s.depart: return false
 	return true

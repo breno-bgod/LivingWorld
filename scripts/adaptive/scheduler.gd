@@ -10,12 +10,26 @@ var last_active_steps:=0
 var last_dormant_steps:=0
 var positioned:=false
 var topology_size: int=-1
+# Diagnostic counters for the most recent advance, not saved world state.
+var last_cycles:=0
+var last_skipped_days:=0
+var last_event_checks:=0
+func begin_advance() -> void:
+	last_cycles=0
+	last_skipped_days=0
+	last_event_checks=0
+func next_strategic_day(world,after: int,target: int) -> int:
+	var next: int=target
+	for due in [events.next_due(),world.civilization.trade.next_due()]:
+		if int(due)>=0: next=mini(next,maxi(after+1,int(due)))
+	return next
 func setup(regions: Dictionary,day: int) -> void:
 	events.ensure(regions,day)
 	for r in regions.values(): cache(r)
 func cache(r: Dictionary) -> void:
 	summaries[r.id]=Demography.measure(r)
 	summaries[r.id]["last_day"]=r.last_day
+	refresh_resources(r)
 func update(observer: Vector3,world,day: int,force: bool=true) -> void:
 	var point:=Vector2(observer.x,observer.z)
 	if not force and positioned and topology_size==world.regions.size() and point.distance_squared_to(activation.observer)<64.0: return
@@ -39,17 +53,24 @@ func count(regions: Dictionary) -> int:
 	for r in regions.values():
 		result+=int(summaries.get(r.id,{}).get("population",0))
 	return result
+func population_of(id: String) -> int:
+	return int(summaries.get(id,{}).get("population",0))
 func distant_day(world,day: int,rain: float,temp: float) -> void:
-	for event in events.daily(world.regions,world.ecosystem.habitats,activation.active,day,rain,temp,world.civilization.forest):
+	events.ensure(world.regions,day)
+	if events.next_due()<0 or events.next_due()>day: return
+	var resolved: Array=events.daily(world.regions,world.ecosystem.habitats,activation.active,day,rain,temp,world.civilization.forest)
+	last_event_checks+=events.last_checked
+	for event in resolved:
 		# Preserve the numerical consequences, not only the display string.
 		world.chronicles.record(day,event.region,event.kind,event.text,event)
-	world.civilization.routes.sync_conditions(world.regions,day)
+	if not resolved.is_empty(): world.civilization.routes.sync_conditions(world.regions,day)
 func refresh_resources(r: Dictionary) -> void:
 	# Update cheap summaries even when a shipment or disaster changes a
 	# sleeping region, without a resident scan.
 	if not summaries.has(r.id): return
 	var summary: Dictionary=summaries[r.id]
 	summary.food=r.food
+	for key in ["water","wood","stone","goods"]: summary[key]=r[key]
 	summary.treasury=r.treasury
 	summary.homes=r.lots.size()
 	summary["damaged_homes"]=r.get("damaged_lots",{}).size()
@@ -57,6 +78,7 @@ func report(world) -> String:
 	var lines: Array[String]=["Setor: %s · raio ativo %.0f m" % [str(activation.sector),activation.radius],"Setores de natureza ativos: %d" % activation.active_sectors.size(),"Vila inicial: "+("ativa" if home_active() else "hibernada"),"Último ciclo: %d regiões simuladas · %d hibernadas" % [last_active_steps,last_dormant_steps]]
 	for r in world.regions.values():
 		lines.append("%s · %s · último dia reconciliado %d" % [r.name,activation.mode(r.id,r.center),r.last_day])
+	lines.append("Último avanço: %d ciclos · %d dias sem rotina ignorados · %d candidatos avaliados" % [last_cycles,last_skipped_days,last_event_checks])
 	lines.append("\nGrandes acontecimentos distantes")
 	for event in events.news.slice(-20): lines.append("Dia %d · %s" % [event.day,event.text])
 	return "\n".join(lines)

@@ -39,7 +39,8 @@ func _draw() -> void:
 	for r in engine.regions.values():
 		var p: Vector2=origin+r.center*scale
 		draw_circle(p,5.0,Color("#f8e9c8"))
-		var label: String=r.name+" ("+str(engine.population(r))+")"
+		var population: int=engine.scheduler.population_of(r.id) if engine.scheduler.summaries.has(r.id) else engine.population(r)
+		var label: String=r.name+" ("+str(population)+")"
 		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
 		var x:=clampf(p.x+7.0,origin.x,origin.x+side-width)
 		draw_string(font,Vector2(x,p.y-6),label,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)

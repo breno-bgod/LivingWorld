@@ -5,6 +5,7 @@ const KINDS: Array[String]=["incêndio","enchente","seca"]
 var queue: Array=[]
 var news: Array=[]
 var next_id:=0
+var last_checked:=0
 func schedule(r: Dictionary,day: int) -> void:
 	if queue.any(func(e): return e.region==r.id): return
 	var rng:=RandomNumberGenerator.new()
@@ -13,7 +14,12 @@ func schedule(r: Dictionary,day: int) -> void:
 	next_id+=1
 	queue.sort_custom(func(a,b): return a.day<b.day)
 func ensure(regions: Dictionary,day: int) -> void:
+	# Regions are never deleted; each valid queue has at most one candidate
+	# per region. Only a new settlement or old incomplete save needs a scan.
+	if queue.size()==regions.size(): return
 	for r in regions.values(): schedule(r,day)
+func next_due() -> int:
+	return -1 if queue.is_empty() else int(queue[0].day)
 func resolve(r: Dictionary,h: Dictionary,kind: String,day: int,severity: int,forest=null) -> Dictionary:
 	if kind not in KINDS or severity<1 or severity>3 or day<=int(r.get("last_disaster_day",-1)): return {}
 	var food:=mini(int(r.food),severity*8)
@@ -52,11 +58,11 @@ func resolve(r: Dictionary,h: Dictionary,kind: String,day: int,severity: int,for
 	return event
 func daily(regions: Dictionary,habitats: Dictionary,active: Dictionary,day: int,rain: float,temp: float,forest=null) -> Array:
 	var resolved: Array=[]
+	last_checked=0
 	ensure(regions,day)
-	var checked:=0
-	while not queue.is_empty() and int(queue[0].day)<=day and checked<2:
+	while not queue.is_empty() and int(queue[0].day)<=day and last_checked<2:
 		var candidate: Dictionary=queue.pop_front()
-		checked+=1
+		last_checked+=1
 		if not regions.has(candidate.region): continue
 		var r: Dictionary=regions[candidate.region]
 		schedule(r,day)
@@ -80,13 +86,15 @@ func restore(data: Dictionary) -> void:
 	next_id=int(data.get("next_id",0))
 static func valid(data: Dictionary,regions: Dictionary) -> bool:
 	if not data.get("queue") is Array or not data.get("news") is Array or not data.get("next_id") is int: return false
-	if data.queue.size()>8 or data.news.size()>80: return false
+	if data.queue.size()>8 or data.news.size()>80 or data.next_id<0: return false
 	var seen: Dictionary={}
+	var ids: Dictionary={}
 	var previous: int=-1
 	for item in data.queue:
 		if not item is Dictionary or not regions.has(item.get("region")) or not item.get("day") is int or not item.get("id") is int: return false
-		if item.day<previous or seen.has(item.region): return false
+		if item.day<0 or item.day<previous or seen.has(item.region) or item.id<0 or item.id>=data.next_id or ids.has(item.id): return false
 		seen[item.region]=true
+		ids[item.id]=true
 		previous=item.day
 	for event in data.news:
 		if not event is Dictionary or not event.get("day") is int or not event.get("text") is String or not regions.has(event.get("region")) or event.get("kind") not in KINDS: return false

@@ -28,6 +28,11 @@ func send(regions: Dictionary,routes,a: String,b: String,kind: String,count: int
 	shipments.append({"id":next_id,"from":a,"to":b,"kind":kind,"amount":count,"escrow":cost,"depart":day,"arrive":day+int(route.days),"path":path})
 	next_id+=1
 	return true
+func next_due() -> int:
+	var next: int=-1
+	for shipment in shipments:
+		if next<0 or int(shipment.arrive)<next: next=int(shipment.arrive)
+	return next
 func settle(regions: Dictionary,day: int,routes=null) -> void:
 	for s in shipments.duplicate():
 		if day<int(s.arrive): continue

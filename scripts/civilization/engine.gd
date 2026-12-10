@@ -17,8 +17,11 @@ func setup(terrain,trees,exhibition,regions: Dictionary) -> void:
 	routes.rebuild(regions)
 func daily(world,day: int,scope: Variant=null) -> void:
 	var selected: Dictionary=world.regions if scope==null else world.scheduler.activation.subset(world.regions)
-	routes.refresh_if_changed(world.regions,day)
-	trade.settle(world.regions,day,routes)
+	if selected.is_empty(): routes.sync_conditions(world.regions,day)
+	else: routes.refresh_if_changed(world.regions,day)
+	var due:=trade.next_due()
+	if due>=0 and due<=day: trade.settle(world.regions,day,routes)
+	if selected.is_empty(): return
 	trade.plan(selected,routes,day,world.politics.diplomacy)
 	if Migration.review(selected,routes,day,world.politics.diplomacy): migrations+=1
 	if day%30==0:

@@ -14,6 +14,7 @@ func run() -> void:
 	world.set_physics_process(false)
 	await process_frame
 	var e=world.continent
+	var baseline: Dictionary=e.snapshot()
 	var s=e.scheduler
 	s.activation.radius=128.0
 	var ids: Array=e.regions.keys()
@@ -136,5 +137,40 @@ func run() -> void:
 	print("HIBERNATION RESOURCES: tree steps=",forest.last_daily_steps,"/",forest.records.size(),"; fish cells=",fish.last_daily_steps,"/",fish.stocks.size())
 	world.show_adaptive_simulation()
 	check(is_instance_valid(world.continent_dialog),"diagnostic panel opens")
+	# Compare a large strategic advance against individual daily calls.
+	# Fixed rain/temp and no active societies; this is a controlled test,
+	# not a claim of replaying the entire physical world.
+	e.restore(baseline)
+	e.scheduler.activation.active.clear()
+	if not e.civilization.routes.links.is_empty():
+		var link: Dictionary=e.civilization.routes.links.values()[0]
+		var seller: Dictionary=e.regions[link.a]
+		var buyer: Dictionary=e.regions[link.b]
+		seller.food=300
+		buyer.food=20
+		buyer.treasury=500
+		check(e.civilization.trade.send(e.regions,e.civilization.routes,seller.id,buyer.id,"food",5,e.last_day),"strategic existing shipment")
+	var fixture: Dictionary=e.snapshot()
+	var deadline: int=e.last_day+720
+	var residents_before: Dictionary={}
+	for r in e.regions.values(): residents_before[r.id]=r.people.duplicate(true)
+	var coins: int=e.civilization.cash(e.regions)
+	for d in range(e.last_day+1,deadline+1): e.advance_day(d,.9,23.0)
+	var stepped: Dictionary=e.snapshot()
+	e.restore(fixture)
+	e.advance_day(deadline,.9,23.0)
+	var jumped: Dictionary=e.snapshot()
+	check(jumped==stepped,"strategic jump matches daily calls including history and queue")
+	check(e.civilization.cash(e.regions)==coins and e.civilization.trade.shipments.is_empty(),"strategic contract settled without lost money")
+	for r in e.regions.values():
+		check(r.people==residents_before[r.id],"strategic days do not update individual residents")
+	check(e.scheduler.last_skipped_days>680 and e.scheduler.last_cycles<40,"idle days skipped")
+	check(e.scheduler.events.news.size()>0 and e.chronicles.query("","enchente").size()>0,"major events preserved")
+	check(e.ecosystem.last_day==deadline and e.chronicles.last_day==deadline,"global clocks synchronized")
+	check(Continent.valid(jumped),"strategic save valid")
+	var invalid: Dictionary=jumped.duplicate(true)
+	invalid.adaptive.events.queue[0].id=invalid.adaptive.events.next_id
+	check(not Continent.valid(invalid),"invalid event ID rejected")
+	print("STRATEGIC SIMULATION: days=720; cycles=",e.scheduler.last_cycles,"; skipped=",e.scheduler.last_skipped_days,"; candidates=",e.scheduler.last_event_checks)
 	print("ADAPTIVE SIMULATION: ",failures," failures; dormant days=31")
 	quit(0 if failures==0 else 1)
