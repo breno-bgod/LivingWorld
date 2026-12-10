@@ -42,6 +42,12 @@ func run() -> void:
 	Memory.prune(p,366)
 	check(p.experiences.size()==2 and Memory.attitude(p,366).x>=5.0 and Memory.attitude(p,366).y==0.0,"ordinary forgotten, lasting threat still affects behavior")
 	check(p.player_trust<0,"trust follows enduring experience after long absence")
+	var single: Dictionary={"id":3,"uid":"fixture:3","alive":true,"age":30.0,"partner":-1,"parents":[],"personality":.5,"life":{"region_id":"fixture","contacts":{}}}
+	Memory.learn(single,{"id":99,"day":1,"kind":"ajuda","subject":3,"line":"Ajuda direta"},-1,0)
+	Memory.prune(single,100)
+	check(single.player_trust==0 and single.experiences.is_empty(),"single memory and trust expire")
+	Memory.learn(single,{"id":100,"day":100,"kind":"ameaça","subject":3,"subject_uid":"other:3","line":"Outro sujeito"},-1,0)
+	check(single.experiences[0].importance==1,"global subject overrides local index")
 	var duplicate: Dictionary=p.duplicate(true)
 	Hibernation.residents([p],360,726)
 	check(p.age>duplicate.age and p.experiences==duplicate.experiences,"sleep preserves enduring memory")

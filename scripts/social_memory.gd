@@ -9,9 +9,13 @@ const Spatial=preload("res://scripts/life/spatial_index.gd")
 static func importance(person: Dictionary,entry: Dictionary) -> int:
 	if entry.has("importance"): return int(entry.importance)
 	if entry.kind=="enchente": return 2
-	if entry.kind=="ameaça" and entry.hops==0 and (entry.get("subject_uid","")==Profile.uid_of(person,person.get("life",{}).get("region_id","vila_inicial")) or entry.get("subject",-1)==person.id): return 2
+	if entry.kind=="ameaça" and entry.hops==0 and is_subject(person,entry): return 2
 	if entry.hops==0 and (entry.kind=="ameaça" or entry.kind=="ajuda"): return 1
 	return 0
+static func is_subject(person: Dictionary,entry: Dictionary) -> bool:
+	if entry.has("subject_uid"):
+		return entry.subject_uid==Profile.uid_of(person,person.get("life",{}).get("region_id","vila_inicial"))
+	return entry.get("subject",-1)==person.id
 static func weight(person: Dictionary,entry: Dictionary,day: int) -> float:
 	var age: float=maxf(0.0,float(day-int(entry.day)))
 	match importance(person,entry):
@@ -37,24 +41,27 @@ static func learn(person: Dictionary, event: Dictionary, source: int, hops: int)
 	entry.certainty = 1.0 if hops==0 else (.52 if hops==1 else .30)
 	var reaction := 4
 	if event.kind=="ameaça":
-		var personal: bool = event.subject==person.id
+		var personal: bool=is_subject(person,event)
 		var family: bool = event.subject>=0 and (event.subject==person.partner or event.subject in person.parents)
 		reaction = -16 if personal else (-10 if family or person.personality>=.35 else -3)
 	entry.impact = roundi(reaction*entry.certainty)
 	entry.importance=importance(person,entry)
 	store(person,memories,entry)
 	person.player_trust = clampi(person.get("player_trust",0)+entry.impact,-100,100)
+	person.trust_day=maxi(int(person.get("trust_day",event.day)),int(event.day))
 	person.decision_wait = 0.0
 	return true
 
 static func store(person: Dictionary, memories: Array, entry: Dictionary) -> void:
 	entry.importance=importance(person,entry)
+	if entry.importance==2 and entry.kind=="ameaça" and is_subject(person,entry):
+		entry.subject_uid=Profile.uid_of(person,person.get("life",{}).get("region_id","vila_inicial"))
 	# Repeated enduring experiences of the same kind/subject retain the
 	# first date and count, without growing the working set indefinitely.
 	if entry.importance==2:
 		for i in range(memories.size()):
 			var old: Dictionary=memories[i]
-			if importance(person,old)==2 and permanent_key(old)==permanent_key(entry):
+			if importance(person,old)==2 and (permanent_key(old)==permanent_key(entry) or (old.kind=="ameaça" and entry.kind=="ameaça" and is_subject(person,old) and is_subject(person,entry))):
 				entry.first_day=old.get("first_day",old.day)
 				entry.occurrences=int(old.get("occurrences",1))+1
 				if absf(float(old.impact))>absf(float(entry.impact)): entry.impact=old.impact
