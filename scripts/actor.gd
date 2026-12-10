@@ -1,5 +1,6 @@
 extends CharacterBody3D
 const Geo = preload("res://scripts/geometry.gd")
+const WorldScale=preload("res://scripts/world_scale.gd")
 const CelStyle=preload("res://scripts/cel_style.gd")
 var rig: Node3D
 var torso: Node3D
@@ -57,11 +58,11 @@ func setup(player_flag: bool, age: float, color: Color, build_visual: bool = tru
 	if age>=65: size_factor = .92
 	var col = CollisionShape3D.new()
 	var cap = CapsuleShape3D.new()
-	cap.radius = .26*size_factor
-	cap.height = 1.65*size_factor
+	cap.radius = WorldScale.ADULT_RADIUS*size_factor
+	cap.height = WorldScale.ADULT_HEIGHT*size_factor
 	col.shape = cap
 	add_child(col)
-	col.position.y = .825*size_factor
+	col.position.y = WorldScale.ADULT_HEIGHT*.5*size_factor
 	collision_layer = 2
 	collision_mask = 3 if is_player else 0
 	if is_player: collision_layer = 4

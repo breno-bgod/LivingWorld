@@ -17,7 +17,7 @@ func setup(ground: Node3D, trees: Node3D, village_center: Vector3) -> void:
 	forest=trees
 	var entries: Array = Recipes.ENTRIES.duplicate()
 	for entry in Art.ENTRIES:
-		if Illustrated.art(entry[0]) != null: entries.append(entry)
+		if FileAccess.file_exists(Illustrated.DIR+str(entry[0])+".png") or ResourceLoader.exists(Illustrated.DIR+str(entry[0])+".png"): entries.append(entry)
 	if entries.is_empty(): return
 	# Reserve 16 m cells outside the village. Do not remove trees or alter terrain.
 	var candidates: Array[Vector2] = []
@@ -84,9 +84,11 @@ func refresh(observer: Vector3, radius: float, overview: bool) -> void:
 		var plot: Dictionary=plots[id]
 		var p: Vector3=plot.position
 		var gap := Vector2(observer.x-p.x,observer.z-p.z).length()
-		if not overview and gap<radius+12.0:
+		# The demonstration district is streamed independently of the village.
+		var budget := minf(radius+12.0,54.0)
+		if not overview and gap<budget:
 			if not active.has(id): spawn(id,plot)
-		elif active.has(id):
+		elif active.has(id) and (overview or gap>budget+10.0):
 			var node: Node3D=active[id]
 			node.hide()
 			if node is StaticBody3D: node.set_deferred("collision_layer",0)

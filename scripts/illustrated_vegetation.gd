@@ -2,6 +2,7 @@ extends RefCounted
 # Optional local illustrated assets. Missing files leave the original geometry intact.
 const DIR := "res://assets/vegetation_local/"
 const SHADER = preload("res://shaders/illustrated_vegetation.gdshader")
+const Cleanup = preload("res://scripts/asset_cleanup.gd")
 static var textures: Dictionary = {}
 static var meshes: Dictionary = {}
 static var materials: Dictionary = {}
@@ -16,15 +17,7 @@ static func art(name: String) -> Texture2D:
 	if textures.has(name):
 		return textures[name] as Texture2D
 	var path := DIR + name + ".png"
-	var tex: Texture2D
-	if ResourceLoader.exists(path):
-		tex = load(path) as Texture2D
-	elif FileAccess.file_exists(path):
-		var image := Image.load_from_file(path)
-		if image != null and not image.is_empty():
-			image.fix_alpha_edges()
-			image.generate_mipmaps()
-			tex = ImageTexture.create_from_image(image)
+	var tex: Texture2D=Cleanup.load_clean(path)
 	textures[name] = tex
 	return tex
 

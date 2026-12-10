@@ -1,5 +1,6 @@
 extends RefCounted
 const Illustrated = preload("res://scripts/illustrated_vegetation.gd")
+const WorldScale=preload("res://scripts/world_scale.gd")
 const CATEGORIES := ["Residências","Comércio","Especiais","Defesa","Decoração"]
 const ENTRIES := [
 	["building_castle_keep","Castelo fortificado","Defesa"],
@@ -88,12 +89,16 @@ static func place(parent: Node3D, id: String, footprint_size: Vector2, yaw: floa
 	var projected_width := absf(frame.x.dot(footprint_yaw.x))*footprint_size.x + absf(frame.x.dot(footprint_yaw.z))*footprint_size.y
 	var width := projected_width*.97
 	var ratio := float(tex.get_width())/float(tex.get_height())
-	var height := width/ratio
+	var target_height := WorldScale.building_height(id)*.70710678+minf(footprint_size.x,footprint_size.y)*.46
+	var height := minf(width/ratio,target_height)
+	# Never stretch the artwork; keep the width and height linked.
 	var card := Illustrated.card(parent,id,Vector3.ZERO,height,1.0,Color.WHITE,false,false)
 	if card == null: return null
 	var toward := Vector3(1.0,0.0,1.0).normalized()
 	var extent := (absf(toward.dot(footprint_yaw.x))*footprint_size.x+absf(toward.dot(footprint_yaw.z))*footprint_size.y)*.5
-	var anchor := parent.global_position+toward*extent*.78
+	# The base is at the near edge of the actual footprint. The card does
+	# not stand above the logical floor.
+	var anchor := parent.global_position+toward*extent*.92
 	card.global_transform=Transform3D(frame*Basis.from_scale(Vector3(height,height,height)),anchor+frame.y*height*.5)
 	card.extra_cull_margin=maxf(2.0,height*.5)
 	return card

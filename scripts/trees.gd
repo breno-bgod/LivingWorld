@@ -3,6 +3,10 @@ const WeatherCycle = preload("res://scripts/weather_cycle.gd")
 const Geo = preload("res://scripts/geometry.gd")
 const Illustrated = preload("res://scripts/illustrated_vegetation.gd")
 const WoodArt = preload("res://scripts/illustrated_wood.gd")
+const WorldScale=preload("res://scripts/world_scale.gd")
+const BarkShader=preload("res://shaders/tree_bark.gdshader")
+var bark_materials: Dictionary={}
+var last_shadow_cell := Vector2i(-999,-999)
 var terrain
 var records: Array = []
 var shown: Dictionary = {}
@@ -43,7 +47,7 @@ func build_tree(t: Dictionary) -> StaticBody3D:
 		var stump = Node3D.new()
 		add_child(stump)
 		stump.position = body.position
-		var stump_height := clampf(r*1.15,.25,.52)
+		var stump_height := clampf(r*1.15,WorldScale.STUMP_MIN,WorldScale.STUMP_MAX)
 		var stump_art := WoodArt.upright(stump,WoodArt.stump_name(int(t.id)),stump.global_position,stump_height,.88)
 		if stump_art == null:
 			Geo.limb(stump,Vector3.ZERO,Vector3(0,stump_height,0),r*1.1,r,Color(.43,.31,.20))
@@ -68,7 +72,8 @@ func build_tree(t: Dictionary) -> StaticBody3D:
 	var art_tint := Color(1.0,1.0,1.0)
 	if season==2: art_tint = Color(1.0,.77,.48)
 	art_tint = art_tint.lerp(Color(.78,.71,.50),1.0-t.health/100.0)
-	Geo.limb(body,Vector3.ZERO,Vector3(0,h*.80,0),r,r*.25,bark,true)
+	var trunk := Geo.limb(body,Vector3.ZERO,Vector3(0,h*.80,0),r,r*.25,bark,true)
+	trunk.material_override=bark_material(bark)
 	var canopy := Node3D.new()
 	body.add_child(canopy)
 	canopy.position.y = h * .44
@@ -83,13 +88,15 @@ func build_tree(t: Dictionary) -> StaticBody3D:
 			var proxy := Geo.ball(canopy,crown_center,h*.27,c,6)
 			proxy.scale=Vector3(1.16,.78,1.06)
 			proxy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			proxy.set_meta("bark_shadow_proxy",true)
 	for k in range(4 if t.species!=2 else 5):
 		if k<t.broken: continue
 		var angle: float = t.id*2.39996+k*2.39996
 		var y: float = h*(.50+k*.065)
 		var reach: float = h * (.15 if painted else (.22 if t.species==0 else .15))
 		var tip := Vector3(cos(angle)*reach,y+h*.09,sin(angle)*reach)
-		Geo.limb(body,Vector3(0,y-h*.11,0),tip,r*.49,r*.15,bark,true)
+		var branch := Geo.limb(body,Vector3(0,y-h*.11,0),tip,r*.49,r*.15,bark,true)
+		branch.material_override=bark_material(bark)
 		if green and t.species!=2 and not painted:
 			var leaf_pos := tip-Vector3.UP*canopy.position.y
 			var leaves := Geo.foliage(canopy,leaf_pos,h*.19,c.lightened(k*.042))
@@ -131,6 +138,28 @@ func add_branch_remnants(parent: Node3D,t: Dictionary,h: float) -> void:
 		var name := "branch_dead_%02d" % (posmod(int(t.id)+k,7)+1)
 		WoodArt.log_card(parent,name,point,clampf(h*.18,.5,1.6),.16,direction)
 
+func bark_material(color: Color) -> ShaderMaterial:
+	if not bark_materials.has(color):
+		var mat := ShaderMaterial.new()
+		mat.shader=BarkShader
+		mat.set_shader_parameter("bark_color",color)
+		bark_materials[color]=mat
+	return bark_materials[color] as ShaderMaterial
+
+func set_shadow_detail(center: Vector3) -> void:
+	var cell := Vector2i(floori(center.x/8.0),floori(center.z/8.0))
+	if cell==last_shadow_cell: return
+	last_shadow_cell=cell
+	for id in shown:
+		var body: Node3D=shown[id]
+		if not body.has_meta("canopy"): continue
+		var crown: Node3D=body.get_meta("canopy")
+		var near := Vector2(center.x-body.position.x,center.z-body.position.z).length_squared()<44.0*44.0
+		for child in crown.get_children():
+			if child is MeshInstance3D and child.get_meta("bark_shadow_proxy",false):
+				child.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				child.visible=near
+
 func remove_visual(id: int) -> void:
 	if shown.has(id):
 		var n = shown[id]
@@ -158,10 +187,12 @@ func update_visible(center: Vector3) -> void:
 		for id in shown.keys(): remove_visual(id)
 	last_cell = cell
 	last_season = season
+	last_shadow_cell=Vector2i(-999,-999)
 	for t in records:
 		var near = Vector2(t.x,t.z).distance_to(Vector2(center.x,center.z))<radius
 		if near and t.state!="decayed" and not shown.has(t.id): shown[t.id]=build_tree(t)
 		elif not near: remove_visual(t.id)
+	set_shadow_detail(center)
 
 func nearest(pos: Vector3, max_distance: float, state: String = "alive") -> Dictionary:
 	var best: Dictionary = {}

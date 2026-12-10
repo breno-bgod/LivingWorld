@@ -6,7 +6,7 @@ const WeatherCycle = preload("res://scripts/weather_cycle.gd")
 
 const WORLD_FIELDS = ["day","clock","world_time","bag","discoveries","rate","zoom","inland_target","tide_target","hydro_clock","erosion_elapsed","erosion_real_clock","tides_enabled","water_motion_enabled","erosion_enabled","torch_enabled"]
 const WEATHER_FIELDS = ["climate","storm","rain_amount","soil_wetness","puddle_storage"]
-const TERRAIN_FIELDS = ["heights","water_offset","tide_offset","bed_pending","sediment_moved","sediment_load"]
+const TERRAIN_FIELDS = ["heights","water_offset","tide_offset","bed_pending","sediment_moved","sediment_load","lot_pads"]
 const VILLAGE_FIELDS = ["food","water","medicine","goods","treasury","timber","births","deaths","day","relations","events","community_fish","flood_damage_clock","flood_debris"]
 const SANDBOX_FIELDS = ["coins","partner","leader","rival","generosity","intimidation","news","next_memory_id"]
 const FISH_FIELDS = ["stocks","last_day","total_caught","total_births","total_deaths","oxygen_index","quality_index"]
@@ -127,6 +127,8 @@ static func valid_index(index, count: int) -> bool:
 static func restore(world, data: Dictionary) -> void:
 	set_properties(world,data.world,WORLD_FIELDS)
 	set_properties(world.weather,data.weather,WEATHER_FIELDS)
+	world.terrain.lot_pads.clear()
+	world.terrain.lot_cells.clear()
 	set_properties(world.terrain,data.terrain,TERRAIN_FIELDS)
 	world.terrain.build_terrain()
 	world.terrain.build_water()

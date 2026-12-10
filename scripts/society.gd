@@ -218,8 +218,11 @@ func plot(pos: Vector3, yaw: float, style: int) -> Dictionary:
 
 func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool = false, saved_grade: Dictionary = {}, saved_art: String = "") -> Node3D:
 	var variant := houses.size() % 3 if style < 0 else posmod(style,3)
-	var grade := plot(pos,yaw,variant) if saved_grade.is_empty() else saved_grade
+	var footprint := Vector2(Geo.HOUSE_WIDTHS[variant],Geo.HOUSE_DEPTHS[variant])
+	var graded: bool=terrain.prepare_lot(pos,yaw,footprint)
+	var grade := plot(pos,yaw,variant) if graded or saved_grade.is_empty() else saved_grade
 	pos.y = grade.level
+	if not terrain.defer_lot_rebuild: terrain.flush_lots()
 	var house=Geo.house(self,pos,variant)
 	house.rotation.y = yaw
 	Geo.foundation(house,grade.low,grade.approach,grade.length,terrain)

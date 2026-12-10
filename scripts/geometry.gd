@@ -156,7 +156,7 @@ static func solid(piece: MeshInstance3D) -> void:
 	body.add_child(collider)
 	piece.add_child(body)
 
-static func foundation(house: Node3D, ground: float, approach: float, length: float, terrain: Node3D = null) -> void:
+static func foundation(house: Node3D, ground: float, approach: float, length: float, terrain = null) -> void:
 	var size: Vector2 = house.get_meta("footprint")
 	var y := house.position.y
 	var fill := maxf(.24, y-ground+.06)

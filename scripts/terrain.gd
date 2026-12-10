@@ -27,6 +27,12 @@ var bed_pending = PackedFloat32Array()
 var erosion_sites = PackedInt32Array()
 var sediment_moved = 0.0
 var sediment_load = 0.0
+# Local grading overlays are persisted separately from the coarse river bed.
+const LOT_SUBDIV := 8
+var lot_pads: Array = []
+var lot_cells: Dictionary = {}
+var lot_dirty := false
+var defer_lot_rebuild := true
 
 func rand_at(x: int, z: int, s: int) -> float:
 	var n = (x * 374761393 + z * 668265263 + s * 1446648777) & 0xffffffff
@@ -59,6 +65,9 @@ func idx(x: int, z: int) -> int:
 	return z*(GRID+1)+x
 
 func generate(seed_value: int) -> void:
+	lot_pads.clear()
+	lot_cells.clear()
+	lot_dirty=false
 	world_seed = seed_value
 	# Approximate watershed: downhill-oriented channel from interior lake to coast.
 	lake_level = raw_height(lake.x,lake.y)-1.5
@@ -145,7 +154,92 @@ func sample(data: PackedFloat32Array,x: float,z: float) -> float:
 	return d+(c-d)*(1-u)+(b-d)*(1-v)
 
 func height(x: float,z: float) -> float:
-	return sample(heights,x,z)
+	var gx := clampf(x/STEP,0.0,GRID-.00001)
+	var gz := clampf(z/STEP,0.0,GRID-.00001)
+	var cell := Vector2i(floori(gx),floori(gz))
+	if not lot_cells.has(cell): return sample(heights,x,z)
+	var values: PackedFloat32Array=lot_cells[cell]
+	var u := clampf((gx-float(cell.x))*LOT_SUBDIV,0.0,LOT_SUBDIV-.00001)
+	var v := clampf((gz-float(cell.y))*LOT_SUBDIV,0.0,LOT_SUBDIV-.00001)
+	var i := floori(u)
+	var j := floori(v)
+	u-=i
+	v-=j
+	var stride := LOT_SUBDIV+1
+	var a: float=values[j*stride+i]
+	var b: float=values[j*stride+i+1]
+	var c: float=values[(j+1)*stride+i]
+	var d: float=values[(j+1)*stride+i+1]
+	return a+(b-a)*u+(c-a)*v if u+v<=1.0 else d+(c-d)*(1.0-u)+(b-d)*(1.0-v)
+
+func pad_height(x: float,z: float) -> float:
+	var h: float=sample(heights,x,z)
+	for pad in lot_pads:
+		var p: Vector2=pad.center
+		var q := (Vector2(x,z)-p).rotated(-float(pad.yaw))
+		var half: Vector2=pad.half
+		var outside := maxf(absf(q.x)-half.x,absf(q.y)-half.y)
+		if outside>=float(pad.margin): continue
+		var weight := 1.0-smoothstep(0.0,float(pad.margin),outside)
+		h=lerpf(h,float(pad.level),weight)
+	return h
+
+func rebuild_lot_cells() -> void:
+	lot_cells.clear()
+	for pad in lot_pads:
+		var center: Vector2=pad.center
+		var half: Vector2=pad.half
+		var radius: float=half.length()+float(pad.margin)+.05
+		for z in range(clampi(floori((center.y-radius)/STEP),0,GRID-1),clampi(floori((center.y+radius)/STEP),0,GRID-1)+1):
+			for x in range(clampi(floori((center.x-radius)/STEP),0,GRID-1),clampi(floori((center.x+radius)/STEP),0,GRID-1)+1):
+				lot_cells[Vector2i(x,z)]=PackedFloat32Array()
+	for cell in lot_cells:
+		var values := PackedFloat32Array()
+		values.resize((LOT_SUBDIV+1)*(LOT_SUBDIV+1))
+		for j in range(LOT_SUBDIV+1):
+			for i in range(LOT_SUBDIV+1):
+				values[j*(LOT_SUBDIV+1)+i]=pad_height((float(cell.x)+float(i)/LOT_SUBDIV)*STEP,(float(cell.y)+float(j)/LOT_SUBDIV)*STEP)
+		lot_cells[cell]=values
+
+func prepare_lot(pos: Vector3,yaw: float,size: Vector2) -> bool:
+	var center := Vector2(pos.x,pos.z)
+	for pad in lot_pads:
+		var old: Vector2=pad.center
+		if center.distance_squared_to(old)<.01: return true
+	# A wide pad contains the footprint and one refined grid interval so
+	# mesh interpolation is flat under walls. Blend outside the building.
+	var half := size*.5+Vector2.ONE*1.4
+	var margin := 2.0
+	var target: float=sample(heights,pos.x,pos.z)
+	for pad in lot_pads:
+		var old: Vector2=pad.center
+		var other_half: Vector2=pad.half
+		if center.distance_to(old)<maxf(6.0,half.length()+other_half.length()-1.5): return false
+	for j in range(-4,5):
+		for i in range(-4,5):
+			var local := Vector2(float(i)*((half.x+margin)/4.0),float(j)*((half.y+margin)/4.0))
+			var p := center+local.rotated(yaw)
+			if p.x<2.0 or p.y<2.0 or p.x>SIZE-2.0 or p.y>SIZE-2.0: return false
+			# Do not reshape stream beds, shorelines or existing water.
+			var raw: float=sample(heights,p.x,p.y)
+			if sample(factors,p.x,p.y)>.25 or water_level(p.x,p.y)>raw-.15: return false
+			if absf(raw-target)>2.4: return false
+	lot_pads.append({"center":center,"yaw":yaw,"half":half,"margin":margin,"level":target})
+	rebuild_lot_cells()
+	lot_dirty=true
+	return true
+
+func flush_lots() -> void:
+	if not lot_dirty: return
+	lot_dirty=false
+	build_terrain()
+	build_water()
+
+func cell_points(i: int,j: int,sub_x: int,sub_z: int,divisions: int) -> Array[Vector3]:
+	var step := STEP/float(divisions)
+	var x := float(i)*STEP+float(sub_x)*step
+	var z := float(j)*STEP+float(sub_z)*step
+	return [Vector3(x,height(x,z),z),Vector3(x+step,height(x+step,z),z),Vector3(x,height(x,z+step),z+step),Vector3(x+step,height(x+step,z+step),z+step)]
 
 func village_path(x: float, z: float) -> float:
 	var local := Vector2(x,z) - VILLAGE
@@ -249,6 +343,7 @@ func apply_sediment() -> bool:
 	return true
 
 func build_terrain() -> void:
+	rebuild_lot_cells()
 	if is_instance_valid(terrain_node):
 		terrain_node.hide()
 		terrain_node.queue_free()
@@ -256,15 +351,16 @@ func build_terrain() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in range(GRID):
 		for i in range(GRID):
-			var a = Vector3(i*STEP,heights[idx(i,j)],j*STEP)
-			var b = Vector3((i+1)*STEP,heights[idx(i+1,j)],j*STEP)
-			var c = Vector3(i*STEP,heights[idx(i,j+1)],(j+1)*STEP)
-			var d = Vector3((i+1)*STEP,heights[idx(i+1,j+1)],(j+1)*STEP)
-			for p in [a,b,c,b,d,c]:
-				st.set_color(ground_dry_color(p.x,p.z))
-				st.set_uv(Vector2(ground_cover(p.x,p.z),sample(levels,p.x,p.z)-p.y))
-				st.set_uv2(Vector2(sample(factors,p.x,p.z),puddle_basin(p.x,p.z)))
-				st.add_vertex(p)
+			var divisions := LOT_SUBDIV if lot_cells.has(Vector2i(i,j)) else 1
+			for sz in range(divisions):
+				for sx in range(divisions):
+					var points := cell_points(i,j,sx,sz,divisions)
+					for k in [0,1,2,1,3,2]:
+						var p: Vector3=points[k]
+						st.set_color(ground_dry_color(p.x,p.z))
+						st.set_uv(Vector2(ground_cover(p.x,p.z),sample(levels,p.x,p.z)-p.y))
+						st.set_uv2(Vector2(sample(factors,p.x,p.z),puddle_basin(p.x,p.z)))
+						st.add_vertex(p)
 	st.generate_normals()
 	var mesh = st.commit()
 	terrain_node = MeshInstance3D.new()
@@ -302,23 +398,23 @@ func build_water() -> void:
 	var count = 0
 	for j in range(GRID):
 		for i in range(GRID):
-			var q = []
-			for k in [Vector2i(i,j),Vector2i(i+1,j),Vector2i(i,j+1),Vector2i(i+1,j+1)]:
-				var ii = idx(k.x,k.y)
-				var level = levels[ii]+factors[ii]*water_offset+(1.0-factors[ii])*tide_offset
-				q.append(Vector4(k.x*STEP,level+.025,k.y*STEP,level-heights[ii]))
-			for tri in [[q[0],q[1],q[2]],[q[1],q[3],q[2]]]:
-				var p = clip_triangle(tri)
-				for k in range(1,p.size()-1):
-					for v in [p[0],p[k],p[k+1]]:
-						# Separate marine water from lake/river using the existing
-						# hydrology factor. UV2.x distinguishes river from lake.
-						var factor = sample(factors,v.x,v.z)
-						var zones := WaterMotion.zones(factor)
-						st.set_uv(Vector2(maxf(0,v.w),zones.x))
-						st.set_uv2(Vector2(zones.y,0.0))
-						st.add_vertex(Vector3(v.x,v.y,v.z))
-						count += 1
+			var divisions := LOT_SUBDIV if lot_cells.has(Vector2i(i,j)) else 1
+			for sz in range(divisions):
+				for sx in range(divisions):
+					var q: Array[Vector4]=[]
+					for point in cell_points(i,j,sx,sz,divisions):
+						var level := water_level(point.x,point.z)
+						q.append(Vector4(point.x,level+.025,point.z,level-point.y))
+					for tri in [[q[0],q[1],q[2]],[q[1],q[3],q[2]]]:
+						var p = clip_triangle(tri)
+						for k in range(1,p.size()-1):
+							for v in [p[0],p[k],p[k+1]]:
+								var factor = sample(factors,v.x,v.z)
+								var zones := WaterMotion.zones(factor)
+								st.set_uv(Vector2(maxf(0,v.w),zones.x))
+								st.set_uv2(Vector2(zones.y,0.0))
+								st.add_vertex(Vector3(v.x,v.y,v.z))
+								count+=1
 	if count == 0: return
 	st.generate_normals()
 	water_node = MeshInstance3D.new()

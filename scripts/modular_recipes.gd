@@ -1,6 +1,7 @@
 extends RefCounted
 const Geo=preload("res://scripts/geometry.gd")
 const Parts=preload("res://scripts/modular_parts.gd")
+const WorldScale=preload("res://scripts/world_scale.gd")
 const ENTRIES := [
 	["recipe_market","Mercado modular","Modulares"],
 	["recipe_bakery","Padaria modular","Modulares"],
@@ -29,12 +30,19 @@ static func piece(parent: Node3D, pos: Vector3, size: Vector3, color: Color, pha
 	return mesh
 
 static func prop(parent: Node3D, kit: String, part: String, pos: Vector3, h: float, phase: int=4, width: float=1.0) -> void:
-	var card := Parts.add_prop(parent,kit,part,pos,h,width)
+	var height := WorldScale.prop_height(part,h)
+	var card := Parts.add_prop(parent,kit,part,pos,height,width)
 	if card != null:
 		card.set_meta("modular_phase",phase)
+		# Large props get physical depth and shadows separate from the sprite.
+		if height>.70 and part not in ["banner","sign","net","lantern","rope","window","door","chandelier"]:
+			var physical_width := clampf(float(card.mesh.size.x)*height*width*.65,.25,2.2)
+			var depth := clampf(height*.45,.28,1.2)
+			var proxy := piece(parent,pos+Vector3(0,height*.39,-depth*.18),Vector3(physical_width,height*.78,depth),WOOD,phase,true)
+			proxy.set_meta("modular_proxy",true)
+			proxy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	else:
-		# Unlicensed assets remain optional. Geometry stays visible without PNGs.
-		piece(parent,pos+Vector3.UP*h*.26,Vector3(h*.55*width,h*.52,h*.45),WOOD,phase)
+		piece(parent,pos+Vector3.UP*height*.26,Vector3(height*.55*width,height*.52,height*.45),WOOD,phase,height>.70)
 
 static func gabled_roof(parent: Node3D, center: Vector3, width: float, length: float, pitch: float, phase: int=3) -> void:
 	var half := width*.5+.18
@@ -65,7 +73,7 @@ static func build(parent: Node3D, id: String, phase: int=4) -> void:
 				var x: float=-3.2 if i%2==0 else 3.2
 				var z: float=-2.3 if i<2 else 2.3
 				var stall: String=["stall_blue","stall_red","stall_green","stall_purple"][i]
-				prop(parent,"market",stall,Vector3(x,.12,z),1.95)
+				prop(parent,"market",stall,Vector3(x,.12,z),2.0)
 			prop(parent,"market","produce_red",Vector3(-2.4,.12,0),.55)
 			prop(parent,"market","produce_green",Vector3(2.4,.12,0),.55)
 			prop(parent,"market","barrel",Vector3(1.1,.12,2.6),.75)
@@ -87,7 +95,7 @@ static func build(parent: Node3D, id: String, phase: int=4) -> void:
 			prop(parent,"bakery","table",Vector3(-1.15,.12,1.0),.95)
 			prop(parent,"bakery","bread_display",Vector3(1.15,.12,1.0),1.25)
 			prop(parent,"bakery","barrel",Vector3(-2.9,.12,1.6),.72)
-			prop(parent,"bakery","flour",Vector3(-2.25,.12,1.9),.55)
+			prop(parent,"bakery","flour",Vector3(-2.25,.12,2.15),.55)
 			prop(parent,"bakery","sign",Vector3(2.8,.12,2.0),1.9)
 		"recipe_dock":
 			# Dry-land exhibition of the dock recipe. Water placement is a later step.
@@ -102,7 +110,7 @@ static func build(parent: Node3D, id: String, phase: int=4) -> void:
 			beams_at(parent,Vector3(-1.6,0,-1.1),3.4,2.3,2.6)
 			gabled_roof(parent,Vector3(-1.6,2.7,-1.1),3.7,2.65,.58)
 			prop(parent,"dock","crane",Vector3(2.7,.12,-1.6),2.15)
-			prop(parent,"dock","boat",Vector3(2.0,.12,1.65),.90,4,1.35)
+			prop(parent,"dock","boat",Vector3(2.65,.12,2.0),.80,4,1.15)
 			prop(parent,"dock","net",Vector3(-3.25,.12,1.5),1.5)
 			prop(parent,"dock","rope",Vector3(1.25,.12,.25),.33)
 			prop(parent,"dock","crate",Vector3(-2.35,.12,2.35),.65)
@@ -121,6 +129,7 @@ static func set_phase(parent: Node3D, phase: int) -> void:
 		if child is MeshInstance3D and child.has_meta("modular_phase"):
 			var visible_now: bool=int(child.get_meta("modular_phase"))<=phase
 			child.visible=visible_now
+			if child.get_meta("modular_proxy",false): child.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			for sub in child.get_children():
 				if sub is StaticBody3D: sub.set_deferred("collision_layer",1 if visible_now else 0)
 		elif child is Node3D and not child is CollisionShape3D:

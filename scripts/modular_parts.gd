@@ -1,6 +1,7 @@
 extends RefCounted
 # Selected local assets from ten reference sheets. No source artwork in Git.
 const Illustrated=preload("res://scripts/illustrated_vegetation.gd")
+const WorldScale=preload("res://scripts/world_scale.gd")
 const KITS := {
 	"market": ["stall_blue", "stall_red", "stall_green", "stall_purple", "crate", "barrel", "produce_red", "produce_green", "bench", "banner", "lantern", "table"],
 	"bakery": ["oven", "oven_empty", "shelf", "bread_display", "table", "barrel", "bread", "flour", "sign", "door", "window", "roof_sample"],
@@ -33,8 +34,11 @@ static func entries() -> Array:
 
 static func add_prop(parent: Node3D, kit: String, part: String, anchor: Vector3, height: float, width_scale: float=1.0) -> MeshInstance3D:
 	var name := id(kit,part)
-	var h := height*float(VERTICAL_SCALE.get(kit,1.0))
+	var h := WorldScale.prop_height(part,height)*float(VERTICAL_SCALE.get(kit,1.0))
 	var frame := Basis(Vector3.UP,deg_to_rad(TARGET_AZIMUTH))*Basis(Vector3.RIGHT,-deg_to_rad(TARGET_ELEVATION))
 	# Anchor in actual world space, not screen pixels. Preserve painted proportions.
-	var card := Illustrated.card(parent,name,anchor+frame.y*h*.5,h,width_scale,Color.WHITE,false,true)
+	var card := Illustrated.card(parent,name,Vector3.ZERO,h,width_scale,Color.WHITE,false,false)
+	if card!=null:
+		# Preserve the fixed view even inside a rotated or elevated recipe.
+		card.global_transform=Transform3D(frame*Basis.from_scale(Vector3(h*width_scale,h,h)),parent.to_global(anchor)+frame.y*h*.5)
 	return card

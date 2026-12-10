@@ -211,6 +211,8 @@ func _ready() -> void:
 	add_child(flora)
 	flora.setup(terrain,society.center,seed_value,society.houses)
 	if not resume.is_empty(): WorldSave.restore(self,resume.data)
+	terrain.defer_lot_rebuild=false
+	terrain.flush_lots()
 	add_child(building_district)
 	building_district.setup(terrain,forest,society.center)
 	add_child(landscape_effects)
