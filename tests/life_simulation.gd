@@ -32,25 +32,25 @@ func run() -> void:
 	Relationships.encounter(a,b,village,world.day)
 	check(affinity>0.0 and village.relations[key]==affinity,"one encounter per pair per day")
 	# Isolated fixture does not advance the actual world clock.
-	var p: Dictionary={"id":0,"uid":"fixture:0","alive":true,"age":30.0,"partner":-1,"parents":[],"personality":.5,"life":{"region_id":"fixture","contacts":{}}}
-	check(Memory.learn(p,{"id":0,"day":1,"kind":"ameaça","subject":0,"line":"Ameaça direta"},-1,0),"direct threat learned")
+	var memory_person: Dictionary={"id":0,"uid":"fixture:0","alive":true,"age":30.0,"partner":-1,"parents":[],"personality":.5,"life":{"region_id":"fixture","contacts":{}}}
+	check(Memory.learn(memory_person,{"id":0,"day":1,"kind":"ameaça","subject":0,"line":"Ameaça direta"},-1,0),"direct threat learned")
 	for i in range(1,26):
-		Memory.learn(p,{"id":i,"day":1,"kind":"ajuda","subject":1,"line":"Rumor comum"},-1,1)
-	check(p.experiences.any(func(e): return e.id==0),"important memory survives ordinary overflow")
-	check(p.experiences.size()<=19,"ordinary working set bounded")
-	Memory.remember_flood(p,1,Vector3.ZERO)
-	Memory.prune(p,366)
-	check(p.experiences.size()==2 and Memory.attitude(p,366).x>=5.0 and Memory.attitude(p,366).y==0.0,"ordinary forgotten, lasting threat still affects behavior")
-	check(p.player_trust<0,"trust follows enduring experience after long absence")
+		Memory.learn(memory_person,{"id":i,"day":1,"kind":"ajuda","subject":1,"line":"Rumor comum"},-1,1)
+	check(memory_person.experiences.any(func(e): return e.id==0),"important memory survives ordinary overflow")
+	check(memory_person.experiences.size()<=19,"ordinary working set bounded")
+	Memory.remember_flood(memory_person,1,Vector3.ZERO)
+	Memory.prune(memory_person,366)
+	check(memory_person.experiences.size()==2 and Memory.attitude(memory_person,366).x>=5.0 and Memory.attitude(memory_person,366).y==0.0,"ordinary forgotten, lasting threat still affects behavior")
+	check(memory_person.player_trust<0,"trust follows enduring experience after long absence")
 	var single: Dictionary={"id":3,"uid":"fixture:3","alive":true,"age":30.0,"partner":-1,"parents":[],"personality":.5,"life":{"region_id":"fixture","contacts":{}}}
 	Memory.learn(single,{"id":99,"day":1,"kind":"ajuda","subject":3,"line":"Ajuda direta"},-1,0)
 	Memory.prune(single,100)
 	check(single.player_trust==0 and single.experiences.is_empty(),"single memory and trust expire")
 	Memory.learn(single,{"id":100,"day":100,"kind":"ameaça","subject":3,"subject_uid":"other:3","line":"Outro sujeito"},-1,0)
 	check(single.experiences[0].importance==1,"global subject overrides local index")
-	var duplicate: Dictionary=p.duplicate(true)
-	Hibernation.residents([p],360,726)
-	check(p.age>duplicate.age and p.experiences==duplicate.experiences,"sleep preserves enduring memory")
+	var duplicate: Dictionary=memory_person.duplicate(true)
+	Hibernation.residents([memory_person],360,726)
+	check(memory_person.age>duplicate.age and memory_person.experiences==duplicate.experiences,"sleep preserves enduring memory")
 	var nonfamily: Dictionary=village.people[12]
 	var other_key: String=village.relation_key(a.id,nonfamily.id)
 	village.relations[other_key]=40.0
