@@ -16,9 +16,9 @@ static func daily(person: Dictionary,village,day: int) -> void:
 		village.medicine-=1
 		person.ill=false
 	person.health=clampf(person.health+(1.0 if not person.ill else -4.0)-maxf(0,person.hunger-70)*.1-maxf(0,person.thirst-65)*.15,0,100)
-	life.social=clampf(life.social-(3.0+Profile.trait(person,"social")*6.0),0,100)
+	life.social=clampf(life.social-(3.0+Profile.trait_value(person,"social")*6.0),0,100)
 	life.leisure=clampf(life.leisure-5.0,0,100)
-	var pressure:=maxf(person.hunger,person.thirst)*.35+(100.0-person.health)*.25+(100.0-float(life.social))*.20
+	var pressure: float=maxf(person.hunger,person.thirst)*.35+(100.0-person.health)*.25+(100.0-float(life.social))*.20
 	life.stress=clampf(lerpf(float(life.stress),pressure,.23),0,100)
 	person.happiness=clampf(person.happiness+(1.0 if person.hunger<40 else -2.0)-(1.0 if life.social<25 else 0.0),0,100)
 static func social(person: Dictionary,day: int) -> void:

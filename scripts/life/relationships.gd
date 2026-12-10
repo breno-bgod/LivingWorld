@@ -9,9 +9,9 @@ static func encounter(a: Dictionary,b: Dictionary,village,day: int) -> void:
 	contacts[b.id]=day
 	b.life.contacts[a.id]=day
 	var key: String=village.relation_key(a.id,b.id)
-	var similarity:=1.0-absf(Profile.trait(a,"empathy")-Profile.trait(b,"empathy"))
+	var similarity:=1.0-absf(Profile.trait_value(a,"empathy")-Profile.trait_value(b,"empathy"))
 	var old: float=village.relations.get(key,0.0)
-	var gain:=.45+similarity*.6+Profile.trait(a,"social")*.35
+	var gain: float=.45+similarity*.6+Profile.trait_value(a,"social")*.35
 	var score:=clampf(old+gain,-100.0,100.0)
 	village.relations[key]=score
 	if old<35.0 and score>=35.0:

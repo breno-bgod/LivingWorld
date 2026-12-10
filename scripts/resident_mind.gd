@@ -46,7 +46,7 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 		if not waiting:
 			offer(result,"site",87.0 if role==1 and site.load else 53.0,"Minha função na obra é %s." % village.BUILD_ROLES[role].to_lower())
 	if not night and adult:
-		var diligence: float = Profile.trait(person,"discipline")*10.0+(7.0 if Goals.active(person,"mastery") else 0.0)+(5.0 if Goals.active(person,"savings") else 0.0)
+		var diligence: float = Profile.trait_value(person,"discipline")*10.0+(7.0 if Goals.active(person,"mastery") else 0.0)+(5.0 if Goals.active(person,"savings") else 0.0)
 		if person.id==sawyer:
 			offer(result,"saw",52.0+diligence,"O depósito tem toras para a serraria.")
 		if economy.field_food>0 and (person.career=="agricultor" or (village.food<26 and person.career=="desempregado")):
@@ -61,7 +61,7 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 		if life.last_leisure_day!=village.day:
 			offer(result,"leisure",18.0+(100.0-float(life.leisure))*.43+float(life.stress)*.16,"Quero um tempo para mim.")
 		if person.age>=6 and life.last_study_day!=village.day:
-			var study_score:=22.0+Profile.trait(person,"curiosity")*18.0+(22.0 if person.age<18 else 0.0)+(12.0 if Goals.active(person,"education") else 0.0)
+			var study_score: float=22.0+Profile.trait_value(person,"curiosity")*18.0+(22.0 if person.age<18 else 0.0)+(12.0 if Goals.active(person,"education") else 0.0)
 			offer(result,"study",study_score,"Quero aprender e praticar meus conhecimentos.")
 		if life.last_social_day!=village.day:
 			for id in village.life.spatial.query(actor.position,18.0,10):
@@ -69,7 +69,7 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 				var other: Dictionary=village.people[id]
 				if not other.alive or other.age<3: continue
 				var affinity: float=village.relations.get(village.relation_key(person.id,id),0.0)
-				offer(result,"socialize",18.0+(100.0-float(life.social))*.45+Profile.trait(person,"social")*10.0+affinity*.08,"Quero conversar com "+other.name+".",id)
+				offer(result,"socialize",18.0+(100.0-float(life.social))*.45+Profile.trait_value(person,"social")*10.0+affinity*.08,"Quero conversar com "+other.name+".",id)
 	if observer.is_finite():
 		var gap := actor.position.distance_to(observer)
 		var avoiding: bool = person.get("task","")=="avoid_player"

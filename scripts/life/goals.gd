@@ -11,10 +11,10 @@ static func review(person: Dictionary,day: int) -> void:
 	if person.life.goals.is_empty():
 		if person.age<18: add(person,"education","Aprender e desenvolver conhecimentos",minf(100.0,person.education+10.0),day)
 		else:
-			add(person,"savings","Construir uma reserva de moedas",maxf(32.0,person.money+20.0+Profile.trait(person,"ambition")*40.0),day)
+			add(person,"savings","Construir uma reserva de moedas",maxf(32.0,person.money+20.0+Profile.trait_value(person,"ambition")*40.0),day)
 			if person.age<65: add(person,"mastery","Dominar uma profissão",25.0,day)
-			if Profile.trait(person,"empathy")>.50: add(person,"family","Fortalecer os laços familiares",12.0,day)
-		if Profile.trait(person,"curiosity")>.70: add(person,"education","Ampliar meus conhecimentos",minf(100.0,person.education+12.0),day)
+			if Profile.trait_value(person,"empathy")>.50: add(person,"family","Fortalecer os laços familiares",12.0,day)
+		if Profile.trait_value(person,"curiosity")>.70: add(person,"education","Ampliar meus conhecimentos",minf(100.0,person.education+12.0),day)
 	var skills: Dictionary=person.life.skills
 	for goal in person.life.goals:
 		if goal.state!="active": continue
@@ -40,7 +40,7 @@ static func career_review(person: Dictionary,village,day: int,counts: Dictionary
 	if person.get("cargo",0)>0 or person.get("food_cargo",0)>0 or person.get("mill_cargo",false): return
 	if not village.sites.is_empty() and person.id in village.sites[0].crew: return
 	var unemployed: bool=person.career in ["morador","desempregado"]
-	if not unemployed and (Profile.trait(person,"ambition")<.72 or person.happiness>45.0): return
+	if not unemployed and (Profile.trait_value(person,"ambition")<.72 or person.happiness>45.0): return
 	var best: String=person.career
 	var score: float=-INF
 	var capacities: Dictionary={"agricultor":maxi(2,ceili(float(counts.get("live",0))/6.0)),"lenhador":3,"pescador":2,"artesão":2}
@@ -50,7 +50,7 @@ static func career_review(person: Dictionary,village,day: int,counts: Dictionary
 		var appeal:=float(person.life.skills.get(job,0.0))*.4
 		appeal+=12.0 if job=="agricultor" and village.food<26.0 else 0.0
 		appeal+=10.0 if job=="lenhador" and village.timber<3 else 0.0
-		appeal+=Profile.trait(person,"curiosity")*5.0 if job=="artesão" else Profile.trait(person,"discipline")*4.0
+		appeal+=Profile.trait_value(person,"curiosity")*5.0 if job=="artesão" else Profile.trait_value(person,"discipline")*4.0
 		if appeal>score: score=appeal; best=job
 	if best==person.career: return
 	counts[person.career]=maxi(0,int(counts.get(person.career,0))-1)
