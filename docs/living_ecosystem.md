@@ -1,0 +1,8 @@
+# Living Ecosystem — primeira fase
+Oito módulos em scripts/ecosystem: species, habitat, population, food_web, husbandry, migration, visuals, engine. Cada animal possui ID persistente, idade, sexo, saúde, fome, gestação, parentesco e localização. Cinco espécies iniciais: coelhos, cervos, lobos, cabras e galinhas. Limite de 100 registros vivos por habitat. Mortes são contabilizadas, registros mortos não são mantidos.
+- Habitats fixos próximos das comunidades iniciais; novos assentamentos não criam animais do nada. A pastagem regenera conforme chuva/temperatura e diminui com construções e consumo. É uma camada abstrata, não substitui o sistema existente de árvores, flora ou peixes.
+- Predação consome indivíduos; a fome afeta a saúde, reprodução e morte. Caça comunitária semanal limitada ao excedente de espécies; não há caça física pelo jogador ou NPCs.
+- Domesticação transfere animais selvagens para rebanhos, sem clonagem. Leite e ovos consomem pastagem e acrescentam alimentos ao estoque comunitário; manejo diário abstrato, sem pastores físicos nem estábulos. Reprodução e taxas são parâmetros de jogo, não dados biológicos reais.
+- Migração de herbívoros por escassez para habitats com rotas terrestres já disponíveis; preserva IDs. Não há simulação de viagem animal em tempo real. A vila inicial não tem rotas comerciais e não migra automaticamente por enquanto.
+- Fauna usa desenhos pixel-art procedurais, até 24 sprites próximos, sem colisão e sem agentes físicos. Mapa permanece 1024 m. Relatório no menu. Dados salvos com o continente; saves antigos inicializam fauna no dia atual.
+- Teste de 1800 dias, nascimento, predação, domesticação, migração, limites, persistência. Não substitui equilíbrio em várias seeds ou medição de FPS.

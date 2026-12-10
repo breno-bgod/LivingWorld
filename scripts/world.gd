@@ -722,7 +722,11 @@ func advance_day() -> void:
 	fish_ecology.daily(day, temperature(), rainfall(), terrain.sediment_load)
 	society.daily(day, rainfall(), temperature())
 	salina.daily()
-	if is_instance_valid(continent): continent.advance_day(day,rainfall(),temperature())
+	if is_instance_valid(continent):
+		var live: int=society.people.filter(func(p): return p.alive).size()
+		var workers: int=society.people.filter(func(p): return p.alive and p.age>=18 and p.age<65 and p.health>40).size()
+		continent.advance_day(day,rainfall(),temperature(),{"live":live,"workers":workers,"houses":society.houses.size(),"food":society.food})
+		society.food+=continent.ecosystem.claim_home(day)
 
 func rest_at_home(house: Node3D) -> String:
 	if house.get_meta("ruined", false) or terrain.depth(house.position.x, house.position.z) > 0.18:
@@ -1088,6 +1092,7 @@ func create_ui() -> void:
 	button(box,"Tempo 1× / 2× / 4× / 8×",func(): rate=1. if rate>=8. else rate*2.)
 	button(box,"Explorar / mapa",func(): camera_overview=not camera_overview)
 	button(box,"Mapa político do continente",show_continent_map)
+	button(box,"Ecossistema · fauna e criação",show_ecosystem)
 	button(box,"Zoom +",func(): zoom=maxf(8.,zoom-2.))
 	button(box,"Zoom −",func(): zoom=minf(45.,zoom+2.))
 	button(box,"Clima natural",func(): climate=0)
@@ -1549,3 +1554,19 @@ func show_remote_region(id: String) -> String:
 	dialog.canceled.connect(dialog.queue_free)
 	dialog.popup_centered(Vector2i(480,400))
 	return continent.label(id)
+
+func show_ecosystem() -> void:
+	if not is_instance_valid(continent): return
+	if is_instance_valid(continent_dialog): continent_dialog.free()
+	continent_dialog=AcceptDialog.new()
+	add_child(continent_dialog)
+	continent_dialog.title="Ecossistema vivo"
+	var scroll:=ScrollContainer.new()
+	scroll.custom_minimum_size=Vector2(450,380)
+	continent_dialog.add_child(scroll)
+	var label:=Label.new()
+	label.custom_minimum_size.x=425
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.text=continent.ecosystem.report()
+	scroll.add_child(label)
+	continent_dialog.popup_centered(Vector2i(480,430))

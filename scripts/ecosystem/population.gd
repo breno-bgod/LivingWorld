@@ -1,0 +1,72 @@
+extends RefCounted
+const Species=preload("res://scripts/ecosystem/species.gd")
+const Habitat=preload("res://scripts/ecosystem/habitat.gd")
+var next_id:=0
+func add(h: Dictionary,kind: String,age: int,sex: int,domestic: bool,rng: RandomNumberGenerator,day: int,mother: int=-1,father: int=-1) -> Dictionary:
+	var a:=Species.create(next_id,kind,age,sex,domestic,Habitat.point(h,rng,domestic),day)
+	a.mother=mother
+	a.father=father
+	next_id+=1
+	h.animals.append(a)
+	return a
+func seed(h: Dictionary,day: int) -> void:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=int(h.seed)
+	for kind in Species.WILD:
+		var count: int={"rabbit":16,"deer":10,"wolf":3,"goat":8,"hen":10}[kind]
+		for i in range(count):
+			var info: Dictionary=Species.DATA[kind]
+			add(h,kind,rng.randi_range(info.adult,info.adult*2),i%2,false,rng,day)
+	# Initial domestic animals are taken from the wild stock, not cloned.
+	for kind in ["goat","hen"]:
+		for a in h.animals:
+			if a.kind==kind and a.age>=Species.DATA[kind].adult:
+				a.domestic=true
+				a.position=Habitat.point(h,rng,true)
+				if Species.count(h,kind,1)>=2: break
+func remove(h: Dictionary,a: Dictionary,cause: String) -> void:
+	h.animals.erase(a)
+	h.deaths+=1
+	if cause=="predation": h.predation+=1
+	if cause=="hunt": h.hunted+=1
+func daily(h: Dictionary,day: int,rng: RandomNumberGenerator) -> void:
+	var dead: Array=[]
+	var births: Array=[]
+	var males: Dictionary={}
+	var counts: Dictionary={}
+	for a in h.animals:
+		var key: String=a.kind+str(a.domestic)
+		counts[key]=int(counts.get(key,0))+1
+		if a.sex==0 and a.age>=Species.DATA[a.kind].adult and a.health>45: males[key]=a.id
+	for a in h.animals:
+		var info: Dictionary=Species.DATA[a.kind]
+		a.age+=1
+		if a.kind!="wolf":
+			var feed: float=info.feed*(.65 if a.age<info.adult else 1.0)
+			if h.forage>=feed:
+				h.forage-=feed
+				a.hunger=maxf(0.0,a.hunger-12.0)
+			else: a.hunger=minf(100.0,a.hunger+9.0)
+		else: a.hunger=minf(100.0,a.hunger+8.0)
+		a.health=clampf(a.health+(1.0 if a.hunger<45 else -2.0)-maxf(0.0,a.hunger-75.0)*.07,0,100)
+		if a.health<=0 or a.age>=info.life:
+			dead.append(a)
+			continue
+		var key: String=a.kind+str(a.domestic)
+		var cap: int=info.cap if not a.domestic else (12 if a.kind=="goat" else 16)
+		if a.due>=0 and day>=a.due:
+			var count:=mini(int(info.litter),mini(cap-int(counts[key]),Habitat.CAPACITY-h.animals.size()-births.size()))
+			for i in range(maxi(0,count)):
+				births.append({"kind":a.kind,"domestic":a.domestic,"mother":a.id,"father":a.father})
+				counts[key]+=1
+			a.due=-1
+		if a.sex==1 and a.age>=info.adult and a.age<info.life*.75 and a.due<0 and a.health>65 and a.hunger<25 and males.has(key) and int(counts[key])<cap:
+			var density: float=float(counts[key])/float(cap)
+			if rng.randf()<float(info.chance)*(1.0-density):
+				a.due=day+int(info.gestation)
+				a.father=males[key]
+		if day%14==a.id%14: a.position=Habitat.point(h,rng,a.domestic)
+	for a in dead: remove(h,a,"natural")
+	for b in births:
+		add(h,b.kind,0,rng.randi_range(0,1),b.domestic,rng,day,b.mother,b.father)
+		h.births+=1

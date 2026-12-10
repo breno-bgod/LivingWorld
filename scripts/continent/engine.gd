@@ -5,6 +5,8 @@ const Economy=preload("res://scripts/continent/local_economy.gd")
 const Streaming=preload("res://scripts/continent/streaming.gd")
 const Civilization=preload("res://scripts/civilization/engine.gd")
 var civilization:=Civilization.new()
+const Ecosystem=preload("res://scripts/ecosystem/engine.gd")
+var ecosystem:=Ecosystem.new()
 var geography:=Territories.new()
 var visuals:=Streaming.new()
 var regions: Dictionary={}
@@ -24,7 +26,9 @@ func setup(t,forest,district,center: Vector3,salina,seed_value: int,day: int) ->
 	last_day=day
 	geography.rebuild(terrain,regions,home)
 	civilization.setup(terrain,forest,district,regions)
-func advance_day(day: int,rain: float,temp: float) -> void:
+	add_child(ecosystem)
+	ecosystem.setup(terrain,regions,home,seed_value,day)
+func advance_day(day: int,rain: float,temp: float,main: Dictionary={}) -> void:
 	if day<=last_day: return
 	for d in range(last_day+1,day+1):
 		for r in regions.values():
@@ -35,11 +39,13 @@ func advance_day(day: int,rain: float,temp: float) -> void:
 			Residents.daily(r,d,rng)
 			Economy.daily(r,d,local_rain,local_temp,rng)
 			r.last_day=d
+		ecosystem.daily(regions,civilization.routes,d,rain,temp,main)
 		civilization.daily(self,d)
 	last_day=day
 func tick(observer: Vector3,dt: float,overview: bool,hour: float,daylight: float) -> void:
 	visuals.tick(regions,observer,dt,overview,hour,daylight)
 	visuals.tick_caravans(civilization.trade.shipments,observer,dt,overview,last_day,hour,daylight)
+	ecosystem.visuals.tick(ecosystem.habitats,observer,dt,overview,hour,daylight)
 func population(r: Dictionary) -> int:
 	var count:=0
 	for p in r.people:
@@ -71,17 +77,20 @@ func report(r: Dictionary) -> String:
 		lines.append("%s · %d anos · %s · %d moedas · %s (%d%%)" % [p.name,floori(p.age),p.career,p.money,p.goal,roundi(p.goal_progress*100.0)])
 	return "\n".join(lines)
 func snapshot() -> Dictionary:
-	return {"version":1,"last_day":last_day,"regions":regions.duplicate(true),"civilization":civilization.snapshot()}
+	return {"version":1,"last_day":last_day,"regions":regions.duplicate(true),"civilization":civilization.snapshot(),"ecosystem":ecosystem.snapshot()}
 func restore(data: Dictionary) -> void:
 	if data.get("version",0)!=1: return
 	visuals.clear()
 	regions=data.regions.duplicate(true)
 	last_day=int(data.last_day)
 	civilization.restore(data.get("civilization",{}),regions)
+	ecosystem.restore(data.get("ecosystem",{}))
+	ecosystem.last_day=last_day
 	geography.rebuild(terrain,regions,home)
 static func valid(data: Dictionary) -> bool:
 	if data.get("version",0)!=1 or not data.get("regions") is Dictionary or not data.get("last_day") is int: return false
 	if data.regions.size()>8: return false
+	if data.has("ecosystem") and (not data.ecosystem is Dictionary or not Ecosystem.valid(data.ecosystem)): return false
 	var alive_uids: Dictionary={}
 	if data.has("civilization") and not data.civilization is Dictionary: return false
 	for id in data.regions:
