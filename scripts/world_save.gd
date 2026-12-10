@@ -189,6 +189,7 @@ static func restore(world, data: Dictionary) -> void:
 		record.target = forest.records[tree] if tree>=0 else {}
 		if lease>=0: record.lease = village.houses[lease]
 		village.restore_resident(record,appearance)
+	village.family.restore(village,world.day)
 	for record in data.sites:
 		var house: Node3D = village.houses[record.house_index]
 		record.erase("house_index")

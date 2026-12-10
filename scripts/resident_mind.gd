@@ -74,7 +74,7 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 	if not night and person.has("life"):
 		var childhood: Dictionary=person.life.childhood
 		var schooling: Dictionary=person.life.schooling
-		if adult:
+		if person.age>=18:
 			for id in village.family.dependents.get(person.id,[]):
 				var child: Dictionary=village.people[id]
 				if not child.alive or child.life.childhood.last_care==village.day: continue

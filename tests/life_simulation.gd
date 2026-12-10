@@ -72,5 +72,41 @@ func run() -> void:
 	check(decoded.people[0].life==a.life,"life persisted")
 	check(decoded.people[-1].life.childhood==child.life.childhood,"guardianship persisted")
 	check(decoded.people[11].life.schooling==pupil.life.schooling,"education persisted")
-	print("LIFE SIMULATION: ",failures," failures; ",world.day," days; ",village.people.size()," historical residents")
+	# Courtship requires several separate encounters, not a single affinity threshold.
+	a.partner=-1
+	b.partner=-1
+	a.happiness=80.0
+	b.happiness=80.0
+	a.health=100.0
+	b.health=100.0
+	a.life.stress=0.0
+	b.life.stress=0.0
+	a.life.household.courtship.clear()
+	b.life.household.courtship.clear()
+	village.relations[key]=100.0
+	for offset in range(1,4):
+		Relationships.encounter(a,b,village,world.day+offset)
+		if offset<3: check(a.partner<0,"no instant marriage")
+	check(a.partner==b.id and b.partner==a.id,"mutual courtship")
+	var sibling: Dictionary=village.people[10]
+	check(care.play(pupil,sibling,world.day),"child play action")
+	check(not care.play(pupil,sibling,world.day),"play once per day")
+	# Exercise actual saved-scene reconstruction, not just dictionary serialization.
+	var restored_guardian: int=child.life.childhood.guardian
+	var historical_count: int=village.people.size()
+	var original_day: int=world.day
+	var saved: Dictionary=bytes_to_var(var_to_bytes(Save.snapshot(world)))
+	world.free()
+	Save.pending={"data":saved}
+	var resumed=(load("res://Main.tscn") as PackedScene).instantiate()
+	root.add_child(resumed)
+	resumed.set_physics_process(false)
+	await process_frame
+	var restored_village=resumed.society
+	check(restored_village.people.size()==historical_count,"actual save resident count")
+	var restored_child: Dictionary=restored_village.people[-1]
+	check(restored_child.life.childhood.guardian==restored_guardian,"actual save guardian")
+	check(restored_village.family.tree.children[4].has(restored_child.id),"rebuilt genealogy after load")
+	check(restored_village.people[0].partner==1,"restored union")
+	print("LIFE SIMULATION: ",failures," failures; ",original_day," days; ",historical_count," historical residents")
 	quit(0 if failures==0 else 1)

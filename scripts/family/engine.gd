@@ -27,6 +27,15 @@ func daily(village,day: int) -> void:
 		Childhood.daily(p,village,tree,day)
 		Education.review(p,village,day)
 	refresh(village)
+func restore(village,day: int) -> void:
+	tree.rebuild(village.people)
+	for p in village.people:
+		register(p)
+		if not p.alive: continue
+		if p.life.childhood.last_daily<0: Childhood.daily(p,village,tree,day)
+		if p.life.schooling.last_review==-100: Education.review(p,village,day)
+	refresh(village)
+
 func describe(p: Dictionary,village) -> String:
 	var child: Dictionary=p.life.childhood
 	var school: Dictionary=p.life.schooling
