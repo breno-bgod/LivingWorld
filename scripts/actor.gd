@@ -2,6 +2,15 @@ extends CharacterBody3D
 const Geo = preload("res://scripts/geometry.gd")
 const WorldScale=preload("res://scripts/world_scale.gd")
 const CelStyle=preload("res://scripts/cel_style.gd")
+const PixelCharacter=preload("res://scripts/pixel_character.gd")
+var pixel_sprite: Sprite3D
+var pixel_style_id := 0
+var pixel_sex := 0
+var pixel_age := 2
+var pixel_hair := Color("#382923")
+var pixel_tint := Color.WHITE
+var pixel_frame_key := ""
+var pixel_enabled := false
 var rig: Node3D
 var torso: Node3D
 var legs: Array[Node3D] = []
@@ -162,6 +171,9 @@ func animate(dt: float,distance: float,running: bool) -> void:
 	action_phase += dt
 	if not is_player:
 		update_vat_state(dt,running)
+	if pixel_enabled:
+		refresh_pixel(running)
+		return
 	if not is_instance_valid(rig) or not rig.visible:
 		return
 	var stride = lerpf(.49,.85,run_blend)*amt*gait
@@ -245,6 +257,11 @@ func update_wetness(dt: float,rain: float,temp: float,sheltered: bool,depth: flo
 	wetness=clampf(wetness+dt*(soak*(1.0-wetness)+water_contact*.65*(target-wetness)-drying*(1.0-rain*rain_exposure)*wetness*(1.0-water_contact)),0.0,1.0)
 
 func apply_wet_visual(rain: float,t: float,detail: float,daylight: float) -> void:
+	if pixel_enabled:
+		var light:=clampf(daylight,.20,1.0)
+		pixel_tint=Color(.62,.75,1.0).lerp(Color(1.0,.97,.88),light)*lerpf(.43,1.0,light)*lerpf(1.0,.80,wetness)
+		pixel_tint.a=1.0
+		if is_instance_valid(pixel_sprite): pixel_sprite.modulate=pixel_tint
 	for mat in wet_materials:
 		mat.set_shader_parameter("wetness",wetness)
 		mat.set_shader_parameter("rain_exposure",rain_exposure)
@@ -259,7 +276,9 @@ var cargo_kind := ""
 
 func set_carrying(active: bool, kind: String = "log") -> void:
 	if not active:
-		if is_instance_valid(cargo_mesh): cargo_mesh.hide()
+		if is_instance_valid(cargo_mesh):
+			cargo_mesh.hide()
+			cargo_mesh.set_meta("pixel_carrying",false)
 		return
 	if is_instance_valid(cargo_mesh) and cargo_kind!=kind:
 		cargo_mesh.hide()
@@ -273,4 +292,44 @@ func set_carrying(active: bool, kind: String = "log") -> void:
 			"board": Geo.box(cargo_mesh,Vector3(0,0,.27),Vector3(1.2,.10,.21),Color("#c68b52"))
 			_: Geo.limb(cargo_mesh, Vector3(-.63,0,.27),Vector3(.63,0,.27),.125,.11,Color("#815331"))
 		cargo_mesh.rotation.y = atan2(facing.x,facing.z)
-	cargo_mesh.visible = active
+	cargo_mesh.set_meta("pixel_carrying",active)
+	cargo_mesh.visible = active and not pixel_enabled
+
+func enable_pixel(age: float,style: int=0,sex: int=0) -> void:
+	pixel_enabled=true
+	pixel_style_id=style
+	pixel_sex=sex
+	pixel_age=age_group(age)
+	if not is_player: skin=PixelCharacter.SKIN[posmod(style,PixelCharacter.SKIN.size())]
+	pixel_hair=Color("#b7b0a3") if pixel_age==3 else PixelCharacter.HAIR[posmod(style+sex,PixelCharacter.HAIR.size())]
+	if is_instance_valid(rig): rig.hide()
+	if is_instance_valid(cargo_mesh):
+		if not cargo_mesh.has_meta("pixel_carrying"): cargo_mesh.set_meta("pixel_carrying",cargo_mesh.visible)
+		cargo_mesh.hide()
+	if not is_instance_valid(pixel_sprite):
+		pixel_sprite=Sprite3D.new()
+		pixel_sprite.name="PixelCharacter"
+		add_child(pixel_sprite)
+		PixelCharacter.configure(pixel_sprite)
+	pixel_frame_key=""
+	refresh_pixel(false)
+
+func refresh_pixel(running: bool) -> void:
+	if not is_instance_valid(pixel_sprite) or not pixel_sprite.visible: return
+	var dir:=PixelCharacter.direction(facing)
+	var clip:=activity
+	if clip=="idle" or clip=="":
+		clip=("run" if running else "walk") if moving else "idle"
+	var f:=0
+	if clip in ["walk","run"]: f=posmod(floori(phase/TAU*4.0),4)
+	elif clip in ["chop","build","fish","gather","swim"]: f=posmod(floori(action_phase*6.0),4)
+	var cargo:=cargo_kind if is_instance_valid(cargo_mesh) and cargo_mesh.has_meta("pixel_carrying") and cargo_mesh.get_meta("pixel_carrying") else ""
+	var key:=str(dir)+clip+str(f)+cargo
+	if pixel_frame_key!=key or pixel_sprite.texture==null:
+		pixel_frame_key=key
+		pixel_sprite.texture=PixelCharacter.get_frame(shirt,skin,pixel_hair,pixel_style_id,pixel_sex,pixel_age,dir,clip,f,cargo)
+	# Ground anchoring follows actual camera projection; no screen-space overlay.
+	var h:=1.46*size_factor
+	pixel_sprite.pixel_size=h/float(PixelCharacter.H)
+	pixel_sprite.position=PixelCharacter.FRAME.y*h*.5+Vector3(0,.025,0)
+	pixel_sprite.modulate=pixel_tint

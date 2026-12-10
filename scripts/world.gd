@@ -31,6 +31,7 @@ const SunShafts=preload("res://scripts/sun_shafts.gd")
 const LocalLights=preload("res://scripts/local_lights.gd")
 const ContactAO=preload("res://scripts/contact_ao.gd")
 @export var use_npc_vat: bool = true
+@export var pixel_characters: bool = true
 var terrain
 var forest
 var player
@@ -156,6 +157,7 @@ func _ready() -> void:
 	WorldSave.pending = {}
 	if not resume.is_empty(): seed_value = resume.data.seed
 	CelStyle.mode=0
+	Geo.geometry_houses=true
 	Geo.refresh_cel_materials()
 	rng.seed=seed_value
 	var env=WorldEnvironment.new()
@@ -204,10 +206,12 @@ func _ready() -> void:
 	var start: Vector2 = Terrain.VILLAGE
 	player.position=Vector3(start.x,terrain.height(start.x,start.y),start.y)
 	player.setup(true,25.,Color(.20,.43,.72))
-	player.enable_wet_visual()
+	if pixel_characters: player.enable_pixel(25.0)
+	else: player.enable_wet_visual()
 	player.orient(Vector3(1,0,1))
 	society=Society.new()
 	add_child(society)
+	society.pixel_residents=pixel_characters
 	society.setup(terrain,forest,player.position,seed_value,use_npc_vat)
 	society.fish_ecology=fish_ecology
 	add_child(salina)
@@ -472,7 +476,7 @@ func update_fog(dt: float,immediate: bool=false) -> void:
 	var active=fog_mode!=0 and fog_strength>.005 and not camera_overview
 	atmosphere.fog_enabled=active
 	atmosphere.fog_mode=Environment.FOG_MODE_DEPTH
-	atmosphere.fog_density=clampf(fog_strength,0.0,.90)
+	atmosphere.fog_density=clampf(fog_strength*.58,0.0,.82) if fog_mode==1 else clampf(fog_strength,0.0,.90)
 	# Depth fog varies along the view direction, not horizontal distance.
 	atmosphere.fog_depth_begin=120.0-maxf(3.0,zoom*.18)
 	atmosphere.fog_depth_end=120.0+maxf(13.0,zoom*.58)
@@ -1135,6 +1139,15 @@ func create_ui() -> void:
 		pixel_material.set_shader_parameter("virtual_height",pixel_resolution)
 	)
 	box.add_child(pixel_option)
+	var house_option:=OptionButton.new()
+	house_option.add_item("Casas: volume pixel-art",0)
+	house_option.add_item("Casas: ilustrações originais",1)
+	house_option.select(0)
+	house_option.item_selected.connect(func(index: int):
+		Geo.geometry_houses=index==0
+		for home in society.houses: Geo.show_house_phase(home,int(home.get_meta("phase",3)))
+	)
+	box.add_child(house_option)
 	var shadow_option=OptionButton.new()
 	shadow_option.add_item("Sombras solares: desligadas",0)
 	shadow_option.add_item("Sombras solares: leves",1)

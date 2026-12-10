@@ -6,6 +6,8 @@ const CelStyle=preload("res://scripts/cel_style.gd")
 const WorldScale=preload("res://scripts/world_scale.gd")
 const PixelStyle=preload("res://scripts/pixel_style.gd")
 static var pixel_surfaces: Dictionary={}
+# Real architectural volume is the default in the playable village.
+static var geometry_houses := false
 # All meshes created in code. A shared material cache avoids duplicate resources.
 static var materials: Dictionary = {}
 static var foliage_materials: Dictionary={}
@@ -108,13 +110,26 @@ static func house(parent: Node3D, p: Vector3, variant: int) -> Node3D:
 	root.set_meta("wall_height", wall_height)
 	root.set_meta("style", HOUSE_STYLES[style])
 	var floor_piece := box(root, Vector3(0,-.14,0), Vector3(width,.28,depth), Color("#69645b"))
+	pixel_surface(floor_piece,PixelStyle.STONE)
 	floor_piece.set_meta("phase", 0)
 	solid(floor_piece)
-	solid(box(root, Vector3(0,wall_height*.5,-depth*.5), Vector3(width,wall_height,.16),wall))
+	var rear:=box(root, Vector3(0,wall_height*.5,-depth*.5), Vector3(width,wall_height,.16),wall)
+	solid(rear)
+	pixel_surface(rear,wall,3)
 	for side in [-1.0,1.0]:
-		solid(box(root, Vector3(side*width*.5,wall_height*.5,0), Vector3(.16,wall_height,depth),wall))
+		var side_wall:=box(root, Vector3(side*width*.5,wall_height*.5,0), Vector3(.16,wall_height,depth),wall)
+		solid(side_wall)
+		pixel_surface(side_wall,wall,3)
+		for z in [-depth*.23,depth*.23]:
+			var window_at:=Vector3(side*(width*.5+.085),1.42,z)
+			box(root,window_at,Vector3(.085,.70,.74),beam)
+			box(root,window_at+Vector3(side*.052,.035,0),Vector3(.03,.52,.55),Color("#47616a"))
+			box(root,window_at+Vector3(side*.071,.035,0),Vector3(.025,.54,.065),beam)
+			box(root,window_at+Vector3(side*.08,-.35,0),Vector3(.18,.09,.86),beam)
 		var frontage := (width - .94) * .5
-		solid(box(root, Vector3(side*(.47+frontage*.5),wall_height*.5,depth*.5),Vector3(frontage,wall_height,.16),wall))
+		var front_wall:=box(root, Vector3(side*(.47+frontage*.5),wall_height*.5,depth*.5),Vector3(frontage,wall_height,.16),wall)
+		solid(front_wall)
+		pixel_surface(front_wall,wall,3)
 		box(root, Vector3(side*(width*.5-.12),wall_height*.5,depth*.5+.09),Vector3(.16,wall_height,.17),beam)
 		var lens := Vector3(side*width*.32,1.48,depth*.5+.09)
 		box(root,lens,Vector3(.58,.58,.055),Color("#344954"))
@@ -125,24 +140,34 @@ static func house(parent: Node3D, p: Vector3, variant: int) -> Node3D:
 		var slope_span := width*.5+.28
 		var roof := box(root,Vector3(side*slope_span*.5,wall_height+tan(roof_angle)*slope_span*.5,0),Vector3(slope_span/cos(roof_angle),.17,depth+.55),tile)
 		roof.rotation.z = -side*roof_angle
+		pixel_surface(roof,tile,2)
 		roof.set_meta("roof",true)
 		roof.set_meta("phase", 3)
 	var gable := PrismMesh.new()
 	var rise := tan(roof_angle) * width * .5
 	gable.size = Vector3(width, rise, depth)
-	mesh(root, gable, Vector3(0,wall_height+rise*.5,0), wall.darkened(.1)).set_meta("phase", 3)
+	var gable_piece:=mesh(root, gable, Vector3(0,wall_height+rise*.5,0), wall.darkened(.1))
+	pixel_surface(gable_piece,wall.darkened(.1),3)
+	gable_piece.set_meta("phase",3)
 	var lintel_height := wall_height - WorldScale.DOOR_HEIGHT
-	box(root,Vector3(0,WorldScale.DOOR_HEIGHT+lintel_height*.5,depth*.5),Vector3(.94,lintel_height,.16),wall)
+	var lintel:=box(root,Vector3(0,WorldScale.DOOR_HEIGHT+lintel_height*.5,depth*.5),Vector3(.94,lintel_height,.16),wall)
+	pixel_surface(lintel,wall,3)
+	for side in [-1.0,1.0]:
+		box(root,Vector3(side*.49,.97,depth*.5+.1),Vector3(.12,1.94,.19),beam)
+	box(root,Vector3(0,1.97,depth*.5+.1),Vector3(1.12,.16,.19),beam)
 
 	if style == 1:
 		for side in [-1.0,1.0]:
 			box(root,Vector3(side*1.15,1.05,depth*.5+1.08),Vector3(.16,2.10,.16),beam)
 		var awning := box(root,Vector3(0,2.19,depth*.5+.66),Vector3(2.72,.17,1.56),tile)
 		awning.rotation.x = .13
+		pixel_surface(awning,tile,2)
 		awning.set_meta("roof",true)
 		awning.set_meta("phase", 3)
 	else:
-		box(root,Vector3(-width*.32,wall_height+.63,-depth*.25),Vector3(.52,1.28,.52),Color("#846d5c")).set_meta("phase", 3)
+		var chimney:=box(root,Vector3(-width*.32,wall_height+.63,-depth*.25),Vector3(.52,1.28,.52),Color("#846d5c"))
+		pixel_surface(chimney,Color("#846d5c"))
+		chimney.set_meta("phase",3)
 	for child in root.get_children():
 		if child is MeshInstance3D and child.get_meta("phase",1)>0:
 			child.set_meta("house_shell",true)
@@ -219,7 +244,7 @@ static func show_house_phase(house: Node3D, phase: int) -> void:
 	var art := house.get_node_or_null("IllustratedHouse") as MeshInstance3D
 	var ruined: bool = house.get_meta("ruined",false)
 	var inside: bool=house.get_meta("viewer_inside",false) and phase>=3 and not ruined
-	var use_art := is_instance_valid(art) and phase>=3 and not ruined and not inside
+	var use_art := is_instance_valid(art) and phase>=3 and not ruined and not inside and not geometry_houses
 	for piece in house.get_children():
 		if piece is MeshInstance3D:
 			var built: bool = piece.get_meta("phase", 1) <= phase

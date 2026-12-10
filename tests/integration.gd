@@ -10,6 +10,8 @@ const Recipes=preload("res://scripts/modular_recipes.gd")
 const Trees=preload("res://scripts/trees.gd")
 const WorldScale=preload("res://scripts/world_scale.gd")
 const PixelStyle=preload("res://scripts/pixel_style.gd")
+const PixelCharacter=preload("res://scripts/pixel_character.gd")
+const Actor=preload("res://scripts/actor.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -88,8 +90,29 @@ func run() -> void:
 	check(lot.get_meta("viewer_inside",false) and not facade.visible,"interior cutaway")
 	Geo.update_house_occlusion(lot,lot.global_position+Vector3(10,0,10))
 	check(facade.visible,"facade restored")
+	Geo.geometry_houses=true
+	Geo.show_house_phase(lot,3)
+	check(not facade.visible,"3D architecture default option")
+	var shell_count:=0
+	for child in lot.get_children():
+		if child is MeshInstance3D and child.visible and child.get_meta("house_shell",false): shell_count+=1
+	check(shell_count>8,"physical architectural shell visible")
+	Geo.geometry_houses=false
 	Geo.show_house_phase(lot,1)
 	check(not facade.visible,"construction phase")
+	var actor:=Actor.new()
+	root.add_child(actor)
+	actor.setup(true,25.0,Color("#4276a0"),false)
+	actor.enable_pixel(25.0)
+	check(is_instance_valid(actor.pixel_sprite) and actor.pixel_sprite.texture!=null,"pixel player")
+	for i in range(8):
+		var direction:=Vector3(sin(float(i)*PI*.25),0,cos(float(i)*PI*.25))
+		actor.orient(direction)
+		actor.animate(.15,.20,false)
+		check(actor.pixel_sprite.texture.get_size()==Vector2(PixelCharacter.W,PixelCharacter.H),"direction frame")
+	actor.activity="chop"
+	actor.animate(.15,0,false)
+	check(actor.pixel_sprite.texture!=null,"pixel action frame")
 	for entry in Recipes.ENTRIES:
 		var node:=Node3D.new()
 		root.add_child(node)

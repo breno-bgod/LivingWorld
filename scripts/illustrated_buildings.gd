@@ -1,5 +1,6 @@
 extends RefCounted
 const Illustrated = preload("res://scripts/illustrated_vegetation.gd")
+const Geo=preload("res://scripts/geometry.gd")
 const WorldScale=preload("res://scripts/world_scale.gd")
 const CATEGORIES := ["Residências","Comércio","Especiais","Defesa","Decoração"]
 const ENTRIES := [
@@ -106,6 +107,15 @@ static func place(parent: Node3D, id: String, footprint_size: Vector2, yaw: floa
 static func attach_house(house: Node3D, index: int, saved_art: String = "") -> void:
 	var id := saved_art if is_house(saved_art) else house_choice(index)
 	house.set_meta("building_art",id)
+	# Preserve the selected artwork and its roof palette in the real 3D option.
+	var roof_color:=Color("#88543e")
+	if id.contains("purple"): roof_color=Color("#79567f")
+	elif id.contains("teal") or id.contains("green"): roof_color=Color("#4f786f")
+	elif id.contains("blue"): roof_color=Color("#506782")
+	elif id.contains("gray"): roof_color=Color("#73746b")
+	elif id.contains("thatch"): roof_color=Color("#a88c51")
+	for child in house.get_children():
+		if child is MeshInstance3D and child.get_meta("roof",false): Geo.pixel_surface(child,roof_color,2)
 	var card := place(house,id,house.get_meta("footprint"),house.rotation.y)
 	if card == null: return
 	card.name="IllustratedHouse"

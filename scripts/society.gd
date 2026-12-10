@@ -10,6 +10,7 @@ const NPCVAT = preload("res://scripts/npc_vat.gd")
 var sandbox = preload("res://scripts/village_sandbox.gd").new(self)
 var vat: NPCVAT
 var vat_enabled = false
+var pixel_residents := true
 var terrain
 var forest
 var fish_ecology
@@ -52,7 +53,7 @@ func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int,enable_vat: bool = tru
 	forest=f
 	center=p
 	rng.seed=seed_value+162
-	if enable_vat:
+	if enable_vat and not pixel_residents:
 		vat=NPCVAT.new()
 		add_child(vat)
 		vat_enabled=vat.bake()
@@ -537,6 +538,15 @@ func sync_visuals(observer: Vector3,radius: float,overview: bool) -> void:
 		if not p.alive or not is_instance_valid(p.actor): continue
 		var actor: Actor = p.actor
 		var delta := Vector2(actor.position.x-observer.x, actor.position.z-observer.z)
+		if pixel_residents:
+			var visible_now:=not overview and delta.length_squared()<radius*radius
+			actor.size_factor=.92 if p.age>=65.0 else clampf(.35+p.age/22.0,.35,1.0)
+			if visible_now and (not actor.pixel_enabled or actor.pixel_age!=Actor.age_group(p.age)):
+				actor.enable_pixel(p.age,p.id,p.sex)
+			if is_instance_valid(actor.pixel_sprite):
+				actor.pixel_sprite.visible=visible_now
+				if visible_now: actor.refresh_pixel(false)
+			continue
 		var using_rig := is_instance_valid(actor.rig) and actor.rig.visible
 		var near_radius := minf(radius, 24.0 if using_rig else 21.0) if vat_enabled else radius
 		var detailed := not overview and delta.length_squared() < near_radius * near_radius
@@ -570,7 +580,7 @@ func update_character_weather(dt: float,rain: float,temp: float,t: float,observe
 		var pos: Vector3=a.global_position
 		var height_factor: float=.92 if p.age>=65.0 else clampf(.35+p.age/22.0,.35,1.0)
 		a.update_wetness(dt,rain,temp,sheltered_at(pos,height_factor*1.8),terrain.depth(pos.x,pos.z))
-		if is_instance_valid(a.rig) and a.rig.visible:
+		if a.pixel_enabled or (is_instance_valid(a.rig) and a.rig.visible):
 			var detail=1.0 if detail_enabled and pos.distance_to(observer)<18.0 else 0.0
 			a.apply_wet_visual(rain,t,detail,daylight)
 	if vat_enabled and is_instance_valid(vat):
