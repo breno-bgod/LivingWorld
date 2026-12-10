@@ -39,7 +39,7 @@ static func remember_flood(person: Dictionary, day: int, at: Vector3) -> void:
 		"hops":0,"certainty":1.0,"impact":0,"point":at,
 		"line":"Tive de fugir da água no dia %d." % (day+1)})
 
-static func exchange(people: Array, day: int) -> int:
+static func exchange(people: Array, day: int, spatial = null) -> int:
 	var contacts := 0
 	for listener in people:
 		if not listener.alive or listener.age<6: continue
@@ -47,7 +47,8 @@ static func exchange(people: Array, day: int) -> int:
 		var source_id := -1
 		var receipts: Dictionary = listener.get("heard_events",{})
 		var listener_pos: Vector3 = listener.actor.position
-		for speaker in people:
+		var candidates: Array=people if spatial==null else spatial.query(listener_pos,RUMOR_RADIUS,12).map(func(id): return people[id])
+		for speaker in candidates:
 			if speaker.id==listener.id or not speaker.alive or speaker.age<6: continue
 			var position: Vector3 = speaker.actor.position
 			if listener_pos.distance_squared_to(position)>RUMOR_RADIUS*RUMOR_RADIUS: continue

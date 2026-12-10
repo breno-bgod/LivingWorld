@@ -818,6 +818,10 @@ Aproxime-se de um morador para interagir.")
 			lines.append("Pais: " + ", ".join(relatives))
 		lines.append("Decisão: " + person.get("decision_reason","Ainda estou decidindo o que fazer."))
 		lines.append("Fome %d%% · Energia %d%%" % [roundi(person.hunger),roundi(person.energy)])
+		var life_data: Dictionary=person.get("life",{})
+		if not life_data.is_empty():
+			lines.append("Social %d%% · Lazer %d%% · Estresse %d%%" % [roundi(life_data.social),roundi(life_data.leisure),roundi(life_data.stress)])
+			village_button("Conhecer história e objetivos",show_life_profile.bind(person))
 		var mentor: int = person.get("mentor",-1)
 		if mentor>=0:
 			lines.append("Aprendiz de %s · %d dias" % [society.people[mentor].name,person.apprentice_days])
@@ -1446,3 +1450,20 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_F: begin_action("fish")
 			KEY_I,KEY_ESCAPE: toggle_menu()
 			KEY_V: toggle_village()
+
+func show_life_profile(person: Dictionary) -> String:
+	var dialog:=AcceptDialog.new()
+	add_child(dialog)
+	dialog.title="História de "+person.name
+	var scroll:=ScrollContainer.new()
+	scroll.custom_minimum_size=Vector2(430,310)
+	dialog.add_child(scroll)
+	var info:=Label.new()
+	info.custom_minimum_size.x=410
+	info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	info.text=society.life.describe(person)
+	scroll.add_child(info)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(460,360))
+	return "História de "+person.name

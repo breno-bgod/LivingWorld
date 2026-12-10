@@ -130,5 +130,23 @@ func run() -> void:
 	if body.has_meta("stump"):
 		var stump: Node3D=body.get_meta("stump")
 		check(stump.get_children().any(func(n): return n is StaticBody3D),"stump collision")
+	var life_engine=preload("res://scripts/life/engine.gd").new()
+	var profile=preload("res://scripts/life/profile.gd")
+	var first: Dictionary={"id":0,"age":25.0,"career":"agricultor","money":20.0,"education":0.0,"partner":-1,"ill":false,"home":Vector3.ZERO}
+	var second: Dictionary=first.duplicate(true)
+	second.id=1
+	life_engine.register(first,7241,0)
+	life_engine.register(second,7241,0)
+	check(first.life.traits!=second.life.traits,"individual traits")
+	var before: Dictionary=first.life.duplicate(true)
+	life_engine.register(first,7241,1)
+	check(first.life.traits==before.traits,"save migration idempotent")
+	check(first.life.goals.size()>0,"individual goals")
+	check(profile.summary(first).contains("Ambição"),"profile labels")
+	var restored: Dictionary=bytes_to_var(var_to_bytes(first))
+	check(restored.life==first.life,"life data serialization")
+	first.money=1000.0
+	preload("res://scripts/life/goals.gd").review(first,2)
+	check(first.life.goals.any(func(g): return g.id=="savings" and g.state=="complete"),"goal completion")
 	print("INTEGRATION: ",failures," failures")
 	quit(0 if failures==0 else 1)

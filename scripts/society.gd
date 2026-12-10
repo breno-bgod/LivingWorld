@@ -7,6 +7,13 @@ const Council = preload("res://scripts/village_council.gd")
 const ResidentMind = preload("res://scripts/resident_mind.gd")
 const SocialMemory = preload("res://scripts/social_memory.gd")
 const NPCVAT = preload("res://scripts/npc_vat.gd")
+const LifeEngine=preload("res://scripts/life/engine.gd")
+const LifeNeeds=preload("res://scripts/life/needs.gd")
+const LifeGoals=preload("res://scripts/life/goals.gd")
+const Chronicle=preload("res://scripts/life/chronicle.gd")
+const LifeRelationships=preload("res://scripts/life/relationships.gd")
+var life:=LifeEngine.new()
+var life_seed:=0
 var sandbox = preload("res://scripts/village_sandbox.gd").new(self)
 var vat: NPCVAT
 var vat_enabled = false
@@ -52,6 +59,7 @@ func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int,enable_vat: bool = tru
 	terrain=t
 	forest=f
 	center=p
+	life_seed=seed_value
 	rng.seed=seed_value+162
 	if enable_vat and not pixel_residents:
 		vat=NPCVAT.new()
@@ -108,6 +116,8 @@ func add_person(age: float,sex: int,career: String,parents: Array = []) -> void:
 		if not crowded: break
 	a.setup(false,age,Color.from_hsv(rng.randf(),.43,.65),false)
 	var p={"id":id,"name":names[id%names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"alive":true,"partner":-1,"parents":parents,"due":-1,"last_birth":-600,"personality":rng.randf(),"vigor":rng.randf(),"education":0.,"hunger":0.,"thirst":0.,"energy":100.,"health":100.,"happiness":65.,"money":20.,"ill":false,"home":a.position,"actor":a,"target":{},"timer":0.,"task":"idle","memory":[],"goal":a.position}
+	life.register(p,life_seed,day)
+	if age==0.0: Chronicle.record(p,day,"nascimento","Nasceu na comunidade.")
 	people.append(p)
 
 func relation_key(a: int,b: int) -> String:
@@ -117,6 +127,8 @@ func pair(a: int,b: int) -> void:
 	people[a].partner=b
 	people[b].partner=a
 	relations[relation_key(a,b)]=65.0
+	Chronicle.record(people[a],day,"união","Formou uma união com "+people[b].name,b)
+	Chronicle.record(people[b],day,"união","Formou uma união com "+people[a].name,a)
 
 func ancestors(id: int, depth: int = 0) -> Array:
 	if depth>3 or id<0 or id>=people.size(): return []
@@ -253,6 +265,11 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 			if p.get("mill_cargo",false):
 				timber += 1
 				p.mill_cargo = false
+			Chronicle.record(p,day,"morte","Faleceu.")
+			for relative in live:
+				if relative.id!=p.id and relative.alive and (relative.id==p.partner or relative.id in p.parents or p.id in relative.parents):
+					Chronicle.record(relative,day,"luto","Perdeu "+p.name,p.id)
+					relative.life.stress=minf(100.0,float(relative.life.stress)+20.0)
 			HouseholdTrades.inherit(self,p)
 			p.alive=false
 			p.erase("lease")
@@ -264,40 +281,31 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 			events.append(p.name+" faleceu.")
 			continue
 		if p.due>=0 and day>=p.due and live.size()+babies.size()<80:
-			babies.append([p.id,p.partner])
+			var other: int=p.get("pregnancy_partner",p.partner)
+			var parents: Array=[p.id]
+			if other>=0 and other<people.size(): parents.append(other)
+			babies.append(parents)
 			p.due=-1
 			p.last_birth=day
 		if p.sex==1 and p.age>=18 and p.age<46 and p.partner>=0 and p.due<0 and day-p.last_birth>540 and rng.randf()<.004:
-			if people[p.partner].alive and people[p.partner].age>=18: p.due=day+270
+			if people[p.partner].alive and people[p.partner].age>=18:
+				p.due=day+270
+				p.pregnancy_partner=p.partner
+				Chronicle.record(p,day,"gestação","Iniciou uma gestação.")
 		if p.age>=18 and p.age<65 and p.career=="artesão": goods+=.8
 		if p.age>=6 and p.age<18: p.education=minf(100,p.education+.05)
 		HouseholdTrades.learn_from_family(p,people)
-		if economy.take_meal(): p.hunger=maxf(0,p.hunger-20)
-		else: p.hunger=minf(100,p.hunger+18)
-		if water>1: water-=1; p.thirst=maxf(0,p.thirst-20)
-		else: p.thirst=minf(100,p.thirst+23)
-		if rng.randf()<.002: p.ill=true
-		if p.ill and medicine>=1: medicine-=1; p.ill=false
-		p.health=clampf(p.health+(1. if not p.ill else -4.)-maxf(0,p.hunger-70)*.1-maxf(0,p.thirst-65)*.15,0,100)
-		p.happiness=clampf(p.happiness+(1. if p.hunger<40 else -2.),0,100)
+		LifeNeeds.daily(p,self,day)
 	water+=rain*maxf(1.,live.size())*2.0
 	for b in babies:
 		add_person(0.,rng.randi_range(0,1),"morador",b)
 		births+=1
-		events.append("Nasceu "+people[-1].name)
-	for i in range(live.size()):
-		var a=live[i]
-		if not a.alive: continue
-		for j in range(i+1,live.size()):
-			var b=live[j]
-			if not b.alive: continue
-			var key=relation_key(a.id,b.id)
-			var score=float(relations.get(key,0.))
-			score=clampf(score+(0.45-absf(a.personality-b.personality))*1.4+rng.randf_range(-.5,.5),-100,100)
-			relations[key]=score
-			if score>55 and a.partner<0 and b.partner<0 and a.age>=18 and b.age>=18 and a.sex!=b.sex and not a.get("with_player",false) and not b.get("with_player",false) and not kin(a.id,b.id):
-				pair(a.id,b.id)
-				events.append(a.name+" e "+b.name+" formaram uma família.")
+		var child: Dictionary=people[-1]
+		child.home=people[b[0]].home
+		child.actor.position=child.home
+		for parent_id in b:
+			Chronicle.record(people[parent_id],day,"filho","Nasceu "+child.name,child.id)
+		events.append("Nasceu "+child.name)
 	if day%90==0: events.append(["Festa das Sementes","Feira do Sol","Festa da Colheita","Encontro de Inverno"][floori(day/90.)%4])
 	council.daily(self)
 	var reserve := 9 if council.policy=="homes" and houses.any(func(house): return house.get_meta("integrity",100.0)<100.0) else 6
@@ -311,6 +319,7 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 			queue_work(lot,i%3,false,4)
 	if events.size()>80: events=events.slice(-80)
 	sandbox.daily(day)
+	life.daily(self,day)
 	sandbox.apply_policy()
 
 func plot_clear(at: Vector3) -> bool:
@@ -405,12 +414,12 @@ func escape_flood(a: Actor,dt: float) -> float:
 
 func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), storm: float = 0.0) -> void:
 	player_obstacle = observer
-	gossip_clock += dt
-	if gossip_clock>=4.5:
-		gossip_clock = fmod(gossip_clock,4.5)
-		SocialMemory.exchange(people,day)
+	life.tick(self,dt)
 	assign_crew()
 	var sawyer: int = economy.sawmill_worker() if hour>=6 and hour<21 else -1
+	for person in people:
+		if person.alive: person.decision_wait=float(person.get("decision_wait",0.0))-dt
+	life.decide_batch(self,hour,observer,storm,sawyer)
 	for person in people:
 		if not person.alive: continue
 		var actor: Actor = person.actor
@@ -425,18 +434,15 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 			continue
 		actor.position.y = walk_height(actor.position.x,actor.position.z,terrain.height(actor.position.x,actor.position.z))
 		if person.age<2: continue
-		person.decision_wait = float(person.get("decision_wait",0.0))-dt
+		if person.task=="escape":
+			person.task="shelter"
+			person.decision_wait=0.0
 		if person.get("recovery_left",0.0)>0.0:
 			person.recovery_left = maxf(0.0,person.recovery_left-dt)
-		if person.decision_wait<=0.0:
-			var decision := mind.decide(person,self,hour,observer,storm,sawyer)
-			person.task = decision.task
-			person.decision_reason = decision.reason
-			person.decision_target = decision.target
-			person.decision_wait = .65+float(person.id%6)*.12
 		var moved := act(person,dt,observer,sawyer)
 		if moved>.001 or actor.activity!="idle":
 			person.energy = maxf(0.0,person.energy-dt*.068)
+		if person.task in ["wood","farm","fish","saw","site"] and actor.activity!="idle": LifeGoals.practice(person,dt)
 		actor.animate(dt,moved,false)
 	finish_site()
 	economy.sync_visuals()
@@ -486,8 +492,26 @@ func act(person: Dictionary, dt: float, observer: Vector3, sawyer: int) -> float
 			if flat_distance(actor.position,near)>1.9:
 				return move(person,near,dt,1.65)
 			person.last_family_visit = day
+			person.life.family_visits=int(person.life.get("family_visits",0))+1
+			LifeNeeds.social(person,day)
 			person.happiness = minf(100.0,person.happiness+5.0)
 			actor.orient(near-actor.position)
+			return reconsider(person)
+		"socialize":
+			var id: int=person.get("decision_target",-1)
+			if id<0 or id>=people.size() or not people[id].alive: return reconsider(person)
+			var friend: Dictionary=people[id]
+			var near: Vector3=friend.actor.position
+			if not economy.dry(near): return reconsider(person)
+			if flat_distance(actor.position,near)>1.8: return move(person,near,dt,1.5)
+			LifeNeeds.social(person,day)
+			LifeRelationships.encounter(person,friend,self,day)
+			return reconsider(person)
+		"leisure","study":
+			var spot: Vector3=dry_refuge(actor.position,person.home)
+			if flat_distance(actor.position,spot)>1.5: return move(person,spot,dt,1.1)
+			if person.task=="study": LifeNeeds.study(person,day)
+			else: LifeNeeds.leisure(person,day)
 			return reconsider(person)
 		"avoid_player":
 			if not observer.is_finite(): return reconsider(person)
@@ -867,4 +891,5 @@ func restore_resident(person: Dictionary, appearance: Dictionary) -> void:
 		person.actor = actor
 	else:
 		person.actor = null
+	life.register(person,life_seed,day)
 	people.append(person)

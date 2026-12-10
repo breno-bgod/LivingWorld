@@ -1,0 +1,5 @@
+# Life Engine 2.0 — phase 1
+Separate data modules in scripts/life: profile, needs, goals, chronicle, relationships, spatial_index, engine. Records are plain dictionaries, stable IDs and region_id. Existing save snapshot already serializes these fields; older records are initialized on restore. No new project.
+- Six traits, social/leisure/stress, individual goals, knowledge and profession practice, autonomous vacancies review, life milestones, and a profile panel accessible near a resident.
+- Real encounters replace daily artificial all-pairs affinity. Rumor exchange uses nearby candidates. Decisions are round-robin capped at eight per simulation step and slower for far residents. Local movement, rendering and birth/death remain in society.gd; no full continent streaming or offscreen aggregate simulation yet. File separation alone does not lower CPU use.
+- Existing economy and survival rules are retained. Education is home study, not a school; professions remain existing roles. Births use mother's home; lineage preserves the pregnancy partner when known. No new regions or NPC businesses yet.
