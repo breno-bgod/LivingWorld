@@ -231,7 +231,7 @@ func _ready() -> void:
 	add_child(continent)
 	continent.setup(terrain,forest,building_district,society.center,salina,seed_value,day)
 	if not resume.is_empty(): continent.restore(resume.data.get("continent",{}))
-	continent.chronicles.capture_home(society,day)
+	continent.chronicles.capture_home(society,society.day)
 	refresh_simulation_activity()
 	add_child(landscape_effects)
 	landscape_effects.setup(terrain, society.center, seed_value)
@@ -370,7 +370,7 @@ func _physics_process(dt: float) -> void:
 		var keyboard=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
 		if keyboard.length()>0: v=keyboard.normalized()
 	else: v=Vector2.ZERO
-	refresh_simulation_activity()
+	refresh_simulation_activity(false)
 	var sim_dt=dt*rate
 	world_time+=sim_dt
 	clock+=sim_dt
@@ -720,6 +720,7 @@ func update_action(dt: float) -> void:
 	player.activity="idle"
 
 func advance_day() -> void:
+	refresh_simulation_activity()
 	day += 1
 	flora.daily(day)
 	forest.daily(day, rainfall(), temperature())
@@ -1593,9 +1594,9 @@ func show_world_chronicles() -> void:
 	browser.setup(continent,society)
 	continent_dialog.popup_centered(Vector2i(580,460))
 
-func refresh_simulation_activity() -> void:
+func refresh_simulation_activity(force: bool=true) -> void:
 	if not is_instance_valid(continent): return
-	continent.scheduler.update(player.position,continent,day)
+	continent.scheduler.update(player.position,continent,day,force)
 	if continent.scheduler.home_active() and society.day<day:
 		preload("res://scripts/adaptive/hibernation.gd").residents(society.people,day-society.day)
 		society.day=day

@@ -39,8 +39,13 @@ func run() -> void:
 	var old_uid: String=b.people[0].uid
 	var old_money: int=b.people[0].money
 	var old_food: int=b.food
-	var event: Dictionary=s.events.resolve(b,e.ecosystem.habitats[b.id],"incêndio",start_day+30,2)
-	check(not event.is_empty() and b.food<old_food and b.damaged_lots.size()==2,"major event changes persistent resources and buildings")
+	# Due event goes through the actual scheduler and archives real changes.
+	s.events.queue=[{"id":s.events.next_id,"region":b.id,"day":start_day+31}]
+	s.events.next_id+=1
+	e.advance_day(start_day+31,.9,23.0)
+	check(b.food<old_food and b.get("damaged_lots",{}).size()>0,"major event changes persistent resources and buildings")
+	check(e.chronicles.query(b.id,"enchente").size()==1,"scheduled event archived")
+	check(b.people==old_people,"strategic event does not run sleeping routines")
 	var snap: Dictionary=e.snapshot()
 	check(Continent.valid(snap),"valid adaptive save")
 	var malformed: Dictionary=snap.duplicate(true)
@@ -49,11 +54,12 @@ func run() -> void:
 	e.restore(snap)
 	check(e.snapshot()==snap,"adaptive roundtrip")
 	b=e.regions[b.id]
-	world.day=start_day+30
+	world.day=start_day+31
 	world.player.position=Vector3(b.center.x,0,b.center.y)
 	world.refresh_simulation_activity()
-	check(b.last_day==world.day and is_equal_approx(b.people[0].age,old_age+30.0/360.0),"bounded wake age reconciliation")
+	check(b.last_day==world.day and is_equal_approx(b.people[0].age,old_age+31.0/360.0),"bounded wake age reconciliation")
 	check(b.people[0].uid==old_uid and b.people[0].money==old_money,"wake preserves identity and money")
+	check(e.ecosystem.habitats[b.id].animals[0].age==old_animals[0].age+31,"animal age reconciled")
 	var age: float=b.people[0].age
 	world.refresh_simulation_activity()
 	check(b.people[0].age==age,"wake idempotent")
@@ -63,5 +69,5 @@ func run() -> void:
 		check(e.visuals.active[b.id].houses[0].get_meta("ruined",false),"persistent damage rendered")
 	world.show_adaptive_simulation()
 	check(is_instance_valid(world.continent_dialog),"diagnostic panel opens")
-	print("ADAPTIVE SIMULATION: ",failures," failures; dormant days=30")
+	print("ADAPTIVE SIMULATION: ",failures," failures; dormant days=31")
 	quit(0 if failures==0 else 1)

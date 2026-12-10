@@ -8,14 +8,18 @@ var events:=Events.new()
 var summaries: Dictionary={}
 var last_active_steps:=0
 var last_dormant_steps:=0
+var positioned:=false
 func setup(regions: Dictionary,day: int) -> void:
 	events.ensure(regions,day)
 	for r in regions.values(): cache(r)
 func cache(r: Dictionary) -> void:
 	summaries[r.id]=Demography.measure(r)
 	summaries[r.id]["last_day"]=r.last_day
-func update(observer: Vector3,world,day: int) -> void:
-	activation.update(Vector2(observer.x,observer.z),world.regions,world.home)
+func update(observer: Vector3,world,day: int,force: bool=true) -> void:
+	var point:=Vector2(observer.x,observer.z)
+	if not force and positioned and point.distance_squared_to(activation.observer)<64.0: return
+	positioned=true
+	activation.update(point,world.regions,world.home)
 	for id in activation.active:
 		if world.regions.has(id):
 			var r: Dictionary=world.regions[id]
@@ -24,7 +28,8 @@ func update(observer: Vector3,world,day: int) -> void:
 				cache(r)
 		if world.ecosystem.habitats.has(id):
 			var h: Dictionary=world.ecosystem.habitats[id]
-			if int(h.last_day)>=0 and int(h.last_day)<day: Hibernation.habitat(h,day)
+			if int(h.last_day)<0: h.last_day=world.last_day
+			if int(h.last_day)<day: Hibernation.habitat(h,day)
 func home_active() -> bool:
 	return activation.active.has(Activation.HOME)
 func count(regions: Dictionary) -> int:
