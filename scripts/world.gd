@@ -1608,7 +1608,8 @@ func refresh_simulation_activity(force: bool=true) -> void:
 		society.life.execution_debt.clear()
 		society.life.weather_debt.clear()
 	if continent.scheduler.home_active() and society.day<day:
-		preload("res://scripts/adaptive/hibernation.gd").residents(society.people,day-society.day)
+		preload("res://scripts/life/relationships.gd").decay(society,day)
+		preload("res://scripts/adaptive/hibernation.gd").residents(society.people,day-society.day,day)
 		society.day=day
 		society.life.initialized=false
 		continent.chronicles.capture_home(society,day)

@@ -15,6 +15,8 @@ func run() -> void:
 	world.set_physics_process(false)
 	await process_frame
 	var village=world.society
+	var Memory=preload("res://scripts/social_memory.gd")
+	var Hibernation=preload("res://scripts/adaptive/hibernation.gd")
 	check(village.people.size()==13,"founders")
 	for p in village.people:
 		check(p.has("life"),"registered resident")
@@ -29,6 +31,34 @@ func run() -> void:
 	var affinity: float=village.relations[key]
 	Relationships.encounter(a,b,village,world.day)
 	check(affinity>0.0 and village.relations[key]==affinity,"one encounter per pair per day")
+	# Isolated fixture does not advance the actual world clock.
+	var p: Dictionary={"id":0,"uid":"fixture:0","alive":true,"age":30.0,"partner":-1,"parents":[],"personality":.5,"life":{"region_id":"fixture","contacts":{}}}
+	check(Memory.learn(p,{"id":0,"day":1,"kind":"ameaça","subject":0,"line":"Ameaça direta"},-1,0),"direct threat learned")
+	for i in range(1,26):
+		Memory.learn(p,{"id":i,"day":1,"kind":"ajuda","subject":1,"line":"Rumor comum"},-1,1)
+	check(p.experiences.any(func(e): return e.id==0),"important memory survives ordinary overflow")
+	check(p.experiences.size()<=19,"ordinary working set bounded")
+	Memory.remember_flood(p,1,Vector3.ZERO)
+	Memory.prune(p,366)
+	check(p.experiences.size()==2 and Memory.attitude(p,366).x>=5.0 and Memory.attitude(p,366).y==0.0,"ordinary forgotten, lasting threat still affects behavior")
+	check(p.player_trust<0,"trust follows enduring experience after long absence")
+	var duplicate: Dictionary=p.duplicate(true)
+	Hibernation.residents([p],360,726)
+	check(p.age>duplicate.age and p.experiences==duplicate.experiences,"sleep preserves enduring memory")
+	var nonfamily: Dictionary=village.people[12]
+	var other_key: String=village.relation_key(a.id,nonfamily.id)
+	village.relations[other_key]=40.0
+	a.life.contacts[nonfamily.id]=world.day
+	nonfamily.life.contacts[a.id]=world.day
+	Relationships.decay_pair(a,nonfamily,village,world.day+365)
+	check(is_zero_approx(float(village.relations[other_key])),"affinity decays after one year")
+	Relationships.decay_pair(a,nonfamily,village,world.day+365)
+	check(is_zero_approx(float(village.relations[other_key])),"decay idempotent")
+	village.relations.erase(other_key)
+	a.life.affinity_clocks.erase(nonfamily.uid)
+	a.life.contacts.erase(nonfamily.id)
+	nonfamily.life.contacts.erase(a.id)
+	print("MEMORY TEST: 25 ordinary experiences; lasting threat and flood retained; affinity 40 to 0 after 365 days")
 	for p in village.people: p.decision_wait=0.0
 	village.life.tick(village,2.1)
 	village.life.decide_batch(village,12.0,world.player.position,0.0,-1)
@@ -95,6 +125,7 @@ func run() -> void:
 		world.advance_day()
 	check(a.life.last_daily==world.day,"daily cycle")
 	check(a.life.last_review>=world.day-7,"career and goals review")
+	Memory.remember_flood(a,world.day,a.home)
 	var snapshot: Dictionary=Save.snapshot(world)
 	check(Save.valid(snapshot),"compatible complete save")
 	var decoded: Dictionary=bytes_to_var(var_to_bytes(snapshot))
@@ -140,6 +171,7 @@ func run() -> void:
 	check(restored_child.life.childhood.guardian==restored_guardian,"actual save guardian")
 	check(restored_village.family.tree.children[4].has(restored_child.id),"rebuilt genealogy after load")
 	check(restored_village.people[0].partner==1 and restored_village.people[0].uid=="vila_inicial:0","restored union and identity")
+	check(restored_village.people[0].experiences==saved.people[0].experiences,"enduring memory survives real save reload")
 	check(restored_village.commerce.snapshot()==saved.commerce,"commerce snapshot restored")
 	check(resumed.continent.snapshot()==saved.continent,"continent persisted in real reload")
 	print("LIFE SIMULATION: ",failures," failures; ",original_day," days; ",historical_count," historical residents")

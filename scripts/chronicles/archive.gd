@@ -7,6 +7,17 @@ var last_day:=-1
 var home_day:=-1
 var baseline:=0
 var annual_trade: Dictionary={}
+# Lazy query indexes, reconstructed only when history changes or on load.
+var query_index: Dictionary={}
+var indexed_size: int=-1
+func rebuild_query_index() -> void:
+	query_index.clear()
+	for i in range(events.size()):
+		var event: Dictionary=events[i]
+		for key in [str(event.region)+"|", "|"+str(event.kind),str(event.region)+"|"+str(event.kind)]:
+			if not query_index.has(key): query_index[key]=[]
+			query_index[key].append(i)
+	indexed_size=events.size()
 func record(day: int,id: String,kind: String,message: String,details: Dictionary={}) -> void:
 	var entry: Dictionary={"day":day,"region":id,"kind":kind,"text":message}
 	if not details.is_empty(): entry.details=details.duplicate(true)
@@ -25,6 +36,7 @@ func import_retained(politics: Array,expansion: Array) -> void:
 		for event in source:
 			record(int(event.day),str(event.region),str(event.kind),str(event.text))
 	events.sort_custom(func(a,b): return a.day<b.day)
+	indexed_size=-1
 func measure(day: int,id: String,name: String,state: Dictionary) -> void:
 	var old: Dictionary=states.get(id,{})
 	if old.is_empty():
@@ -65,14 +77,15 @@ func capture_home(village,day: int) -> void:
 	home_day=day
 func query(region: String="",kind: String="",offset: int=0,limit: int=60) -> Array:
 	var result: Array=[]
-	var skipped:=0
-	for i in range(events.size()-1,-1,-1):
-		var event: Dictionary=events[i]
-		if region!="" and event.region!=region: continue
-		if kind!="" and event.kind!=kind: continue
-		if skipped<offset: skipped+=1; continue
-		result.append(event)
-		if result.size()>=limit: break
+	if limit<=0: return result
+	if region=="" and kind=="":
+		for i in range(events.size()-1-maxi(0,offset),maxi(-1,events.size()-1-maxi(0,offset)-limit),-1):
+			result.append(events[i])
+		return result
+	if indexed_size!=events.size(): rebuild_query_index()
+	var indexes: Array=query_index.get(region+"|"+kind,[])
+	for i in range(indexes.size()-1-maxi(0,offset),maxi(-1,indexes.size()-1-maxi(0,offset)-limit),-1):
+		result.append(events[indexes[i]])
 	return result
 func yearly(region: String="") -> String:
 	var lines: Array[String]=[]
@@ -85,6 +98,8 @@ func snapshot() -> Dictionary:
 	return {"version":1,"events":events.duplicate(true),"years":years.duplicate(true),"states":states.duplicate(true),"last_day":last_day,"home_day":home_day,"baseline":baseline,"annual_trade":annual_trade.duplicate(true)}
 func restore(data: Dictionary) -> void:
 	events=data.events.duplicate(true)
+	indexed_size=-1
+	query_index.clear()
 	years=data.years.duplicate(true)
 	states=data.states.duplicate(true)
 	last_day=data.last_day

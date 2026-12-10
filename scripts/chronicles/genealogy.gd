@@ -1,4 +1,5 @@
 extends RefCounted
+const Memory=preload("res://scripts/social_memory.gd")
 # Index rebuilt only when opening the historical browser. Migrants have
 # several storage records, but exactly one canonical identity.
 var people: Dictionary={}
@@ -67,4 +68,11 @@ func biography(uid: String) -> String:
 	lines.append("\nBiografia registrada")
 	for event in p.get("life",{}).get("biography",[]):
 		lines.append("Dia %d · %d anos · %s" % [int(event.day),floori(float(event.age)),event.text])
+	var lasting: Array=[]
+	for entry in p.get("experiences",[]):
+		if Memory.importance(p,entry)==2: lasting.append(entry)
+	if not lasting.is_empty():
+		lines.append("\nMemórias marcantes")
+		for entry in lasting:
+			lines.append("Dia %d · %s (ocorrências: %d)" % [int(entry.get("first_day",entry.day)),entry.line,int(entry.get("occurrences",1))])
 	return "\n".join(lines)

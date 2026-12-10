@@ -44,6 +44,7 @@ func run() -> void:
 		var child_uid: String=a.people[8].uid
 		var friend_uid: String=a.people[12].uid
 		a.people[0].life.contacts={1:190,12:190}
+		a.people[0].experiences=[{"id":77,"day":190,"kind":"ameaça","subject":0,"source":12,"hops":0,"impact":-16,"line":"Ameaça lembrada","certainty":1.0}]
 		var origin_count: int=e.population(a)
 		var dest_count: int=e.population(b)
 		# Give the destination actual capacity without inventing people.
@@ -57,6 +58,8 @@ func run() -> void:
 		check(moved.life.region_id==b.id and moved.origin_region==a.id,"origin and destination")
 		check(moved.life.contact_uids.has(friend_uid) and moved.life.contacts.has(moved.partner),"migration preserves global and remapped contacts")
 		check(not moved.life.contacts.has(12),"no stale local index")
+		var memory: Dictionary=moved.experiences[0]
+		check(memory.subject_uid==uid and memory.subject==moved.id and memory.source_uid==friend_uid and memory.source==-1 and memory.importance==2,"memory identity remapped on migration")
 		check(Continent.valid(e.snapshot()),"valid migrant save")
 	e.restore(initial)
 	# Favorable but controlled population and stock: prove real construction

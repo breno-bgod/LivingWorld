@@ -43,6 +43,8 @@ func nearest_house(at: Vector3) -> Node3D:
 	return nearest
 
 func remember(person: Dictionary, line: String, trust_change: int) -> void:
+	SocialMemory.prune(person,society.day)
+	person.trust_day=society.day
 	person.player_trust = clampi(person.get("player_trust", 0) + trust_change, -100, 100)
 	person.memory.append(line)
 	if person.memory.size() > 8:
@@ -50,6 +52,7 @@ func remember(person: Dictionary, line: String, trust_change: int) -> void:
 
 func spread(at: Vector3, kind: String, line: String, radius: float, subject: int = -1) -> int:
 	var event := {"id":next_memory_id,"day":society.day,"kind":kind,"line":line,"subject":subject}
+	if subject>=0 and subject<society.people.size(): event.subject_uid=society.people[subject].uid
 	var witnesses := 0
 	for person in society.people:
 		if person.alive and person.age>=6 and person.actor.position.distance_to(at)<=radius:

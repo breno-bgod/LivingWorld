@@ -1,6 +1,7 @@
 extends RefCounted
 const Chronicle=preload("res://scripts/life/chronicle.gd")
 const Profile=preload("res://scripts/life/profile.gd")
+const Memory=preload("res://scripts/social_memory.gd")
 # An ID in a region is a storage index, not a person's identity. A departed
 # record stays as historical evidence; only the destination record is alive.
 static func lineage(r: Dictionary) -> void:
@@ -85,6 +86,7 @@ static func move_family(source: Dictionary,target: Dictionary,ids: Array,day: in
 		Profile.capture_contacts(p,source.people,source.id)
 		# Rebuild local contact indexes after all family members arrive.
 		p.life.contacts={}
+		Memory.remap(p,source.people,source.id,mapping)
 		for event in p.life.biography:
 			var other: int=event.get("other",-1)
 			if not event.has("other_uid") and other>=0 and other<source.people.size(): event.other_uid=source.people[other].uid

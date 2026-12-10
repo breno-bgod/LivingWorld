@@ -3,6 +3,7 @@ const Profile=preload("res://scripts/life/profile.gd")
 const Chronicle=preload("res://scripts/life/chronicle.gd")
 const Goals=preload("res://scripts/life/goals.gd")
 const Relationships=preload("res://scripts/life/relationships.gd")
+const Memory=preload("res://scripts/social_memory.gd")
 static func create(region: Dictionary,age: float,sex: int,career: String,parents: Array,rng: RandomNumberGenerator,day: int) -> Dictionary:
 	var id: int=region.people.size()
 	var p: Dictionary={"id":id,"uid":region.id+":"+str(id),"name":region.names[id%region.names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"parents":parents.duplicate(),"partner":-1,"due":-1,"pregnancy_partner":-1,"last_birth":day-600,"alive":true,"money":0 if age==0.0 else 12,"health":100.0,"hunger":0.0,"happiness":70.0,"education":0.0,"ill":false,"home_slot":id%region.lots.size(),"task":"descanso","courtship":0,"candidate":-1,"goal":"Construir uma vida estável","goal_progress":0.0}
@@ -127,6 +128,7 @@ static func daily(region: Dictionary,day: int,rng: RandomNumberGenerator) -> voi
 			var skills: Dictionary=p.life.skills
 			skills[p.career]=minf(100.0,float(skills.get(p.career,0.0))+.12)
 		Relationships.prune(p,day)
+		Memory.prune(p,day)
 		Goals.review(p,day)
 		update_goal_summary(p)
 	for parents in births:

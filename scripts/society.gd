@@ -257,6 +257,7 @@ func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool 
 
 func daily(new_day: int,rain: float,temp: float) -> void:
 	day=new_day
+	LifeRelationships.decay(self,day)
 	economy.harvest_day(rain)
 	commerce.start_day(self,day)
 	var live=people.filter(func(p): return p.alive)
@@ -529,7 +530,7 @@ func act(person: Dictionary, dt: float, observer: Vector3, sawyer: int) -> float
 			if id<0 or id>=people.size() or not people[id].alive: return reconsider(person)
 			var friend: Dictionary=people[id]
 			var near: Vector3=friend.actor.position
-			if not economy.dry(near): return reconsider(person)
+			if not economy.dry(near) or float(relations.get(relation_key(person.id,id),0.0))<=-15.0: return reconsider(person)
 			if flat_distance(actor.position,near)>1.8: return move(person,near,dt,1.5)
 			LifeNeeds.social(person,day)
 			LifeRelationships.encounter(person,friend,self,day)

@@ -64,6 +64,12 @@ func run() -> void:
 		isolated.daily({},d,source,[],[])
 	check(source.size()==10 and isolated.events.size()==300,"archive survives source rollover")
 	check(isolated.query("test","governo",299,1)[0].day==1,"oldest event still queryable")
+	check(isolated.query("test","governo",301,1).is_empty() and isolated.query("","",301,1).is_empty(),"history out-of-range page empty")
+	isolated.record(301,"test","governo","Evento 301")
+	check(isolated.query("test","governo",0,1)[0].day==301,"query index refreshes")
+	var loaded:=Archive.new()
+	loaded.restore(isolated.snapshot())
+	check(loaded.query("test","governo",300,1)[0].day==1,"query index rebuilt on restore")
 	world.show_world_chronicles()
 	await process_frame
 	check(is_instance_valid(world.continent_dialog),"historical browser opens")

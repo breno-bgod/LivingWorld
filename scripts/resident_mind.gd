@@ -21,6 +21,8 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 		offer(result,"eat",65.0+person.hunger*.25,"Estou com fome e há comida no celeiro.")
 	if not home_dry:
 		offer(result,"shelter",76.0,"Minha casa está alagada. Vou ficar em terreno seco.")
+	if storm>.65 and person.get("experiences",[]).any(func(e): return e.kind=="enchente"):
+		offer(result,"shelter",54.0+storm*20.0,"Lembro da enchente. Prefiro procurar abrigo.")
 	if person.get("recovery_left",0.0)>0.0:
 		offer(result,"shelter",91.0,"Acabei de escapar da enchente. Preciso me recompor em abrigo.")
 	for relative_id in village.life.spatial.query(origin,22.0,64):
@@ -71,6 +73,7 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 				var other: Dictionary=village.people[id]
 				if not other.alive or other.age<3: continue
 				var affinity: float=village.relations.get(village.relation_key(person.id,id),0.0)
+				if affinity<=-15.0: continue
 				offer(result,"socialize",18.0+(100.0-float(life.social))*.45+Profile.trait_value(person,"social")*10.0+affinity*.08,"Quero conversar com "+other.name+".",id)
 	if not night and person.has("life"):
 		var childhood: Dictionary=person.life.childhood
