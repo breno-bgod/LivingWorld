@@ -317,7 +317,7 @@ func enable_pixel(age: float,style: int=0,sex: int=0) -> void:
 func refresh_pixel(running: bool) -> void:
 	if not is_instance_valid(pixel_sprite) or not pixel_sprite.visible: return
 	var dir:=PixelCharacter.direction(facing)
-	var clip:=activity
+	var clip: String=activity
 	if clip=="idle" or clip=="":
 		clip=("run" if running else "walk") if moving else "idle"
 	var f:=0
@@ -329,7 +329,7 @@ func refresh_pixel(running: bool) -> void:
 		pixel_frame_key=key
 		pixel_sprite.texture=PixelCharacter.get_frame(shirt,skin,pixel_hair,pixel_style_id,pixel_sex,pixel_age,dir,clip,f,cargo)
 	# Ground anchoring follows actual camera projection; no screen-space overlay.
-	var h:=1.46*size_factor
+	var h: float=1.46*size_factor
 	pixel_sprite.pixel_size=h/float(PixelCharacter.H)
 	pixel_sprite.position=PixelCharacter.FRAME.y*h*.5+Vector3(0,.025,0)
 	pixel_sprite.modulate=pixel_tint
