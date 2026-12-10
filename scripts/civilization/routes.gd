@@ -5,6 +5,8 @@ const SIDE:=64
 var graph:=AStar2D.new()
 var terrain
 var links: Dictionary={}
+var closed_regions: Dictionary={}
+var graph_revision: int=-1
 func passable(a: Vector2,b: Vector2) -> bool:
 	var count:=maxi(1,ceili(a.distance_to(b)/4.0))
 	var previous: float=terrain.height(a.x,a.y)
@@ -17,6 +19,7 @@ func passable(a: Vector2,b: Vector2) -> bool:
 	return true
 func setup(t) -> void:
 	terrain=t
+	graph_revision=int(t.water_revision)
 	graph.clear()
 	for z in range(SIDE):
 		for x in range(SIDE):
@@ -65,7 +68,26 @@ func rebuild(regions: Dictionary) -> void:
 			var distance:=0.0
 			for k in range(1,path.size()): distance+=path[k-1].distance_to(path[k])
 			links[key(a,b)]={"a":a,"b":b,"path":path,"distance":distance,"days":maxi(1,ceili(distance/180.0))}
+func sync_conditions(regions: Dictionary,day: int) -> void:
+	closed_regions.clear()
+	for r in regions.values():
+		if int(r.get("route_closed_until",-1))>day: closed_regions[r.id]=true
+func blocked(a: String,b: String) -> bool:
+	return closed_regions.has(a) or closed_regions.has(b)
+func refresh_if_changed(regions: Dictionary,day: int) -> void:
+	sync_conditions(regions,day)
+	# Hydrology changes are batched. Existing routes are also checked before
+	# dispatch and settlement, avoiding a graph rebuild on every frame.
+	if day%30==0 and graph_revision!=int(terrain.water_revision):
+		setup(terrain)
+		rebuild(regions)
+func path_open(path: PackedVector2Array) -> bool:
+	if path.size()<2: return false
+	for i in range(1,path.size()):
+		if not passable(path[i-1],path[i]): return false
+	return true
 func get_route(a: String,b: String) -> Dictionary:
+	if blocked(a,b): return {}
 	return links.get(key(a,b),{})
 static func position_at(path: PackedVector2Array,fraction: float) -> Vector2:
 	if path.is_empty(): return Vector2.ZERO

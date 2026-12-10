@@ -7,7 +7,7 @@ func get_relation(a: String,b: String) -> Dictionary:
 	if not relations.has(k): relations[k]={"a":a,"b":b,"score":0.0,"state":"neutral","since":0,"embargo_until":-1}
 	return relations[k]
 func allowed(a: String,b: String,day: int) -> bool:
-	return int(get_relation(a,b).embargo_until)<=day
+	return int(relations.get(key(a,b),{}).get("embargo_until",-1))<=day
 func review(regions: Dictionary,routes,day: int,history: Array) -> Array:
 	var changes: Array=[]
 	if day%30!=0: return changes

@@ -15,7 +15,7 @@ func send(regions: Dictionary,routes,a: String,b: String,kind: String,count: int
 	if a==b or not regions.has(a) or not regions.has(b) or kind not in GOODS or count<1 or shipments.size()>=16: return false
 	if diplomacy!=null and not diplomacy.allowed(a,b,day): return false
 	var route: Dictionary=routes.get_route(a,b)
-	if route.is_empty(): return false
+	if route.is_empty() or not routes.path_open(route.path): return false
 	var seller: Dictionary=regions[a]
 	var buyer: Dictionary=regions[b]
 	var cost:=price(seller,kind)*count
@@ -28,12 +28,13 @@ func send(regions: Dictionary,routes,a: String,b: String,kind: String,count: int
 	shipments.append({"id":next_id,"from":a,"to":b,"kind":kind,"amount":count,"escrow":cost,"depart":day,"arrive":day+int(route.days),"path":path})
 	next_id+=1
 	return true
-func settle(regions: Dictionary,day: int) -> void:
+func settle(regions: Dictionary,day: int,routes=null) -> void:
 	for s in shipments.duplicate():
 		if day<int(s.arrive): continue
 		var seller: Dictionary=regions[s.from]
 		var buyer: Dictionary=regions[s.to]
-		var completed: bool=int(buyer[s.kind])+int(s.amount)<=600
+		var interrupted: bool=routes!=null and (routes.blocked(s.from,s.to) or not routes.path_open(s.path))
+		var completed: bool=not interrupted and int(buyer[s.kind])+int(s.amount)<=600
 		if completed:
 			buyer[s.kind]+=s.amount
 			seller.treasury+=s.escrow
@@ -41,7 +42,7 @@ func settle(regions: Dictionary,day: int) -> void:
 		else:
 			seller[s.kind]+=s.amount
 			buyer.treasury+=s.escrow
-		history.append({"day":day,"from":s.from,"to":s.to,"kind":s.kind,"amount":s.amount,"value":s.escrow,"delivered":completed})
+		history.append({"day":day,"from":s.from,"to":s.to,"kind":s.kind,"amount":s.amount,"value":s.escrow,"delivered":completed,"reason":"rota interrompida" if interrupted else ("" if completed else "estoque cheio")})
 		if history.size()>160: history.pop_front()
 		shipments.erase(s)
 func plan(regions: Dictionary,routes,day: int,diplomacy=null) -> void:

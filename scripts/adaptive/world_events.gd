@@ -14,8 +14,8 @@ func schedule(r: Dictionary,day: int) -> void:
 	queue.sort_custom(func(a,b): return a.day<b.day)
 func ensure(regions: Dictionary,day: int) -> void:
 	for r in regions.values(): schedule(r,day)
-func resolve(r: Dictionary,h: Dictionary,kind: String,day: int,severity: int) -> Dictionary:
-	if kind not in KINDS or severity<1 or severity>3: return {}
+func resolve(r: Dictionary,h: Dictionary,kind: String,day: int,severity: int,forest=null) -> Dictionary:
+	if kind not in KINDS or severity<1 or severity>3 or day<=int(r.get("last_disaster_day",-1)): return {}
 	var food:=mini(int(r.food),severity*8)
 	var wood:=mini(int(r.wood),severity*6) if kind=="incêndio" else 0
 	var water:=mini(int(r.water),severity*10) if kind=="seca" else 0
@@ -34,13 +34,23 @@ func resolve(r: Dictionary,h: Dictionary,kind: String,day: int,severity: int) ->
 			if r.damaged_lots.has(i): continue
 			r.damaged_lots[i]=kind
 			damaged+=1
-	if food+wood+water+damaged==0 and pasture<=0.0: return {}
+	var trees:=0
+	if kind=="incêndio" and forest!=null:
+		trees=forest.damage_fire(r.center,severity*4,day)
+	var closed_until: int=int(r.get("route_closed_until",-1))
+	if kind=="enchente":
+		closed_until=maxi(closed_until,day+severity*7)
+		r.route_closed_until=closed_until
+	if food+wood+water+damaged+trees==0 and pasture<=0.0 and kind!="enchente": return {}
+	r.last_disaster_day=day
 	var message: String="%s em %s: perdas de %d alimentos, %d madeira, %d água, %.0f pastagem; %d residências danificadas." % [kind.capitalize(),r.name,food,wood,water,pasture,damaged]
-	var event: Dictionary={"day":day,"region":r.id,"kind":kind,"text":message,"food":food,"wood":wood,"water":water,"pasture":pasture,"houses":damaged}
+	if trees>0: message+=" %d árvores morreram." % trees
+	if kind=="enchente": message+=" Acessos suspensos até o dia %d." % closed_until
+	var event: Dictionary={"day":day,"region":r.id,"kind":kind,"text":message,"food":food,"wood":wood,"water":water,"pasture":pasture,"houses":damaged,"trees":trees,"severity":severity,"route_closed_until":closed_until}
 	news.append(event)
 	if news.size()>80: news.pop_front()
 	return event
-func daily(regions: Dictionary,habitats: Dictionary,active: Dictionary,day: int,rain: float,temp: float) -> Array:
+func daily(regions: Dictionary,habitats: Dictionary,active: Dictionary,day: int,rain: float,temp: float,forest=null) -> Array:
 	var resolved: Array=[]
 	ensure(regions,day)
 	var checked:=0
@@ -59,7 +69,7 @@ func daily(regions: Dictionary,habitats: Dictionary,active: Dictionary,day: int,
 		elif rain<.45 and temp>=23.0 and rng.randf()<.35: kind="incêndio"
 		# In normal weather many candidates expire without an event.
 		if kind=="": continue
-		var event:=resolve(r,habitats.get(r.id,{}),kind,day,rng.randi_range(1,3))
+		var event:=resolve(r,habitats.get(r.id,{}),kind,day,rng.randi_range(1,3),forest)
 		if not event.is_empty(): resolved.append(event)
 	return resolved
 func snapshot() -> Dictionary:
@@ -80,4 +90,7 @@ static func valid(data: Dictionary,regions: Dictionary) -> bool:
 		previous=item.day
 	for event in data.news:
 		if not event is Dictionary or not event.get("day") is int or not event.get("text") is String or not regions.has(event.get("region")) or event.get("kind") not in KINDS: return false
+		for field in ["food","wood","water","houses","trees"]:
+			if event.has(field) and (not event[field] is int or event[field]<0): return false
+		if event.has("severity") and (not event.severity is int or event.severity<1 or event.severity>3): return false
 	return true

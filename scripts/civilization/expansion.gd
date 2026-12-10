@@ -6,10 +6,25 @@ var history: Array=[]
 func record(day: int,kind: String,id: String,message: String) -> void:
 	history.append({"day":day,"kind":kind,"region":id,"text":message})
 	if history.size()>200: history.pop_front()
+func repair(r: Dictionary,terrain,day: int) -> bool:
+	var damaged: Dictionary=r.get("damaged_lots",{})
+	if damaged.is_empty() or r.wood<8 or r.stone<4: return false
+	# Reuse the existing construction costs; one repaired lot per review.
+	var ids: Array=damaged.keys()
+	ids.sort()
+	for slot in ids:
+		var point: Vector2=r.lots[slot]
+		if terrain.depth(point.x,point.y)>.08: continue
+		r.wood-=8
+		r.stone-=4
+		damaged.erase(slot)
+		record(day,"construção",r.id,"Restaurou uma residência danificada com 8 madeira e 4 pedra.")
+		return true
+	return false
 func build(r: Dictionary,geography,terrain,district,day: int) -> bool:
 	if r.lots.size()>=MAX_LOTS or r.wood<8 or r.stone<4: return false
 	var live: int=r.people.filter(func(p): return p.alive).size()
-	if live<=r.lots.size()*4: return false
+	if live<=Migration.usable_homes(r)*4: return false
 	var plots: Array=geography.choose_plots(terrain,r.center,district,1,r.lots)
 	if plots.is_empty(): return false
 	r.wood-=8

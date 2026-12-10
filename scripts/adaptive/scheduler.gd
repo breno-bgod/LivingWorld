@@ -40,11 +40,19 @@ func count(regions: Dictionary) -> int:
 		result+=int(summaries.get(r.id,{}).get("population",0))
 	return result
 func distant_day(world,day: int,rain: float,temp: float) -> void:
-	for event in events.daily(world.regions,world.ecosystem.habitats,activation.active,day,rain,temp):
-		# Archive actual persistent changes only, and do not scan dormant residents.
-		world.chronicles.record(day,event.region,event.kind,event.text)
-		if summaries.has(event.region):
-			summaries[event.region].food=world.regions[event.region].food
+	for event in events.daily(world.regions,world.ecosystem.habitats,activation.active,day,rain,temp,world.civilization.forest):
+		# Preserve the numerical consequences, not only the display string.
+		world.chronicles.record(day,event.region,event.kind,event.text,event)
+	world.civilization.routes.sync_conditions(world.regions,day)
+func refresh_resources(r: Dictionary) -> void:
+	# Update cheap summaries even when a shipment or disaster changes a
+	# sleeping region, without a resident scan.
+	if not summaries.has(r.id): return
+	var summary: Dictionary=summaries[r.id]
+	summary.food=r.food
+	summary.treasury=r.treasury
+	summary.homes=r.lots.size()
+	summary["damaged_homes"]=r.get("damaged_lots",{}).size()
 func report(world) -> String:
 	var lines: Array[String]=["Setor: %s · raio ativo %.0f m" % [str(activation.sector),activation.radius],"Setores de natureza ativos: %d" % activation.active_sectors.size(),"Vila inicial: "+("ativa" if home_active() else "hibernada"),"Último ciclo: %d regiões simuladas · %d hibernadas" % [last_active_steps,last_dormant_steps]]
 	for r in world.regions.values():

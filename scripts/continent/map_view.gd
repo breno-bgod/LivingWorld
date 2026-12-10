@@ -27,7 +27,7 @@ func _draw() -> void:
 		var points:=PackedVector2Array()
 		for q in route.path: points.append(origin+q*scale)
 		if points.size()>1:
-			var blocked: bool=not engine.politics.diplomacy.allowed(route.a,route.b,engine.last_day)
+			var blocked: bool=engine.civilization.routes.blocked(route.a,route.b) or not engine.politics.diplomacy.allowed(route.a,route.b,engine.last_day)
 			draw_polyline(points,Color("#b35e58") if blocked else Color("#d9c7a0"),1.2,true)
 	for shipment in engine.civilization.trade.shipments:
 		var progress:=clampf(float(engine.last_day-shipment.depart)/maxf(1.0,float(shipment.arrive-shipment.depart)),0,1)

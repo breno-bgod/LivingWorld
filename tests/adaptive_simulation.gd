@@ -46,6 +46,12 @@ func run() -> void:
 	check(b.food<old_food and b.get("damaged_lots",{}).size()>0,"major event changes persistent resources and buildings")
 	check(e.chronicles.query(b.id,"enchente").size()==1,"scheduled event archived")
 	check(b.people==old_people,"strategic event does not run sleeping routines")
+	var news: Dictionary=s.events.news[-1]
+	check(news.route_closed_until>start_day+31 and e.civilization.routes.closed_regions.has(b.id),"flood closes access")
+	check(e.chronicles.query(b.id,"enchente")[0].details==news,"historical numerical consequences")
+	check(s.summaries[b.id].food==b.food and s.summaries[b.id].damaged_homes==b.damaged_lots.size(),"dormant summary refreshed")
+	var before_repeat: Dictionary=b.duplicate(true)
+	check(s.events.resolve(b,e.ecosystem.habitats[b.id],"enchente",start_day+31,2).is_empty() and b==before_repeat,"same day disaster cannot apply twice")
 	var snap: Dictionary=e.snapshot()
 	check(Continent.valid(snap),"valid adaptive save")
 	var malformed: Dictionary=snap.duplicate(true)
@@ -67,6 +73,37 @@ func run() -> void:
 	check(e.visuals.active.has(b.id),"wake visual region")
 	if e.visuals.active.has(b.id):
 		check(e.visuals.active[b.id].houses[0].get_meta("ruined",false),"persistent damage rendered")
+	# Repair consumes stock, restores the same loaded house, and is archived.
+	var original_lots: int=b.lots.size()
+	var repair_slot: int=b.damaged_lots.keys()[0]
+	b.wood=100
+	b.stone=100
+	check(e.civilization.expansion.repair(b,world.terrain,world.day),"repair damaged dwelling")
+	check(b.wood==92 and b.stone==96 and b.lots.size()==original_lots and not b.damaged_lots.has(repair_slot),"repair preserves lot and consumes resources")
+	e.tick(world.player.position,1.0,false,12.0,.8)
+	check(not e.visuals.active[b.id].houses[repair_slot].get_meta("ruined",true),"loaded repaired house updated")
+	e.civilization.routes.sync_conditions(e.regions,b.route_closed_until)
+	check(not e.civilization.routes.closed_regions.has(b.id),"access reopens after deadline")
+	# Controlled shipment: the existing contract refunds both parties
+	# if the destination floods before arrival.
+	var c=e.civilization
+	if not c.routes.links.is_empty():
+		var link: Dictionary=c.routes.links.values()[0]
+		var source: Dictionary=e.regions[link.a]
+		var target: Dictionary=e.regions[link.b]
+		source.food=500
+		target.food=20
+		target.treasury=500
+		var money: int=c.cash(e.regions)
+		var food: int=source.food+target.food
+		check(c.trade.send(e.regions,c.routes,source.id,target.id,"food",5,world.day),"controlled shipment dispatch")
+		var shipment: Dictionary=c.trade.shipments[-1]
+		target.route_closed_until=int(shipment.arrive)+7
+		c.routes.sync_conditions(e.regions,int(shipment.arrive))
+		check(c.routes.get_route(source.id,target.id).is_empty(),"blocked route rejects new dispatch")
+		c.trade.settle(e.regions,int(shipment.arrive),c.routes)
+		check(c.cash(e.regions)==money and source.food+target.food==food,"interrupted shipment refunds cargo and escrow")
+		check(c.trade.history[-1].reason=="rota interrompida","interruption recorded")
 	# Natural resources use the same sector scope, not the visual radius.
 	var forest=world.forest
 	var fish=world.fish_ecology

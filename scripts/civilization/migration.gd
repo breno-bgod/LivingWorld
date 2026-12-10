@@ -23,6 +23,8 @@ static func lineage(r: Dictionary) -> void:
 			p.ancestor_depth=depths
 			p.ancestor_uids=depths.keys()
 		if not p.has("migration_day"): p.migration_day=-1000
+static func usable_homes(r: Dictionary) -> int:
+	return maxi(0,r.lots.size()-r.get("damaged_lots",{}).size())
 static func household(r: Dictionary,id: int,day: int) -> Array:
 	if id<0 or id>=r.people.size(): return []
 	var p: Dictionary=r.people[id]
@@ -47,7 +49,7 @@ static func move_family(source: Dictionary,target: Dictionary,ids: Array,day: in
 	for i in range(1,ids.size()):
 		if ids[i]==ids[i-1]: return false
 	var live: int=target.people.filter(func(p): return p.alive).size()
-	if live+ids.size()>96 or live+ids.size()>target.lots.size()*5: return false
+	if live+ids.size()>96 or live+ids.size()>usable_homes(target)*5: return false
 	for id in ids:
 		if id<0 or id>=source.people.size() or not source.people[id].alive: return false
 		var p: Dictionary=source.people[id]
@@ -58,12 +60,14 @@ static func move_family(source: Dictionary,target: Dictionary,ids: Array,day: in
 	var mapping: Dictionary={}
 	for i in range(ids.size()): mapping[ids[i]]=target.people.size()+i
 	var copies: Array=[]
-	var slot:=0
+	var slot: int=-1
 	var occupancy: Dictionary={}
 	for p in target.people:
 		if p.alive: occupancy[p.home_slot]=int(occupancy.get(p.home_slot,0))+1
 	for i in range(target.lots.size()):
-		if int(occupancy.get(i,0))<int(occupancy.get(slot,0)): slot=i
+		if target.get("damaged_lots",{}).has(i): continue
+		if slot<0 or int(occupancy.get(i,0))<int(occupancy.get(slot,0)): slot=i
+	if slot<0: return false
 	for id in ids:
 		var old: Dictionary=source.people[id]
 		var p: Dictionary=old.duplicate(true)
@@ -107,16 +111,16 @@ static func review(regions: Dictionary,routes,day: int,diplomacy=null) -> bool:
 	for source in regions.values():
 		var live: int=source.people.filter(func(p): return p.alive).size()
 		if live<10: continue
-		var pressure: bool=source.food<live*2 or live>source.lots.size()*4
+		var pressure: bool=source.food<live*2 or live>usable_homes(source)*4
 		if not pressure: continue
 		for target in regions.values():
 			if source.id==target.id or routes.get_route(source.id,target.id).is_empty(): continue
 			if diplomacy!=null and not diplomacy.allowed(source.id,target.id,day): continue
 			var other_live: int=target.people.filter(func(p): return p.alive).size()
-			if target.food<maxi(12,other_live*3) or other_live>=target.lots.size()*4: continue
+			if target.food<maxi(12,other_live*3) or other_live>=usable_homes(target)*4: continue
 			for p in source.people:
 				if not p.alive or Profile.trait_value(p,"ambition")<.55: continue
 				var ids:=household(source,p.id,day)
-				if ids.is_empty() or live-ids.size()<8 or other_live+ids.size()>target.lots.size()*4: continue
+				if ids.is_empty() or live-ids.size()<8 or other_live+ids.size()>usable_homes(target)*4: continue
 				if move_family(source,target,ids,day): return true
 	return false

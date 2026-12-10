@@ -64,6 +64,7 @@ func advance_day(day: int,rain: float,temp: float,main: Dictionary={},all_region
 		if not all_regions: scheduler.distant_day(self,d,rain,temp)
 		for r in regions.values():
 			if all_regions or selected.has(r.id) or not scheduler.summaries.has(r.id): scheduler.cache(r)
+			else: scheduler.refresh_resources(r)
 		chronicles.daily(regions,d,politics.history,civilization.expansion.history,civilization.trade.history,scope)
 	last_day=day
 func tick(observer: Vector3,dt: float,overview: bool,hour: float,daylight: float) -> void:
@@ -93,7 +94,8 @@ func label(id: String) -> String:
 func report(r: Dictionary) -> String:
 	var lines: Array[String]=["%s · %s" % [r.name,r.people_name],"Vocação: "+r.specialty,"Habitantes: %d · Nascimentos: %d · Mortes: %d" % [population(r),r.births,r.deaths],"Alimentos: %d · Água: %d · Madeira: %d · Pedra: %d" % [r.food,r.water,r.wood,r.stone],"Tesouro: %d · Preço da refeição: %d · Produção diária: %d" % [r.treasury,r.food_price,r.last_production]]
 	lines.append("Simulação: "+scheduler.activation.mode(r.id,r.center)+" · Dados do dia "+str(r.last_day))
-	lines.append("Moradias danificadas: "+str(r.get("damaged_lots",{}).size()))
+	lines.append("Moradias danificadas: "+str(r.get("damaged_lots",{}).size())+" · Utilizáveis: "+str(r.lots.size()-r.get("damaged_lots",{}).size()))
+	if int(r.get("route_closed_until",-1))>last_day: lines.append("Acessos suspensos até o dia "+str(r.route_closed_until))
 	lines.append(politics.report(r,regions))
 	lines.append("Residências: %d · Imigrantes: %d · Emigrantes: %d" % [r.lots.size(),r.get("immigration",0),r.get("emigration",0)])
 	lines.append("Caravanas em trânsito: %d" % civilization.trade.shipments.filter(func(s): return s.from==r.id or s.to==r.id).size())
@@ -111,6 +113,7 @@ func restore(data: Dictionary) -> void:
 	regions=data.regions.duplicate(true)
 	last_day=int(data.last_day)
 	civilization.restore(data.get("civilization",{}),regions)
+	civilization.routes.sync_conditions(regions,last_day)
 	ecosystem.restore(data.get("ecosystem",{}))
 	ecosystem.last_day=last_day
 	politics.restore(data.get("politics",{}),regions,last_day)
@@ -141,7 +144,9 @@ static func valid(data: Dictionary) -> bool:
 			if not r.get(field) is int or r[field]<0: return false
 		if not r.get("damaged_lots",{}) is Dictionary: return false
 		for slot in r.get("damaged_lots",{}):
-			if not slot is int or slot<0 or slot>=r.lots.size(): return false
+			if not slot is int or slot<0 or slot>=r.lots.size() or r.damaged_lots[slot] not in ["incêndio","enchente"]: return false
+		for field in ["route_closed_until","last_disaster_day"]:
+			if r.has(field) and (not r[field] is int or r[field]<-1): return false
 		for lot in r.lots:
 			if not lot is Vector2 or not lot.is_finite(): return false
 		for i in range(r.people.size()):

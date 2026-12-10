@@ -370,3 +370,20 @@ func apply_wind(dt: float, field: Vector2) -> void:
 		var local := field*response*(.85+.15*sin(id*2.39996))
 		canopy.rotation.x = lerpf(canopy.rotation.x,local.y,weight)
 		canopy.rotation.z = lerpf(canopy.rotation.z,-local.x,weight)
+
+# A distant fire changes the existing forest, without materializing trees.
+# Limit the affected records to a small area and the event's severity.
+func damage_fire(center: Vector2,limit: int,event_day: int) -> int:
+	var damaged:=0
+	for id in nearby_ids(center,64.0):
+		if damaged>=limit: break
+		var tree: Dictionary=records[id]
+		if tree.state!="alive" or center.distance_squared_to(Vector2(tree.x,tree.z))>64.0*64.0: continue
+		tree.state="dead"
+		tree.health=0.0
+		tree.death=event_day
+		tree.last_day=event_day
+		remove_visual(id)
+		damaged+=1
+	if damaged>0: last_cell=Vector2i(-999,-999)
+	return damaged

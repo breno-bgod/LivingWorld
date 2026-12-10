@@ -7,8 +7,10 @@ var last_day:=-1
 var home_day:=-1
 var baseline:=0
 var annual_trade: Dictionary={}
-func record(day: int,id: String,kind: String,message: String) -> void:
-	events.append({"day":day,"region":id,"kind":kind,"text":message})
+func record(day: int,id: String,kind: String,message: String,details: Dictionary={}) -> void:
+	var entry: Dictionary={"day":day,"region":id,"kind":kind,"text":message}
+	if not details.is_empty(): entry.details=details.duplicate(true)
+	events.append(entry)
 func initialize(regions: Dictionary,day: int) -> void:
 	baseline=day
 	last_day=day

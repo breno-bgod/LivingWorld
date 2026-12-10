@@ -43,6 +43,12 @@ func despawn(id: String) -> void:
 func update(region: Dictionary,entry: Dictionary,hour: float,daylight: float) -> void:
 	while entry.houses.size()<region.lots.size():
 		entry.houses.append(spawn_house(entry.root,region,entry.houses.size()))
+	for i in range(entry.houses.size()):
+		var house: Node3D=entry.houses[i]
+		var damaged: bool=region.get("damaged_lots",{}).has(i)
+		if house.get_meta("ruined",false)!=damaged:
+			house.set_meta("ruined",damaged)
+			Geo.show_house_phase(house,1 if damaged else 3)
 	var ids: Array=[]
 	for p in region.people:
 		if not p.alive: continue
@@ -61,8 +67,17 @@ func update(region: Dictionary,entry: Dictionary,hour: float,daylight: float) ->
 			entry.root.add_child(sprite)
 			sprites[id]=sprite
 		var s: Sprite3D=sprites[id]
-		var home: Vector2=region.lots[int(p.home_slot)%region.lots.size()]+Vector2(0,4.5)
+		var slot: int=int(p.home_slot)%region.lots.size()
 		var center: Vector2=region.center
+		var home: Vector2=center
+		if not region.get("damaged_lots",{}).has(slot):
+			home=region.lots[slot]+Vector2(0,4.5)
+		else:
+			# Keep the original ownership; use an intact shelter if present.
+			for i in range(region.lots.size()):
+				if not region.get("damaged_lots",{}).has(i):
+					home=region.lots[i]+Vector2(0,4.5)
+					break
 		var offset:=Vector2(cos(float(id)*2.399),sin(float(id)*2.399))*(3.0+float(id%4))
 		var phase:=clampf((hour-6.0)/2.0,0,1)*clampf((20.0-hour)/2.0,0,1)
 		var dest:=home.lerp(center+offset,phase)

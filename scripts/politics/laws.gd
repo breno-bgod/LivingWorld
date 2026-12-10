@@ -6,7 +6,7 @@ static func review(r: Dictionary,day: int) -> String:
 	var live: int=r.people.filter(func(p): return p.alive).size()
 	var old: String=g.law
 	if r.food<live*3: g.law="food"
-	elif live>r.lots.size()*4: g.law="housing"
+	elif live>(r.lots.size()-r.get("damaged_lots",{}).size())*4: g.law="housing"
 	elif r.food>live*6 and r.treasury>40: g.law="trade"
 	else: g.law="balanced"
 	return "Adotou a lei: "+LABELS[g.law]+"." if old!=g.law else ""
