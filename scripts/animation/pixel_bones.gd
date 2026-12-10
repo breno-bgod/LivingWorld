@@ -24,20 +24,38 @@ static func humanoid(action: String, frame: int, side: bool, facing: int) -> Dic
 			pose.foot_near=Vector2i(facing*5,0)
 			pose.knee=2.0
 		"jump":
-			pose.foot_far=Vector2i(-2,-5)
-			pose.foot_near=Vector2i(2,-7)
-			pose.hand_far=Vector2i(-3,-6)
-			pose.hand_near=Vector2i(3,-6)
-		"fall","trip","dive":
-			pose.lower=4 if action=="trip" else 2
-			pose.foot_far=Vector2i(-3,-3)
-			pose.foot_near=Vector2i(3,-5)
-			pose.hand_far=Vector2i(-4,-8)
-			pose.hand_near=Vector2i(4,-8)
+			pose.foot_far=Vector2i(-2,-3-frame)
+			pose.foot_near=Vector2i(2,-5-frame)
+			pose.hand_far=Vector2i(-3,-4-frame)
+			pose.hand_near=Vector2i(3,-4-frame)
+		"fall":
+			pose.foot_far=Vector2i(-3,-maxi(0,3-frame))
+			pose.foot_near=Vector2i(4,-maxi(0,4-frame))
+			pose.hand_far=Vector2i(-5,-8)
+			pose.hand_near=Vector2i(5,-8)
+		"land":
+			pose.lower=int([2,6,4,1][frame%4])
+			pose.knee=2.0
+		"trip":
+			pose.lower=int([1,5,7,3][frame%4])
+			pose.foot_far=Vector2i(-4,-2)
+			pose.foot_near=Vector2i(4,-5)
+			pose.hand_far=Vector2i(-3,-9)
+			pose.hand_near=Vector2i(5,-9)
+		"dive":
+			pose.lower=2
+			pose.foot_far=Vector2i(-3,-5)
+			pose.foot_near=Vector2i(2,-6)
+			pose.hand_far=Vector2i(4,-12)
+			pose.hand_near=Vector2i(4,-14)
+		"hurt":
+			pose.lower=2
+			pose.hand_far=Vector2i(-3,-4)
+			pose.hand_near=Vector2i(3,-7)
 		"fight":
 			pose.lower=2
 			pose.hand_far=Vector2i(2,-8)
-			pose.hand_near=Vector2i(roundi(3.0*sin(t)), -12 if frame%2==0 else -7)
+			pose.hand_near=Vector2i(int([1,7,5,1][frame%4]),int([-7,-11,-10,-7][frame%4]))
 			pose.foot_far=Vector2i(-3,0)
 			pose.foot_near=Vector2i(3,0)
 		"swim":

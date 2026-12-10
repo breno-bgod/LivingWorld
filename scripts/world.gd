@@ -138,6 +138,7 @@ var inventory_label: Label
 var panel: PanelContainer
 var rotate_prompt: ColorRect
 var running = false
+var body_actions=preload("res://scripts/animation/body_actions.gd").new()
 var action = ""
 var action_timer = 0.0
 var action_target: Dictionary = {}
@@ -384,10 +385,11 @@ func _physics_process(dt: float) -> void:
 		for origin in society.flood_debris: debris.spawn_near(origin)
 		society.flood_debris.clear()
 	var old=player.position
+	body_actions.advance(dt)
 	var depth: float=terrain.depth(old.x,old.z)
 	var run=running or Input.is_physical_key_pressed(KEY_SHIFT)
 	var desired=Vector3.ZERO
-	if v.length()>.1 and not menu_open and action=="":
+	if v.length()>.1 and not menu_open and action=="" and body_actions.state not in ["trip","land","fight","dive"]:
 		var angle=snappedf(atan2(v.y,v.x),PI/4)
 		var precise=Vector2(cos(angle),sin(angle))
 		var direction=screen_direction(precise)
@@ -397,18 +399,60 @@ func _physics_process(dt: float) -> void:
 		desired=direction*speed
 	if water_motion_enabled:
 		desired+=terrain.water_current(old.x,old.z,world_time,storm)
+	if body_actions.state=="dive":
+		desired=body_actions.direction*3.0/rate
+	var attempted:=desired.length()*rate*dt
 	player.velocity=desired*rate
 	if desired.length_squared()>.000001: player.move_and_slide()
+	var actual:=Vector2(player.position.x-old.x,player.position.z-old.z).length()
+	if run and depth<.35 and body_actions.state=="" and body_actions.cooldown<=0.0 and attempted>.025 and actual<attempted*.28:
+		var hit_wall:=false
+		for i in range(player.get_slide_collision_count()):
+			var hit=player.get_slide_collision(i)
+			if absf(hit.get_normal().y)<.55 and desired.normalized().dot(hit.get_normal())<-.65: hit_wall=true
+		if hit_wall: body_actions.trip(player.facing)
 	player.position.x=clampf(player.position.x,2,1022)
 	player.position.z=clampf(player.position.z,2,1022)
 	terrain.refresh_sectors(player.position,camera_overview)
 	var now_depth: float=terrain.depth(player.position.x,player.position.z)
-	player.position.y=base_height(player.position.x,player.position.z)
+	var ground:=base_height(player.position.x,player.position.z)
+	if body_actions.state=="" and now_depth<.45 and old.y-ground>.24:
+		body_actions.enter("fall",.4)
+		body_actions.vertical_speed=0.0
+	if body_actions.airborne():
+		var dy: float=body_actions.gravity_step(dt)
+		var next_y: float=player.position.y+dy
+		if now_depth>1.1 and next_y<=ground:
+			player.position.y=ground
+			body_actions.reset()
+		elif dy<=0.0 and next_y<=ground:
+			player.position.y=ground
+			body_actions.land()
+		else:
+			var hit=player.move_and_collide(Vector3(0,dy,0))
+			if hit!=null:
+				if dy>0.0:
+					body_actions.enter("fall",.4)
+					body_actions.vertical_speed=0.0
+				else: body_actions.land()
+	elif body_actions.state=="dive":
+		if now_depth>1.1:
+			player.position.y=maxf(terrain.height(player.position.x,player.position.z)+.12,ground-.48*sin(body_actions.progress()*PI))
+		else:
+			player.position.y=ground
+			if body_actions.elapsed>.32: body_actions.reset()
+	else:
+		player.position.y=ground
 	if continent.scheduler.home_active():
 		for home in society.houses: Geo.update_house_occlusion(home,player.position)
-	if water_motion_enabled and now_depth>1.1:
+	if water_motion_enabled and now_depth>1.1 and body_actions.state=="":
 		player.position.y+=terrain.wave_lift(player.position.x,player.position.z,world_time,storm)
-	if action=="": player.activity="swim" if now_depth>1.1 else "idle"
+	if action=="":
+		player.activity=body_actions.state if body_actions.state!="" else ("swim" if now_depth>1.1 else "idle")
+	player.pose_progress=body_actions.progress()
+	if body_actions.state=="fight" and not body_actions.struck and body_actions.elapsed>=.18:
+		body_actions.struck=true
+		resolve_punch()
 	var traveled=Vector2(player.position.x-old.x,player.position.z-old.z).length()
 	wake_strength=lerpf(wake_strength,clampf(traveled/maxf(sim_dt,.001),0.0,1.0)*smoothstep(.12,.7,now_depth),1.0-exp(-sim_dt*6.0))
 	player.animate(sim_dt,traveled,run)
@@ -649,7 +693,52 @@ func rainfall() -> float:
 func temperature() -> float:
 	return weather.temperature(day)
 
+func begin_body_action(kind: String) -> void:
+	if paused or menu_open or camera_overview or village_panel.visible or action!="" or body_actions.state!="": return
+	if is_instance_valid(building_catalog) and building_catalog.visible: return
+	if is_instance_valid(continent_dialog) and continent_dialog.visible: return
+	var depth: float=terrain.depth(player.position.x,player.position.z)
+	match kind:
+		"jump":
+			if depth>.45: return
+			body_actions.jump()
+		"dive":
+			var ahead: Vector3=player.position+player.facing*1.5
+			if depth<=1.1 and terrain.depth(ahead.x,ahead.z)<=1.1:
+				status.text="Aproxime-se de água profunda."
+				return
+			body_actions.enter("dive",.80,player.facing)
+		"fight":
+			if depth>.45: return
+			body_actions.enter("fight",.48,player.facing)
+
+func resolve_punch() -> void:
+	var nearest: Dictionary={}
+	var best:=1.35
+	for p in society.people:
+		if not p.alive or p.age<18.0 or not is_instance_valid(p.actor): continue
+		var delta: Vector3=p.actor.global_position-player.global_position
+		if absf(delta.y)>.75: continue
+		delta.y=0.0
+		var distance:=delta.length()
+		if distance<.01 or distance>=best or delta.normalized().dot(body_actions.direction)<.60: continue
+		var query:=PhysicsRayQueryParameters3D.create(player.global_position+Vector3.UP*.8,p.actor.global_position+Vector3.UP*.8,1)
+		if not get_world_3d().direct_space_state.intersect_ray(query).is_empty(): continue
+		best=distance
+		nearest=p
+	if nearest.is_empty():
+		status.text="Golpe no ar."
+		return
+	nearest.energy=maxf(0.0,float(nearest.energy)-5.0)
+	nearest.actor.react("hurt",.55)
+	nearest.actor.orient(player.position-nearest.actor.position)
+	society.sandbox.remember(nearest,"Fui agredido pelo jogador.",-2)
+	nearest.task="avoid_player"
+	nearest.decision_wait=1.0
+	status.text="Golpe atingiu %s." % nearest.name
+
 func begin_action(kind: String) -> void:
+	if body_actions.state!="": return
 	if action==kind:
 		action=""
 		player.activity="idle"
@@ -1064,6 +1153,9 @@ func create_ui() -> void:
 	button(right,"Cortar",func(): begin_action("chop"))
 	button(right,"Coletar",func(): begin_action("gather"))
 	button(right,"Pescar",func(): begin_action("fish"))
+	button(right,"Pular [Espaço]",func(): begin_body_action("jump"))
+	button(right,"Mergulhar [Q]",func(): begin_body_action("dive"))
+	button(right,"Brigar [R]",func(): begin_body_action("fight"))
 	button(right,"Vila [V]",toggle_village)
 	joystick=ColorRect.new()
 	root.add_child(joystick)
@@ -1492,6 +1584,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_C: begin_action("chop")
 			KEY_E: begin_action("gather")
 			KEY_F: begin_action("fish")
+			KEY_SPACE: begin_body_action("jump")
+			KEY_Q: begin_body_action("dive")
+			KEY_R: begin_body_action("fight")
 			KEY_I,KEY_ESCAPE: toggle_menu()
 			KEY_V: toggle_village()
 

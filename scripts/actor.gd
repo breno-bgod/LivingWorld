@@ -24,6 +24,22 @@ var activity = "idle"
 var run_blend = 0.0
 var moving = false
 var action_phase = 0.0
+var pose_progress := 0.0
+var reaction := ""
+var reaction_left := 0.0
+var reaction_duration := 0.0
+
+func react(kind: String, duration: float) -> void:
+	reaction=kind
+	reaction_left=duration
+	reaction_duration=duration
+
+func advance_reaction(dt: float) -> bool:
+	if reaction_left<=0.0: return false
+	reaction_left=maxf(0.0,reaction_left-dt)
+	activity=reaction
+	pose_progress=1.0-reaction_left/maxf(.001,reaction_duration)
+	return true
 var tool_node: Node3D
 # VAT IDs must match the order of clips in npc_vat.gd.
 const VAT_IDLE = 0
@@ -194,6 +210,31 @@ func animate(dt: float,distance: float,running: bool) -> void:
 	elif activity=="gather": torso.rotation.x = .55; arms[1].rotation.x = -.9
 	elif activity=="fish": arms[1].rotation.x = -1.1+sin(action_phase*2)*.1
 	elif activity=="swim": arms[0].rotation.x = sin(action_phase*5)*1.5; arms[1].rotation.x = -sin(action_phase*5)*1.5
+	elif activity in ["jump","fall","land","trip","dive","hurt","fight"]:
+		var envelope:=sin(clampf(pose_progress,0.0,1.0)*PI)
+		match activity:
+			"jump","fall":
+				legs[0].rotation.x=-.55
+				legs[1].rotation.x=.40
+				shins[0].rotation.x=.85
+				arms[0].rotation.x=-1.0
+				arms[1].rotation.x=-1.0
+			"land","trip":
+				torso.rotation.x=.65*envelope
+				torso.position.y=hip_height-.24*envelope
+				for i in range(2):
+					legs[i].rotation.x=-.55*envelope
+					shins[i].rotation.x=1.0*envelope
+					arms[i].rotation.x=-1.1*envelope
+			"dive":
+				torso.rotation.x=1.0*envelope
+				arms[0].rotation.x=-2.2*envelope
+				arms[1].rotation.x=-2.2*envelope
+			"fight":
+				arms[0].rotation.x=-1.15
+				arms[1].rotation.x=-.9-1.1*envelope
+				torso.rotation.x=.24*envelope
+			"hurt": torso.rotation.x=-.35*envelope
 
 # Logical animation state is cheap to update; all vertex deformation is on the GPU.
 func update_vat_state(dt: float, running: bool) -> void:
@@ -322,7 +363,8 @@ func refresh_pixel(running: bool) -> void:
 		clip=("run" if running else "walk") if moving else "idle"
 	var f:=0
 	if clip in ["walk","run"]: f=posmod(floori(phase/TAU*4.0),4)
-	elif clip in ["chop","build","fish","gather","swim","jump","fall","trip","dive","fight"]: f=posmod(floori(action_phase*6.0),4)
+	elif clip in ["jump","fall","trip","dive","fight","land","hurt"]: f=mini(3,floori(clampf(pose_progress,0.0,1.0)*4.0))
+	elif clip in ["chop","build","fish","gather","swim"]: f=posmod(floori(action_phase*6.0),4)
 	var cargo:=cargo_kind if is_instance_valid(cargo_mesh) and cargo_mesh.has_meta("pixel_carrying") and cargo_mesh.get_meta("pixel_carrying") else ""
 	var key:=str(dir)+clip+str(f)+cargo
 	if pixel_frame_key!=key or pixel_sprite.texture==null:
@@ -331,5 +373,18 @@ func refresh_pixel(running: bool) -> void:
 	# Ground anchoring follows actual camera projection; no screen-space overlay.
 	var h: float=1.46*size_factor
 	pixel_sprite.pixel_size=h/float(PixelCharacter.H)
-	pixel_sprite.position=PixelCharacter.FRAME.y*h*.5+Vector3(0,.025,0)
+	var tilt:=0.0
+	var anchor:=1.0
+	var sign_dir: float=-1.0 if dir in [5,6,7] else 1.0
+	match clip:
+		"trip":
+			tilt=sign_dir*.88*sin(pose_progress*PI)
+			anchor=1.0-.45*sin(pose_progress*PI)
+		"dive":
+			tilt=sign_dir*1.15*sin(pose_progress*PI)
+			anchor=1.0-.42*sin(pose_progress*PI)
+		"hurt": tilt=-sign_dir*.32*sin(pose_progress*PI)
+		"fall": tilt=sign_dir*.20
+	pixel_sprite.basis=PixelCharacter.FRAME*Basis(Vector3(0,0,1),tilt)
+	pixel_sprite.position=PixelCharacter.FRAME.y*h*.5*anchor+Vector3(0,.025,0)
 	pixel_sprite.modulate=pixel_tint

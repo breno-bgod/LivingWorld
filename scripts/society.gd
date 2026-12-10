@@ -444,6 +444,9 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 		virtual_execution=not step.physical
 		var actor: Actor = person.actor
 		actor.activity = "idle"
+		if actor.advance_reaction(elapsed):
+			if step.physical: actor.animate(elapsed,0.0,false)
+			continue
 		if terrain.depth(actor.position.x,actor.position.z)>.35:
 			if person.task!="escape":
 				SocialMemory.remember_flood(person,day,actor.position)
