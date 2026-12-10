@@ -97,7 +97,7 @@ func run() -> void:
 	var original_day: int=world.day
 	var saved: Dictionary=bytes_to_var(var_to_bytes(Save.snapshot(world)))
 	world.free()
-	Save.pending={"data":saved}
+	Save.pending={"data":saved,"backup":false}
 	var resumed=(load("res://Main.tscn") as PackedScene).instantiate()
 	root.add_child(resumed)
 	resumed.set_physics_process(false)
