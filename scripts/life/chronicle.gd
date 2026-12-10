@@ -21,7 +21,7 @@ static func observe(person: Dictionary,day: int) -> void:
 			record(person,day,"idade",["Primeira infância","Começou a idade escolar","Entrou na adolescência","Chegou à idade adulta","Chegou à velhice"][stage]+".")
 		if known.get("ill",false)!=person.ill:
 			record(person,day,"saúde","Adoeceu." if person.ill else "Recuperou a saúde.")
-		if known.get("home",person.home)!=person.home:
+		if known.get("home",person.home).distance_squared_to(person.home)>1.0:
 			record(person,day,"moradia","Mudou de residência.")
 	known.merge({"career":person.career,"partner":person.partner,"stage":stage,"ill":person.ill,"home":person.home},true)
 static func describe(person: Dictionary,limit: int=12) -> String:

@@ -22,7 +22,8 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 		offer(result,"shelter",76.0,"Minha casa está alagada. Vou ficar em terreno seco.")
 	if person.get("recovery_left",0.0)>0.0:
 		offer(result,"shelter",91.0,"Acabei de escapar da enchente. Preciso me recompor em abrigo.")
-	for relative in village.people:
+	for relative_id in village.life.spatial.query(actor.position,22.0,64):
+		var relative: Dictionary=village.people[relative_id]
 		if not relative.alive or relative.id==person.id: continue
 		if relative.id!=person.partner and relative.id not in person.parents and person.id not in relative.parents: continue
 		if actor.position.distance_squared_to(relative.actor.position)>420.0: continue
@@ -30,7 +31,7 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 		if village.terrain.depth(position.x,position.z)>.35:
 			offer(result,"family",108.0,"Vi %s perto da enchente. Vou acompanhá-lo da margem." % relative.name,relative.id)
 		elif not night and person.get("last_family_visit",-1)!=village.day:
-			var need: float = (100.0-person.happiness)*.38 + person.personality*9.0
+			var need: float = (100.0-person.happiness)*.38 + Profile.trait_value(person,"empathy")*12.0 + (9.0 if Goals.active(person,"family") else 0.0)
 			offer(result,"visit_family",17.0+need,"Quero passar um tempo com %s." % relative.name,relative.id)
 	if person.get("cargo",0)>0:
 		offer(result,"haul_logs",88.0,"Já estou levando toras ao depósito.")
@@ -74,7 +75,7 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 		var gap := actor.position.distance_to(observer)
 		var avoiding: bool = person.get("task","")=="avoid_player"
 		if attitude.x>=4.0 and gap<(10.0 if avoiding else 7.0):
-			offer(result,"avoid_player",68.0+attitude.x*1.5,"Ainda me lembro da ameaça. Vou manter distância do jogador.")
+			offer(result,"avoid_player",68.0+attitude.x*1.5-Profile.trait_value(person,"courage")*8.0,"Ainda me lembro da ameaça. Vou manter distância do jogador.")
 		elif not night and attitude.y>=3.0 and attitude.x<2.0 and gap<11.0 and person.age>=6 and person.get("last_thanks",-10)<village.day:
 			offer(result,"thank_player",59.0+minf(10.0,attitude.y),"Lembro da ajuda que o jogador deu. Quero agradecer.")
 	return result

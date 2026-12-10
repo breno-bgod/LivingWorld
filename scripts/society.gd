@@ -425,7 +425,9 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 		var actor: Actor = person.actor
 		actor.activity = "idle"
 		if terrain.depth(actor.position.x,actor.position.z)>.35:
-			if person.task!="escape": SocialMemory.remember_flood(person,day,actor.position)
+			if person.task!="escape":
+				SocialMemory.remember_flood(person,day,actor.position)
+				Chronicle.record(person,day,"enchente","Precisou fugir da enchente.")
 			person.task = "escape"
 			person.decision_reason = "A água subiu aqui. Preciso ir para um lugar mais seco."
 			person.decision_wait = 0.0
