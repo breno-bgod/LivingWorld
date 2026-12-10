@@ -1,4 +1,5 @@
 extends RefCounted
+const EntityRegistry=preload("res://scripts/entities/registry.gd")
 
 const SaveFile = preload("res://scripts/save_file.gd")
 const Geo = preload("res://scripts/geometry.gd")
@@ -119,6 +120,7 @@ static func valid(data: Dictionary) -> bool:
 		if not person is Dictionary or person.get("id",-1)!=index: return false
 		var uid: String="vila_inicial:"+str(index)
 		if person.has("uid") and (not person.uid is String or person.uid!=uid): return false
+		if not EntityRegistry.valid_race(person): return false
 		local_uids[uid]=true
 		if person.get("alive",false) and not person.get("appearance") is Dictionary: return false
 		if not valid_index(person.get("lease_index",-1),data.houses.size()): return false

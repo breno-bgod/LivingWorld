@@ -180,5 +180,22 @@ func run() -> void:
 	check(restored_village.people[0].experiences==saved.people[0].experiences,"enduring memory survives real save reload")
 	check(restored_village.commerce.snapshot()==saved.commerce,"commerce snapshot restored")
 	check(resumed.continent.snapshot()==saved.continent,"continent persisted in real reload")
+	var registry=preload("res://scripts/entities/registry.gd").new()
+	var old_record: Dictionary={"id":0,"uid":"home:0","alive":true}
+	var other_record: Dictionary={"id":0,"uid":"region:0","alive":true,"race_id":"elf_fixture"}
+	var emigrated: Dictionary={"id":1,"uid":"region:0","alive":false,"emigrated":true}
+	var animal: Dictionary={"id":0,"kind":"wolf"}
+	var tree: Dictionary={"id":0,"state":"alive"}
+	registry.rebuild([old_record],{"r":{"id":"r","people":[emigrated,other_record]}},{"r":{"id":"r","animals":[animal]}},[tree])
+	check(registry.entries.size()==4 and registry.collisions.is_empty(),"registry namespaces and migration history")
+	check(old_record.race_id=="human" and other_record.race_id=="elf_fixture","race defaults without overwrite")
+	check(registry.lookup("npc","region:0").region=="r","registry resolves destination")
+	animal["health"]=42
+	check(registry.lookup("animal","0").record.health==42,"registry shares authoritative state")
+	check(not registry.register("tree","0","",tree) and registry.collisions.size()==1,"duplicate identity rejected")
+	registry.rebuild([old_record],{}, {},[tree])
+	check(registry.lookup("animal","0").is_empty() and registry.collisions.is_empty(),"registry removes stale references")
+	check(not registry.valid_race({"race_id":""}),"empty race rejected")
+	check(resumed.entity_registry.lookup("npc","vila_inicial:0").record.uid=="vila_inicial:0","registry rebuilt on actual load")
 	print("LIFE SIMULATION: ",failures," failures; ",original_day," days; ",historical_count," historical residents")
 	quit(0 if failures==0 else 1)

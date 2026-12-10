@@ -1,4 +1,5 @@
 extends RefCounted
+const EntityRegistry=preload("res://scripts/entities/registry.gd")
 const TRAITS := ["ambition","empathy","courage","social","discipline","curiosity"]
 const LABELS := ["Ambição","Empatia","Coragem","Sociabilidade","Disciplina","Curiosidade"]
 static func uid_of(person: Dictionary,region: String="vila_inicial") -> String:
@@ -6,6 +7,7 @@ static func uid_of(person: Dictionary,region: String="vila_inicial") -> String:
 static func ensure_identity(person: Dictionary,region: String) -> void:
 	if not person.has("uid"): person.uid=uid_of(person,region)
 	if not person.has("origin_region"): person.origin_region=region
+	EntityRegistry.ensure_race(person)
 static func ensure(person: Dictionary,seed_value: int,day: int,region: String="vila_inicial") -> void:
 	ensure_identity(person,region)
 	if person.get("life",{}) is Dictionary and person.get("life",{}).get("version",0)==1: return

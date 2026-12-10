@@ -1,6 +1,8 @@
 extends Node3D
 const MassMetrics=preload("res://scripts/adaptive/mass_metrics.gd")
 var mass_metrics:=MassMetrics.new()
+const EntityRegistry=preload("res://scripts/entities/registry.gd")
+var entity_registry:=EntityRegistry.new()
 @export var decision_time_budget_usec: int=1500
 const FarmCycle = preload("res://scripts/farm_cycle.gd")
 const RegionalRoute = preload("res://scripts/regional_route.gd")
@@ -237,6 +239,7 @@ func _ready() -> void:
 	continent.setup(terrain,forest,building_district,society.center,salina,seed_value,day)
 	if not resume.is_empty(): continent.restore(resume.data.get("continent",{}))
 	continent.chronicles.capture_home(society,society.day)
+	refresh_entity_registry()
 	refresh_simulation_activity()
 	terrain.refresh_sectors(player.position,camera_overview)
 	add_child(landscape_effects)
@@ -846,6 +849,12 @@ func advance_day() -> void:
 		if continent.scheduler.home_active():
 			society.food+=continent.ecosystem.claim_home(day)
 			continent.chronicles.capture_home(society,day)
+		refresh_entity_registry()
+
+func refresh_entity_registry() -> void:
+	if not is_instance_valid(continent): return
+	entity_registry.rebuild(society.people,continent.regions,continent.ecosystem.habitats,forest.records)
+	if not entity_registry.collisions.is_empty(): push_warning("Duplicate entity identities: "+str(entity_registry.collisions))
 
 func rest_at_home(house: Node3D) -> String:
 	if house.get_meta("ruined", false) or terrain.depth(house.position.x, house.position.z) > 0.18:
@@ -1737,6 +1746,6 @@ func show_adaptive_simulation() -> void:
 	var label:=Label.new()
 	label.custom_minimum_size.x=445
 	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	label.text=mass_metrics.report()+"\nDecisões: %d · tarefas físicas: %d · virtuais: %d · limite de decisões: %d µs\n\n" % [society.life.last_decisions,society.life.last_physical_steps,society.life.last_virtual_steps,society.life.decision_time_budget_usec]+continent.scheduler.report(continent)
+	label.text=entity_registry.report()+"\n"+mass_metrics.report()+"\nDecisões: %d · tarefas físicas: %d · virtuais: %d · limite de decisões: %d µs\n\n" % [society.life.last_decisions,society.life.last_physical_steps,society.life.last_virtual_steps,society.life.decision_time_budget_usec]+continent.scheduler.report(continent)
 	scroll.add_child(label)
 	continent_dialog.popup_centered(Vector2i(490,400))
