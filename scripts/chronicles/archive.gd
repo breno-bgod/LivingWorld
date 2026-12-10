@@ -26,14 +26,21 @@ func import_retained(politics: Array,expansion: Array) -> void:
 func measure(day: int,id: String,name: String,state: Dictionary) -> void:
 	var old: Dictionary=states.get(id,{})
 	if old.is_empty():
-		record(day,id,"fundação","Novo assentamento registrado: "+name+".")
+		record(day,id,"registro" if id=="vila_inicial" else "fundação","Início do registro de "+name+"." if id=="vila_inicial" else "Novo assentamento registrado: "+name+".")
 	elif int(old.population)>0 and int(state.population)==0:
 		record(day,id,"declínio",name+" ficou sem habitantes vivos.")
 	elif int(old.population)==0 and int(state.population)>0:
 		record(day,id,"retorno",name+" voltou a ter habitantes.")
 	if not old.is_empty() and int(old.population)>0 and int(state.population)>0 and int(state.population)%10==0 and int(old.population)<int(state.population):
 		record(day,id,"população",name+" alcançou %d habitantes." % state.population)
-	states[id]=state
+	if not old.is_empty():
+		for key in ["births","deaths","immigration","emigration"]:
+			var delta: int=int(state[key])-int(old.get(key,0))
+			if delta>0:
+				var kind: String={"births":"nascimento","deaths":"morte","immigration":"migração","emigration":"migração"}[key]
+				var action: String={"births":"nascimento(s)","deaths":"falecimento(s)","immigration":"chegada(s) de migrantes","emigration":"partida(s) de migrantes"}[key]
+				record(day,id,kind,"%s: %d %s." % [name,delta,action])
+	states[id]=state.duplicate(true)
 	if day%360==0 or old.is_empty():
 		years.append({"day":day,"region":id,"stats":state.duplicate(true),"trade":int(annual_trade.get(id,0))})
 		annual_trade[id]=0

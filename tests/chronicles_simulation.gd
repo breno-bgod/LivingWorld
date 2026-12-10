@@ -55,6 +55,15 @@ func run() -> void:
 	check(archive.query(id,"retorno").size()==1,"repopulation recorded")
 	# Keep events after the short source log rolls over.
 	check(archive.query("","governo",0,1).size()==1,"filtered pagination")
+	var isolated:=Archive.new()
+	isolated.initialize({},0)
+	var source: Array=[]
+	for d in range(1,301):
+		source.append({"day":d,"region":"test","kind":"governo","text":"Evento "+str(d)})
+		if source.size()>10: source.pop_front()
+		isolated.daily({},d,source,[],[])
+	check(source.size()==10 and isolated.events.size()==300,"archive survives source rollover")
+	check(isolated.query("test","governo",299,1)[0].day==1,"oldest event still queryable")
 	world.show_world_chronicles()
 	await process_frame
 	check(is_instance_valid(world.continent_dialog),"historical browser opens")

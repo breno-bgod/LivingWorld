@@ -12,7 +12,7 @@ var following:=Button.new()
 var page:=0
 var region_ids: Array=["","vila_inicial"]
 var names: Array=[]
-var kinds:=["","governo","lei","cultura","diplomacia","confederação","construção","fundação","declínio","retorno","população","registro"]
+var kinds:=["","governo","lei","cultura","diplomacia","confederação","construção","fundação","declínio","retorno","população","nascimento","morte","migração","registro"]
 var filter_kind:=OptionButton.new()
 func setup(continent,village) -> void:
 	archive=continent.chronicles
