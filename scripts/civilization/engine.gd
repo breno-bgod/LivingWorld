@@ -17,8 +17,8 @@ func setup(terrain,trees,exhibition,regions: Dictionary) -> void:
 	routes.rebuild(regions)
 func daily(world,day: int) -> void:
 	trade.settle(world.regions,day)
-	trade.plan(world.regions,routes,day)
-	if Migration.review(world.regions,routes,day): migrations+=1
+	trade.plan(world.regions,routes,day,world.politics.diplomacy)
+	if Migration.review(world.regions,routes,day,world.politics.diplomacy): migrations+=1
 	if day%30==0:
 		world.geography.index_trees(forest)
 		for r in world.regions.values():

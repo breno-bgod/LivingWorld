@@ -15,7 +15,7 @@ func _draw() -> void:
 		for x in range(Territories.GRID):
 			var id: String=engine.geography.cells[z*Territories.GRID+x]
 			if id=="": continue
-			var color: Color=Color("#ad855d") if id==Territories.HOMELAND else engine.regions[id].color
+			var color: Color=Color("#ad855d") if id==Territories.HOMELAND else engine.politics.color_for(engine.regions[id])
 			draw_rect(Rect2(origin+Vector2(x,z)*unit,Vector2.ONE*(unit+.2)),color.darkened(.25))
 			if x>0 and engine.geography.cells[z*Territories.GRID+x-1]!=id:
 				draw_line(origin+Vector2(x,z)*unit,origin+Vector2(x,z+1)*unit,Color("#242b33"),1.0)
@@ -26,7 +26,9 @@ func _draw() -> void:
 	for route in engine.civilization.routes.links.values():
 		var points:=PackedVector2Array()
 		for q in route.path: points.append(origin+q*scale)
-		if points.size()>1: draw_polyline(points,Color("#d9c7a0"),1.2,true)
+		if points.size()>1:
+			var blocked: bool=not engine.politics.diplomacy.allowed(route.a,route.b,engine.last_day)
+			draw_polyline(points,Color("#b35e58") if blocked else Color("#d9c7a0"),1.2,true)
 	for shipment in engine.civilization.trade.shipments:
 		var progress:=clampf(float(engine.last_day-shipment.depart)/maxf(1.0,float(shipment.arrive-shipment.depart)),0,1)
 		var q: Vector2=preload("res://scripts/civilization/routes.gd").position_at(shipment.path,progress)

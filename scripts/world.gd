@@ -1528,7 +1528,7 @@ func show_continent_map() -> void:
 	map.main_population=society.people.filter(func(p): return p.alive).size()
 	box.add_child(map)
 	var note:=Label.new()
-	note.text="Ponto branco: jogador · limites por proximidade\nAs comunidades evoluem mesmo quando distantes."
+	note.text="Ponto branco: jogador · rotas vermelhas: embargo\nConfederações compartilham cor; limites são geográficos."
 	box.add_child(note)
 	for r in continent.regions.values():
 		var b:=Button.new()

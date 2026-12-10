@@ -99,7 +99,7 @@ static func move_family(source: Dictionary,target: Dictionary,ids: Array,day: in
 	source["emigration"]=int(source.get("emigration",0))+ids.size()
 	target["immigration"]=int(target.get("immigration",0))+ids.size()
 	return true
-static func review(regions: Dictionary,routes,day: int) -> bool:
+static func review(regions: Dictionary,routes,day: int,diplomacy=null) -> bool:
 	if day%30!=0: return false
 	for source in regions.values():
 		var live: int=source.people.filter(func(p): return p.alive).size()
@@ -108,6 +108,7 @@ static func review(regions: Dictionary,routes,day: int) -> bool:
 		if not pressure: continue
 		for target in regions.values():
 			if source.id==target.id or routes.get_route(source.id,target.id).is_empty(): continue
+			if diplomacy!=null and not diplomacy.allowed(source.id,target.id,day): continue
 			var other_live: int=target.people.filter(func(p): return p.alive).size()
 			if target.food<maxi(12,other_live*3) or other_live>=target.lots.size()*4: continue
 			for p in source.people:

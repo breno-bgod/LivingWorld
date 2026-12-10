@@ -65,6 +65,13 @@ jobs:
           Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/ecosystem_simulation.gd 2>&1 | tee /tmp/ecosystem.log
           if grep -E 'SCRIPT ERROR|Parse Error|ECOLOGY TEST FAILED' /tmp/ecosystem.log; then exit 1; fi
           grep -F 'ECOSYSTEM SIMULATION: 0 failures' /tmp/ecosystem.log
+      - name: Politics and Culture five-year simulation
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/politics_simulation.gd 2>&1 | tee /tmp/politics.log
+          if grep -E 'SCRIPT ERROR|Parse Error|POLITICS TEST FAILED' /tmp/politics.log; then exit 1; fi
+          grep -F 'POLITICS SIMULATION: 0 failures' /tmp/politics.log
       - name: Smoke test actual scene
         shell: bash
         run: |
