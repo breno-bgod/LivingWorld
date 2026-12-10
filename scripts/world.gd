@@ -1,4 +1,7 @@
 extends Node3D
+const MassMetrics=preload("res://scripts/adaptive/mass_metrics.gd")
+var mass_metrics:=MassMetrics.new()
+@export var decision_time_budget_usec: int=1500
 const FarmCycle = preload("res://scripts/farm_cycle.gd")
 const RegionalRoute = preload("res://scripts/regional_route.gd")
 const SocialMemory = preload("res://scripts/social_memory.gd")
@@ -218,6 +221,7 @@ func _ready() -> void:
 	add_child(society)
 	society.pixel_residents=pixel_characters
 	society.setup(terrain,forest,player.position,seed_value,use_npc_vat)
+	society.life.decision_time_budget_usec=maxi(0,decision_time_budget_usec)
 	society.fish_ecology=fish_ecology
 	add_child(salina)
 	salina.setup(terrain,society.center)
@@ -367,6 +371,8 @@ func _physics_process(dt: float) -> void:
 	var portrait=window_size.y>window_size.x
 	rotate_prompt.visible=portrait
 	if portrait or paused or village_panel.visible or (is_instance_valid(building_catalog) and building_catalog.visible) or (is_instance_valid(continent_dialog) and continent_dialog.visible): return
+	var tick_start:=Time.get_ticks_usec()
+	var stage_start:=tick_start
 	var v=input_vector
 	if not menu_open:
 		var keyboard=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
@@ -457,8 +463,12 @@ func _physics_process(dt: float) -> void:
 	wake_strength=lerpf(wake_strength,clampf(traveled/maxf(sim_dt,.001),0.0,1.0)*smoothstep(.12,.7,now_depth),1.0-exp(-sim_dt*6.0))
 	player.animate(sim_dt,traveled,run)
 	update_action(sim_dt)
+	mass_metrics.record("player_world",Time.get_ticks_usec()-stage_start)
+	stage_start=Time.get_ticks_usec()
 	forest.simulate(sim_dt)
 	if continent.scheduler.home_active(): society.simulate(sim_dt,clock/60.,player.position,storm,npc_visual_radius()+12.0,camera_overview)
+	mass_metrics.record("residents",Time.get_ticks_usec()-stage_start)
+	stage_start=Time.get_ticks_usec()
 	weather.update(sim_dt,sim_dt,day,clock,terrain,seed_value)
 	update_ground_rain()
 	update_fog(dt)
@@ -470,9 +480,13 @@ func _physics_process(dt: float) -> void:
 	wind.update(world_time,storm)
 	ground_cover.update_motion(old,player.position,world_time,wind.velocity)
 	flora.update_motion(player.position,wind.velocity,world_time)
+	mass_metrics.record("environment",Time.get_ticks_usec()-stage_start)
+	stage_start=Time.get_ticks_usec()
 	forest.update_visible(player.position)
 	building_district.refresh(player.position,detail_radius,camera_overview)
 	continent.tick(player.position,dt,camera_overview,clock/60.0,clampf(solar_energy,.12,1.0))
+	mass_metrics.record("streaming",Time.get_ticks_usec()-stage_start)
+	stage_start=Time.get_ticks_usec()
 	flora.visible = not camera_overview
 	if flora.visible: flora.refresh(player.position)
 	sun_shafts.sync(dt,world_time,player.position,solar_direction,sun.light_color,solar_energy,fog_strength,storm,shaft_mode,camera_overview,detail_radius)
@@ -497,6 +511,8 @@ func _physics_process(dt: float) -> void:
 		ui_timer=0.
 		update_discoveries()
 		update_hud()
+	mass_metrics.record("presentation",Time.get_ticks_usec()-stage_start)
+	mass_metrics.record("physics_tick",Time.get_ticks_usec()-tick_start)
 
 func update_ground_rain() -> void:
 	if terrain.terrain_material:
@@ -1721,6 +1737,6 @@ func show_adaptive_simulation() -> void:
 	var label:=Label.new()
 	label.custom_minimum_size.x=445
 	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	label.text=continent.scheduler.report(continent)
+	label.text=mass_metrics.report()+"\nDecisões: %d · tarefas físicas: %d · virtuais: %d · limite de decisões: %d µs\n\n" % [society.life.last_decisions,society.life.last_physical_steps,society.life.last_virtual_steps,society.life.decision_time_budget_usec]+continent.scheduler.report(continent)
 	scroll.add_child(label)
 	continent_dialog.popup_centered(Vector2i(490,400))

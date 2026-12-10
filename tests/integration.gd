@@ -173,5 +173,15 @@ func run() -> void:
 	first.money=1000.0
 	preload("res://scripts/life/goals.gd").review(first,2)
 	check(first.life.goals.any(func(g): return g.id=="savings" and g.state=="complete"),"goal completion")
+	var metrics=preload("res://scripts/adaptive/mass_metrics.gd").new()
+	for i in range(125): metrics.record("physics_tick",i*1000)
+	var stats: Dictionary=metrics.stats("physics_tick")
+	check(stats.count==120 and is_equal_approx(float(stats.avg_ms),64.5) and is_equal_approx(float(stats.p95_ms),118.0) and is_equal_approx(float(stats.max_ms),124.0),"bounded rolling CPU metrics")
+	check(metrics.stats("residents").count==0,"empty metrics")
+	forest.canopy_wind_elapsed=0.0
+	forest.apply_wind(1.0/60.0,Vector2.ZERO)
+	check(forest.canopy_wind_elapsed>0.0,"canopy update accumulates")
+	forest.apply_wind(1.0/60.0,Vector2.ZERO)
+	check(is_zero_approx(forest.canopy_wind_elapsed),"canopy update consumes elapsed time")
 	print("INTEGRATION: ",failures," failures")
 	quit(0 if failures==0 else 1)
