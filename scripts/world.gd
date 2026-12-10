@@ -8,6 +8,7 @@ const Forest = preload("res://scripts/trees.gd")
 const Actor = preload("res://scripts/actor.gd")
 const Society = preload("res://scripts/society.gd")
 const Geo = preload("res://scripts/geometry.gd")
+const IllustratedLighting = preload("res://scripts/illustrated_vegetation.gd")
 const BuildingDistrict = preload("res://scripts/building_district.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const GroundCover = preload("res://scripts/ground_cover.gd")
@@ -528,6 +529,7 @@ func configure_shadows() -> void:
 func update_atmosphere() -> void:
 	sky.update(day,clock,storm,moon_enabled)
 	var day_light := sky.daylight
+	IllustratedLighting.update_lighting(day_light,storm,rain_amount)
 	var horizon := sky.horizon
 	var zenith := sky.zenith
 	var sunlight := sky.sunlight

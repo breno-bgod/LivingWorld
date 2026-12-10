@@ -43,40 +43,57 @@ func build_tree(t: Dictionary) -> StaticBody3D:
 		var stump = Node3D.new()
 		add_child(stump)
 		stump.position = body.position
-		var stump_art := WoodArt.upright(stump,WoodArt.stump_name(int(t.id)),stump.global_position,maxf(.46,r*1.8),1.0)
+		var stump_height := clampf(r*1.15,.25,.52)
+		var stump_art := WoodArt.upright(stump,WoodArt.stump_name(int(t.id)),stump.global_position,stump_height,.88)
 		if stump_art == null:
-			Geo.limb(stump,Vector3.ZERO,Vector3(0,.52,0),r*1.1,r,Color(.43,.31,.20))
+			Geo.limb(stump,Vector3.ZERO,Vector3(0,stump_height,0),r*1.1,r,Color(.43,.31,.20))
+		var stump_body := StaticBody3D.new()
+		stump_body.collision_mask=0
+		stump.add_child(stump_body)
+		var collider := CollisionShape3D.new()
+		var stump_shape := CylinderShape3D.new()
+		stump_shape.radius=r*1.06
+		stump_shape.height=stump_height
+		collider.shape=stump_shape
+		stump_body.add_child(collider)
+		collider.position.y=stump_height*.5
 		if t.state=="processed" or int(t.broken)>0:
 			add_branch_remnants(stump,t,h)
 		body.set_meta("stump",stump)
 	if t.state=="processed": return body
-	var bark = Color(.71,.67,.55) if t.species==1 else Color(.40,.28,.18)
+	var bark = Color(.52,.44,.32) if t.species==1 else Color(.32,.23,.15)
 	var c = [Color(.29,.48,.22),Color(.48,.63,.28),Color(.19,.38,.26)][t.species]
 	if season==2 and t.species!=2: c=Color(.72,.43,.18)
 	c=c.lerp(Color(.53,.45,.24),1.-t.health/100.)
 	var art_tint := Color(1.0,1.0,1.0)
 	if season==2: art_tint = Color(1.0,.77,.48)
 	art_tint = art_tint.lerp(Color(.78,.71,.50),1.0-t.health/100.0)
-	Geo.limb(body,Vector3.ZERO,Vector3(0,h*.86,0),r,r*.25,bark,true)
+	Geo.limb(body,Vector3.ZERO,Vector3(0,h*.80,0),r,r*.25,bark,true)
 	var canopy := Node3D.new()
 	body.add_child(canopy)
 	canopy.position.y = h * .44
 	body.set_meta("canopy",canopy)
 	var green: bool = t.state not in ["dead","fallen","falling"] and (season!=3 or t.species==2)
+	# One coherent painted silhouette instead of five intersecting cards.
+	var painted := false
+	if green and t.species!=2:
+		var crown_center := Vector3(0,h*.31,0)
+		painted=Illustrated.crown(canopy,crown_center,h*.61,1.20 if t.species==0 else .91,int(t.id),art_tint.darkened(.10))
+		if painted:
+			var proxy := Geo.ball(canopy,crown_center,h*.27,c,6)
+			proxy.scale=Vector3(1.16,.78,1.06)
+			proxy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	for k in range(4 if t.species!=2 else 5):
 		if k<t.broken: continue
 		var angle: float = t.id*2.39996+k*2.39996
-		var y: float = h*(.48+k*.073)
-		var reach: float = h * (.22 if t.species==0 else .15)
+		var y: float = h*(.50+k*.065)
+		var reach: float = h * (.15 if painted else (.22 if t.species==0 else .15))
 		var tip := Vector3(cos(angle)*reach,y+h*.09,sin(angle)*reach)
 		Geo.limb(body,Vector3(0,y-h*.11,0),tip,r*.49,r*.15,bark,true)
-		if green and t.species!=2:
+		if green and t.species!=2 and not painted:
 			var leaf_pos := tip-Vector3.UP*canopy.position.y
-			var width_factor := 1.24 if t.species==0 else .87
-			var tint := art_tint.darkened(.06*float(3-k))
-			if not Illustrated.crown(canopy,leaf_pos,h*.37,width_factor,int(t.id)*5+k,tint):
-				var leaves := Geo.foliage(canopy,leaf_pos,h*.19,c.lightened(k*.042))
-				leaves.scale = Vector3(1.28,.70,1.12) if t.species==0 else Vector3(.84,1.30,.86)
+			var leaves := Geo.foliage(canopy,leaf_pos,h*.19,c.lightened(k*.042))
+			leaves.scale = Vector3(1.28,.70,1.12) if t.species==0 else Vector3(.84,1.30,.86)
 	if green:
 		if t.species==2:
 			for tier in range(3):
@@ -84,10 +101,9 @@ func build_tree(t: Dictionary) -> StaticBody3D:
 				var base := Vector3(0,h*(.15+tier*.14),0)
 				var leaves := Geo.limb(canopy,base,base+Vector3.UP*h*.32,breadth,.025,c.lightened(tier*.095))
 				leaves.rotation.y = tier * .47
-		else:
-			if not Illustrated.crown(canopy,Vector3(0,h*.43,0),h*.44,1.20 if t.species==0 else .85,int(t.id)+1,art_tint):
-				var top := Geo.foliage(canopy,Vector3(0,h*.43,0),h*.23,c.lightened(.07))
-				top.scale = Vector3(1.24,.78,1.16) if t.species==0 else Vector3(.82,1.18,.80)
+		elif not painted:
+			var top := Geo.foliage(canopy,Vector3(0,h*.43,0),h*.23,c.lightened(.07))
+			top.scale = Vector3(1.24,.78,1.16) if t.species==0 else Vector3(.82,1.18,.80)
 	if t.state in ["fallen","falling"]: apply_fall(t,body)
 	if t.state=="fallen":
 		var point := log_point(t)
@@ -124,6 +140,8 @@ func remove_visual(id: int) -> void:
 			var stump: Node3D = n.get_meta("stump")
 			if is_instance_valid(stump):
 				stump.hide()
+				for child in stump.get_children():
+					if child is StaticBody3D: child.set_deferred("collision_layer",0)
 				stump.queue_free()
 		n.queue_free()
 		shown.erase(id)

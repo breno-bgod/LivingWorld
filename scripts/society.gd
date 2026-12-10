@@ -140,10 +140,58 @@ func build_house(i: int) -> void:
 	var z := center.z + float(lane % 3 - 1) * 10.0
 	if lane >= 6:
 		z += 25.0
-	var ground := Vector3(x, terrain.height(x,z), z)
-	if terrain.depth(x,z) > .08:
-		ground = safe_position(x,z)
-	add_house_at(ground, -side * PI * .5)
+	var yaw := -side * PI * .5
+	var ground := find_initial_house_lot(Vector3(x,terrain.height(x,z),z),yaw,i%3)
+	add_house_at(ground,yaw)
+
+# Keep the terrain and hydrology unchanged. Prefer dry, gentle lots instead
+# of raising an entire building to the top of a steep hillside.
+func find_initial_house_lot(desired: Vector3,yaw: float,style: int) -> Vector3:
+	var best := desired
+	var best_score := INF
+	var size := Vector2(Geo.HOUSE_WIDTHS[style],Geo.HOUSE_DEPTHS[style])
+	var rotation := Basis(Vector3.UP,yaw)
+	for ring in range(13):
+		for ix in range(-ring,ring+1):
+			for iz in range(-ring,ring+1):
+				if maxi(absi(ix),absi(iz))!=ring: continue
+				var q := desired+Vector3(float(ix)*2.0,0,float(iz)*2.0)
+				if q.x<6.0 or q.x>1018.0 or q.z<6.0 or q.z>1018.0: continue
+				if Vector2(q.x-center.x,q.z-center.z).length()<7.0: continue
+				if terrain.village_path(q.x,q.z)>.08: continue
+				var blocked := false
+				for existing in houses:
+					if Vector2(q.x-existing.position.x,q.z-existing.position.z).length()<7.0:
+						blocked=true
+						break
+				if blocked: continue
+				# Reserve the village service locations before the economy is set up.
+				for offset in [Vector2(0,5.6),Vector2(4.3,4.5),Vector2(-4.7,-4.4),Vector2(0,-17.0)]:
+					if Vector2(q.x-center.x,q.z-center.z).distance_to(offset)<4.5: blocked=true
+				if blocked: continue
+				var low: float=terrain.height(q.x,q.z)
+				var high := low
+				var dry := terrain.depth(q.x,q.z)<.05
+				for local in [Vector3(-size.x*.5,0,-size.y*.5),Vector3(size.x*.5,0,-size.y*.5),Vector3(-size.x*.5,0,size.y*.5),Vector3(size.x*.5,0,size.y*.5),Vector3(0,0,size.y*.5+1.2)]:
+					var pt := q+rotation*local
+					var h: float=terrain.height(pt.x,pt.z)
+					low=minf(low,h)
+					high=maxf(high,h)
+					if terrain.depth(pt.x,pt.z)>.05: dry=false
+				if not dry: continue
+				var rough_score := (high-low)*25.0+Vector2(q.x-desired.x,q.z-desired.z).length()*.55
+				if rough_score>best_score+3.0: continue
+				var grade := plot(q,yaw,style)
+				if grade.depth>.05: continue
+				var score: float=(grade.level-grade.low)*25.0+absf(grade.level-grade.approach)*6.0+Vector2(q.x-desired.x,q.z-desired.z).length()*.55
+				if score>=best_score: continue
+				if not forest.nearest(q,4.5).is_empty(): continue
+				best_score=score
+				best=Vector3(q.x,terrain.height(q.x,q.z),q.z)
+		if best_score<15.0 and ring>=2: break
+	if best_score==INF and terrain.depth(desired.x,desired.z)>.08:
+		return safe_position(desired.x,desired.z)
+	return best
 
 func plot(pos: Vector3, yaw: float, style: int) -> Dictionary:
 	var size := Vector2(Geo.HOUSE_WIDTHS[style], Geo.HOUSE_DEPTHS[style])
@@ -174,7 +222,7 @@ func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool 
 	pos.y = grade.level
 	var house=Geo.house(self,pos,variant)
 	house.rotation.y = yaw
-	Geo.foundation(house,grade.low,grade.approach,grade.length)
+	Geo.foundation(house,grade.low,grade.approach,grade.length,terrain)
 	BuildingArt.attach_house(house,houses.size(),saved_art)
 	house.set_meta("grade",grade)
 	house.set_meta("under_construction", staged)
@@ -255,7 +303,7 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 		var z := center.z - 10.0 + floorf(i/2.0-3.0)*10.0
 		var lot := Vector3(x,terrain.height(x,z),z)
 		var grade := plot(lot,0.0,i%3)
-		if grade.depth < .08 and grade.level-grade.low < 3.0 and plot_clear(lot):
+		if grade.depth < .08 and grade.level-grade.low < .90 and absf(grade.level-grade.approach)<.85 and plot_clear(lot):
 			queue_work(lot,i%3,false,4)
 	if events.size()>80: events=events.slice(-80)
 	sandbox.daily(day)

@@ -86,14 +86,14 @@ static func place(parent: Node3D, id: String, footprint_size: Vector2, yaw: floa
 	var frame := Basis(Vector3.UP,PI*.25) * Basis(Vector3.RIGHT,-PI*.25)
 	var footprint_yaw := Basis(Vector3.UP,yaw)
 	var projected_width := absf(frame.x.dot(footprint_yaw.x))*footprint_size.x + absf(frame.x.dot(footprint_yaw.z))*footprint_size.y
-	var width := projected_width*1.12
+	var width := projected_width*.97
 	var ratio := float(tex.get_width())/float(tex.get_height())
 	var height := width/ratio
-	var card := Illustrated.card(parent,id,Vector3.ZERO,height,1.0,Color.WHITE,false,true)
+	var card := Illustrated.card(parent,id,Vector3.ZERO,height,1.0,Color.WHITE,false,false)
 	if card == null: return null
 	var toward := Vector3(1.0,0.0,1.0).normalized()
 	var extent := (absf(toward.dot(footprint_yaw.x))*footprint_size.x+absf(toward.dot(footprint_yaw.z))*footprint_size.y)*.5
-	var anchor := parent.global_position+toward*extent*.85
+	var anchor := parent.global_position+toward*extent*.78
 	card.global_transform=Transform3D(frame*Basis.from_scale(Vector3(height,height,height)),anchor+frame.y*height*.5)
 	card.extra_cull_margin=maxf(2.0,height*.5)
 	return card

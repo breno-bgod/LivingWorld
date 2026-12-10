@@ -156,13 +156,33 @@ static func solid(piece: MeshInstance3D) -> void:
 	body.add_child(collider)
 	piece.add_child(body)
 
-static func foundation(house: Node3D, ground: float, approach: float, length: float) -> void:
+static func foundation(house: Node3D, ground: float, approach: float, length: float, terrain: Node3D = null) -> void:
 	var size: Vector2 = house.get_meta("footprint")
 	var y := house.position.y
-	var fill := maxf(.30, y-ground+.10)
-	var base := box(house, Vector3(0,-fill*.5,0),Vector3(size.x,fill,size.y),Color("#777264"))
-	base.set_meta("phase", 0)
-	solid(base)
+	var fill := maxf(.24, y-ground+.06)
+	# A single solid floor supports the simulation. On old steep plots,
+	# stepped retaining blocks follow the local ground rather than one tall cube.
+	if terrain==null or fill<=.85:
+		var base := box(house,Vector3(0,-fill*.5,0),Vector3(size.x,fill,size.y),Color("#777264"))
+		base.set_meta("phase",0)
+	else:
+		var cell := size/3.0
+		for ix in range(3):
+			for iz in range(3):
+				var local := Vector3((float(ix)-1.0)*cell.x,0,(float(iz)-1.0)*cell.y)
+				var low := y
+				for offset in [Vector3.ZERO,Vector3(-cell.x*.5,0,-cell.y*.5),Vector3(cell.x*.5,0,-cell.y*.5),Vector3(-cell.x*.5,0,cell.y*.5),Vector3(cell.x*.5,0,cell.y*.5)]:
+					var point := house.to_global(local+offset)
+					low=minf(low,terrain.height(point.x,point.z))
+				var depth := maxf(.24,y-low+.06)
+				var base := box(house,local+Vector3(0,-depth*.5,0),Vector3(cell.x+.01,depth,cell.y+.01),Color("#777264").darkened(.035*float((ix+iz)%3)))
+				base.set_meta("phase",0)
+	# Keep a single simple collider, independent of the visible retaining blocks.
+	var support := box(house,Vector3(0,-fill*.5,0),Vector3(size.x,fill,size.y),Color("#777264"))
+	support.set_meta("phase",0)
+	support.set_meta("foundation_collision",true)
+	solid(support)
+	support.hide()
 	house.set_meta("entry_length", length)
 	house.set_meta("entry_ground", approach)
 	var steps := maxi(1, ceili((y-approach)/.19))
@@ -181,7 +201,10 @@ static func show_house_phase(house: Node3D, phase: int) -> void:
 	for piece in house.get_children():
 		if piece is MeshInstance3D:
 			var built: bool = piece.get_meta("phase", 1) <= phase
-			piece.visible = use_art if piece==art else (built and not (use_art and piece.get_meta("house_shell",false)))
+			var shell: bool = piece.get_meta("house_shell",false)
+			var shadow_proxy: bool = use_art and shell and (piece.get_meta("roof",false) or piece.get_child_count()>0)
+			piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow_proxy else (GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if piece==art or piece.get_meta("foundation_collision",false) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+			piece.visible = use_art if piece==art else (built and not piece.get_meta("foundation_collision",false) and (not (use_art and shell) or shadow_proxy))
 			for child in piece.get_children():
 				if child is StaticBody3D:
 					child.set_deferred("collision_layer", 1 if built and not ruined else 0)

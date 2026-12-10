@@ -38,7 +38,7 @@ static func orient_log(card: MeshInstance3D, name: String, center: Vector3, leng
 	# The original art is drawn diagonally up to the right. Fit its long axis
 	# to the projected fall direction without rotating the physical body.
 	if projected.x<0: projected=-projected
-	var height := maxf(diameter*1.5,length*.24)
+	var height := maxf(diameter*1.30,length*.18)
 	var width := maxf(diameter*1.4,length*projected.length()/.90)
 	var ratio := float(tex.get_width())/float(tex.get_height())
 	var painted_angle := atan2(height*.35,width*.90)

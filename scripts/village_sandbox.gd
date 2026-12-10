@@ -139,8 +139,8 @@ func build(at: Vector3, style: int = -1) -> String:
 	var grade: Dictionary = society.plot(at,0.0,chosen)
 	if grade.depth > 0.05:
 		return "Escolha um terreno seco, incluindo a entrada da casa."
-	if grade.level-grade.low > 3.0 or grade.level-grade.approach > 2.5 or grade.approach-grade.level > .7:
-		return "O desnível deste lote é grande demais para a fundação e a escada."
+	if grade.level-grade.low > .90 or grade.level-grade.approach > .85 or grade.approach-grade.level > .55:
+		return "Procure um lote mais plano: desnível máximo de 0,90 m sob a casa."
 	if not society.plot_clear(at):
 		return "Deixe espaço entre as construções e os canteiros existentes."
 	if terrain.village_path(at.x, at.z) > 0.20:

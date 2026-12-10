@@ -9,6 +9,8 @@ static var moving_materials: Array[ShaderMaterial] = []
 static var wind := Vector2.ZERO
 static var player := Vector3(-10000.0,0.0,-10000.0)
 static var clock := 0.0
+static var scene_tint := Color(.84,.86,.82)
+static var light_key := Vector3i(-1,-1,-1)
 
 static func art(name: String) -> Texture2D:
 	if textures.has(name):
@@ -40,6 +42,7 @@ static func card(parent: Node3D, name: String, center: Vector3, height: float, w
 		mat.shader = SHADER
 		mat.set_shader_parameter("art_texture", tex)
 		mat.set_shader_parameter("art_tint", tint)
+		mat.set_shader_parameter("scene_tint",Vector3(scene_tint.r,scene_tint.g,scene_tint.b))
 		mat.set_shader_parameter("plant_motion", motion)
 		if motion:
 			mat.set_shader_parameter("wind",wind)
@@ -62,7 +65,7 @@ static func card(parent: Node3D, name: String, center: Vector3, height: float, w
 
 static func crown(parent: Node3D, p: Vector3, height: float, width_factor: float, variation: int, tint: Color) -> bool:
 	var name := "crown_%02d" % (posmod(variation,3)+1)
-	return card(parent,name,p,height,width_factor,tint,false,true) != null
+	return card(parent,name,p,height,width_factor,tint,false,false) != null
 
 static func ground(parent: Node3D, name: String, height: float, width_factor: float, tint: Color, shadows: bool) -> bool:
 	# Anchor the bottom edge on the ground. Art already includes its viewing angle.
@@ -81,3 +84,14 @@ static func update_motion(position: Vector3, field: Vector2, world_time: float) 
 		mat.set_shader_parameter("wind",wind)
 		mat.set_shader_parameter("player_position",player)
 		mat.set_shader_parameter("world_time",clock)
+
+# Quantized update shared by all sprite materials. No duplicate per-object lights.
+static func update_lighting(daylight: float, storm: float, rain: float) -> void:
+	var k := Vector3i(roundi(clampf(daylight,0.0,1.0)*24.0),roundi(clampf(storm,0.0,1.0)*8.0),roundi(clampf(rain,0.0,1.0)*8.0))
+	if k==light_key: return
+	light_key=k
+	var day_factor := float(k.x)/24.0
+	var weather_factor := maxf(float(k.y)/8.0,float(k.z)/8.0*.6)
+	scene_tint=Color(.20,.27,.40).lerp(Color(.87,.89,.85),day_factor).lerp(Color(.57,.63,.69)*lerpf(.48,1.0,day_factor),weather_factor*.35)
+	for mat in materials.values():
+		mat.set_shader_parameter("scene_tint",Vector3(scene_tint.r,scene_tint.g,scene_tint.b))

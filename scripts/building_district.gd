@@ -46,7 +46,7 @@ func setup(ground: Node3D, trees: Node3D, village_center: Vector3) -> void:
 				if offset.y<=margin:
 					low=minf(low,level)
 					high=maxf(high,level)
-			if not dry or high-low>1.0: continue
+			if not dry or high-low>.80: continue
 			var obstructed := false
 			for tree in forest.records:
 				if tree.state=="decayed": continue
@@ -106,6 +106,11 @@ func spawn(id: String, plot: Dictionary) -> void:
 		active[id]=root
 		return
 	var card := Art.place(root,id,size)
+	if card != null:
+		# Exhibition models have no procedural house shell. A low-cost shadow
+		# proxy follows the footprint rather than the tilted sprite plane.
+		var proxy := Geo.box(root,Vector3(0,1.25,0),Vector3(size.x*.82,2.5,size.y*.82),Color("#777264"))
+		proxy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	if card == null:
 		root.queue_free()
 		return
