@@ -73,7 +73,7 @@ func setup(player_flag: bool, age: float, color: Color, build_visual: bool = tru
 	add_child(col)
 	col.position.y = WorldScale.ADULT_HEIGHT*.5*size_factor
 	collision_layer = 2
-	collision_mask = 3 if is_player else 0
+	collision_mask = 3 if is_player else 1
 	if is_player: collision_layer = 4
 	# A batched NPC retains its character body, but has no individual mesh rig.
 	if not build_visual: return
@@ -322,7 +322,7 @@ func refresh_pixel(running: bool) -> void:
 		clip=("run" if running else "walk") if moving else "idle"
 	var f:=0
 	if clip in ["walk","run"]: f=posmod(floori(phase/TAU*4.0),4)
-	elif clip in ["chop","build","fish","gather","swim"]: f=posmod(floori(action_phase*6.0),4)
+	elif clip in ["chop","build","fish","gather","swim","jump","fall","trip","dive","fight"]: f=posmod(floori(action_phase*6.0),4)
 	var cargo:=cargo_kind if is_instance_valid(cargo_mesh) and cargo_mesh.has_meta("pixel_carrying") and cargo_mesh.get_meta("pixel_carrying") else ""
 	var key:=str(dir)+clip+str(f)+cargo
 	if pixel_frame_key!=key or pixel_sprite.texture==null:

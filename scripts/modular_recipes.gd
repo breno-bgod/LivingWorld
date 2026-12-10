@@ -37,7 +37,7 @@ static func prop(parent: Node3D, kit: String, part: String, pos: Vector3, h: flo
 	if card != null:
 		card.set_meta("modular_phase",phase)
 		# Large props get physical depth and shadows separate from the sprite.
-		if height>.70 and part not in ["banner","sign","net","lantern","rope","window","door","chandelier"]:
+		if height>=.45 and part not in ["banner","sign","net","lantern","rope","window","door","chandelier"]:
 			var quad := card.mesh as QuadMesh
 			var ratio := quad.size.x if quad!=null else .8
 			var physical_width := clampf(ratio*height*width*.65,.25,2.2)
@@ -46,13 +46,13 @@ static func prop(parent: Node3D, kit: String, part: String, pos: Vector3, h: flo
 			proxy.set_meta("modular_proxy",true)
 			proxy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	else:
-		piece(parent,pos+Vector3.UP*height*.26,Vector3(height*.55*width,height*.52,height*.45),WOOD,phase,height>.70)
+		piece(parent,pos+Vector3.UP*height*.26,Vector3(height*.55*width,height*.52,height*.45),WOOD,phase,height>=.45)
 
 static func gabled_roof(parent: Node3D, center: Vector3, width: float, length: float, pitch: float, phase: int=3) -> void:
 	var half := width*.5+.18
 	for sign_value in [-1.0,1.0]:
 		var side: float=sign_value
-		piece(parent,center+Vector3(side*half*.5,tan(pitch)*half*.5,0),Vector3(half/cos(pitch),.18,length+.55),TILE,phase,false,-side*pitch)
+		piece(parent,center+Vector3(side*half*.5,tan(pitch)*half*.5,0),Vector3(half/cos(pitch),.18,length+.55),TILE,phase,true,-side*pitch)
 	var gable := PrismMesh.new()
 	gable.size=Vector3(width,tan(pitch)*half,length)
 	var mesh := Geo.mesh(parent,gable,center+Vector3.UP*tan(pitch)*half*.5,PLASTER)
@@ -62,9 +62,9 @@ static func beams(parent: Node3D, width: float, length: float, height: float) ->
 	for x in [-width*.5,width*.5]:
 		for z in [-length*.5,length*.5]:
 			piece(parent,Vector3(x,height*.5,z),Vector3(.22,height,.22),WOOD,2,true)
-		piece(parent,Vector3(x,height,0),Vector3(.24,.24,length+.22),WOOD,2)
+		piece(parent,Vector3(x,height,0),Vector3(.24,.24,length+.22),WOOD,2,true)
 	for z in [-length*.5,length*.5]:
-		piece(parent,Vector3(0,height,z),Vector3(width+.22,.24,.24),WOOD,2)
+		piece(parent,Vector3(0,height,z),Vector3(width+.22,.24,.24),WOOD,2,true)
 
 static func build(parent: Node3D, id: String, phase: int=4) -> void:
 	match id:
@@ -107,7 +107,7 @@ static func build(parent: Node3D, id: String, phase: int=4) -> void:
 				piece(parent,Vector3(0,.06,-3.0+float(i)*.55),Vector3(8.4,.12,.53),WOOD.lightened(.025*float(i%3)),0)
 			for x in [-3.8,3.8]:
 				for z in [-2.6,0.0,2.6]:
-					piece(parent,Vector3(x,.47,z),Vector3(.18,.94,.18),WOOD,1)
+					piece(parent,Vector3(x,.47,z),Vector3(.18,.94,.18),WOOD,1,true)
 			piece(parent,Vector3(-1.6,1.3,-2.25),Vector3(3.4,2.6,.18),PLASTER,1,true)
 			for x in [-3.3,.1]:
 				piece(parent,Vector3(x,1.3,-1.1),Vector3(.18,2.6,2.3),PLASTER,1,true)

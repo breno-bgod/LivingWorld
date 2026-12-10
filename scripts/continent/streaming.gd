@@ -1,6 +1,7 @@
 extends Node3D
 const Geo=preload("res://scripts/geometry.gd")
 const Pixel=preload("res://scripts/pixel_character.gd")
+const Motion=preload("res://scripts/animation/sprite_motion.gd")
 const CAP:=18
 var terrain
 var active: Dictionary={}
@@ -90,6 +91,9 @@ func update(region: Dictionary,entry: Dictionary,hour: float,daylight: float) ->
 		var frame:=floori(hour*20.0)%4
 		var skin: Color=Pixel.SKIN[id%Pixel.SKIN.size()]
 		var hair: Color=Color("#b7b0a3") if age_group==3 else Pixel.HAIR[id%Pixel.HAIR.size()]
+		dest=Motion.resolve(s,terrain,dest,.22,h)
+		s.visible=dest.is_finite()
+		if not s.visible: continue
 		s.texture=Pixel.get_frame(region.color,skin,hair,id,p.sex,age_group,Pixel.direction(facing),action,frame,"")
 		s.pixel_size=h/float(Pixel.H)
 		s.position=Vector3(dest.x,terrain.height(dest.x,dest.y),dest.y)+Pixel.FRAME.y*h*.5+Vector3(0,.025,0)
@@ -157,6 +161,9 @@ func tick_caravans(shipments: Array,observer: Vector3,dt: float,overview: bool,d
 			var s: Sprite3D=caravan_nodes[id]
 			var ahead:=Routes.position_at(shipment.path,minf(1.0,progress+.005))
 			var dir:=Pixel.direction(Vector3(ahead.x-q.x,0,ahead.y-q.y))
+			q=Motion.resolve(s,terrain,q,.22,1.46)
+			s.visible=q.is_finite()
+			if not s.visible: continue
 			s.texture=Pixel.get_frame(Color("#94734e"),Pixel.SKIN[2],Pixel.HAIR[0],0,0,2,dir,"walk",floori(hour*20.0)%4,"cargo")
 			s.pixel_size=1.46/float(Pixel.H)
 			s.position=Vector3(q.x,terrain.height(q.x,q.y),q.y)+Pixel.FRAME.y*.73

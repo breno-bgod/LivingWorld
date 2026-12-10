@@ -97,6 +97,7 @@ func refresh(observer: Vector3, radius: float, overview: bool) -> void:
 
 func spawn(id: String, plot: Dictionary) -> void:
 	var root := StaticBody3D.new()
+	root.collision_layer=1
 	root.collision_mask=0
 	add_child(root)
 	root.position=plot.position
@@ -105,6 +106,7 @@ func spawn(id: String, plot: Dictionary) -> void:
 		var foundation_fill := maxf(.12,root.position.y-float(plot.low))
 		var base:=Geo.box(root,Vector3(0,-foundation_fill*.5,0),Vector3(size.x,foundation_fill,size.y),Color("#777264"))
 		Geo.pixel_surface(base,Color("#82745f"))
+		Geo.solid(base)
 		Recipes.build(root,id)
 		active[id]=root
 		return
@@ -126,4 +128,5 @@ func spawn(id: String, plot: Dictionary) -> void:
 	var fill := maxf(.12,root.position.y-float(plot.low))
 	var base:=Geo.box(root,Vector3(0,-fill*.5,0),Vector3(size.x,fill,size.y),Color("#777264"))
 	Geo.pixel_surface(base,Color("#82745f"))
+	Geo.solid(base)
 	active[id]=root

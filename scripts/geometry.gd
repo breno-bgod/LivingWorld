@@ -140,6 +140,7 @@ static func house(parent: Node3D, p: Vector3, variant: int) -> Node3D:
 		var slope_span := width*.5+.28
 		var roof := box(root,Vector3(side*slope_span*.5,wall_height+tan(roof_angle)*slope_span*.5,0),Vector3(slope_span/cos(roof_angle),.17,depth+.55),tile)
 		roof.rotation.z = -side*roof_angle
+		solid(roof)
 		pixel_surface(roof,tile,2)
 		roof.set_meta("roof",true)
 		roof.set_meta("phase", 3)
@@ -152,15 +153,17 @@ static func house(parent: Node3D, p: Vector3, variant: int) -> Node3D:
 	var lintel_height := wall_height - WorldScale.DOOR_HEIGHT
 	var lintel:=box(root,Vector3(0,WorldScale.DOOR_HEIGHT+lintel_height*.5,depth*.5),Vector3(.94,lintel_height,.16),wall)
 	pixel_surface(lintel,wall,3)
+	solid(lintel)
 	for side in [-1.0,1.0]:
 		box(root,Vector3(side*.49,.97,depth*.5+.1),Vector3(.12,1.94,.19),beam)
 	box(root,Vector3(0,1.97,depth*.5+.1),Vector3(1.12,.16,.19),beam)
 
 	if style == 1:
 		for side in [-1.0,1.0]:
-			box(root,Vector3(side*1.15,1.05,depth*.5+1.08),Vector3(.16,2.10,.16),beam)
+			solid(box(root,Vector3(side*1.15,1.05,depth*.5+1.08),Vector3(.16,2.10,.16),beam))
 		var awning := box(root,Vector3(0,2.19,depth*.5+.66),Vector3(2.72,.17,1.56),tile)
 		awning.rotation.x = .13
+		solid(awning)
 		pixel_surface(awning,tile,2)
 		awning.set_meta("roof",true)
 		awning.set_meta("phase", 3)
@@ -180,6 +183,7 @@ static func doorstep(house: Node3D) -> Vector3:
 
 static func solid(piece: MeshInstance3D) -> void:
 	var body := StaticBody3D.new()
+	body.collision_layer = 1
 	body.collision_mask = 0
 	var collider := CollisionShape3D.new()
 	var shape := BoxShape3D.new()

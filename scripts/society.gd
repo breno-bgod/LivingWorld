@@ -347,6 +347,11 @@ func walk_height(x: float,z: float, ground: float) -> float:
 
 func clear_step(p: Dictionary, q: Vector3) -> bool:
 	if terrain.depth(q.x,q.z)>.35: return false
+	# Near residents use swept physics as well as the logical occupancy map.
+	if not virtual_execution and p.actor.is_inside_tree():
+		var motion: Vector3=q-p.actor.position
+		motion.y=0.0
+		if motion.length_squared()>.000001 and p.actor.test_move(p.actor.global_transform,motion): return false
 	for house in houses:
 		if house.get_meta("phase",-1) < 0 or house.get_meta("ruined",false): continue
 		var local: Vector3 = house.to_local(q)
@@ -416,6 +421,9 @@ func escape_flood(a: Actor,dt: float) -> float:
 		return 0.0
 	var step=minf(1.0,dt*1.15)
 	var q=pos+dir*step
+	if not virtual_execution and a.is_inside_tree() and a.test_move(a.global_transform,dir*step):
+		a.activity="swim" if depth_here>1.1 else "idle"
+		return 0.0
 	var d: float=terrain.depth(q.x,q.z)
 	a.position=Vector3(q.x,terrain.height(q.x,q.z)+maxf(0.0,d-.95),q.z)
 	a.orient(dir)
@@ -485,6 +493,7 @@ func act(person: Dictionary, dt: float, observer: Vector3, sawyer: int) -> float
 				home = dry_refuge(actor.position,center)
 			if flat_distance(actor.position,home)>.98:
 				return move(person,home,dt)
+			actor.activity="sit"
 			person.energy = minf(100.0,person.energy+dt*.54)
 		"eat":
 			if not economy.has_meal() or person.get("last_extra_meal",-1)==day:

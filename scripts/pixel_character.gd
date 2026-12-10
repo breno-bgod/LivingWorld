@@ -1,6 +1,7 @@
 extends RefCounted
 # Original procedural pixel drawings, not a low-poly model with a pixel filter.
 # The same 40x52 canvas, outline and light direction serve every resident.
+const Bones=preload("res://scripts/animation/pixel_bones.gd")
 const W := 40
 const H := 52
 const INK := Color("#292b31")
@@ -27,6 +28,11 @@ static func limb(im: Image,a: Vector2i,b: Vector2i,width: int,c: Color) -> void:
 	line(im,a,b,width,c)
 	line(im,a+Vector2i(-1,0),b+Vector2i(-1,0),1,c.lightened(.15))
 
+static func articulated_limb(im: Image,a: Vector2i,b: Vector2i,width: int,c: Color,bend: float,extra: float=1.0) -> void:
+	var joints := Bones.chain(a,b,bend,extra)
+	limb(im,joints[0],joints[1],width,c)
+	limb(im,joints[1],joints[2],width,c)
+
 static func direction(facing: Vector3) -> int:
 	# 0 toward viewer, then clockwise in projected screen coordinates.
 	var screen:=Vector2(facing.dot(FRAME.x),-facing.dot(FRAME.y))
@@ -45,7 +51,8 @@ static func get_frame(shirt: Color,skin: Color,hair: Color,style: int,sex: int,a
 	var stride: int=0
 	if action in ["walk","run"]: stride=[-3,0,3,0][frame%4]*(2 if action=="run" else 1)
 	var bob: int=1 if action in ["walk","run"] and frame%2==1 else 0
-	var crouch: int=4 if action=="gather" else 0
+	var pose := Bones.humanoid(action,frame,side,s)
+	var crouch: int=(4 if action=="gather" else 0)+int(pose.lower)
 	var hy:=8+bob+crouch
 	var body_y:=25+bob+crouch
 	var feet:=47
@@ -57,8 +64,10 @@ static func get_frame(shirt: Color,skin: Color,hair: Color,style: int,sex: int,a
 		far_foot.x=20-stride
 		near_foot.x=20+stride
 		far_foot.y-=2
-	limb(im,Vector2i(17,37+crouch),far_foot,4,TROUSER.darkened(.16))
-	limb(im,Vector2i(23,37+crouch),near_foot,4,TROUSER)
+	far_foot+=Vector2i(pose.foot_far)
+	near_foot+=Vector2i(pose.foot_near)
+	articulated_limb(im,Vector2i(17,37+crouch),far_foot,4,TROUSER.darkened(.16),-.65,float(pose.knee))
+	articulated_limb(im,Vector2i(23,37+crouch),near_foot,4,TROUSER,.65,float(pose.knee))
 	rect(im,far_foot.x-3,far_foot.y-1,7,4,INK)
 	rect(im,far_foot.x-2,far_foot.y-1,5,2,BOOT.darkened(.12))
 	rect(im,near_foot.x-3,near_foot.y-1,7,4,INK)
@@ -70,10 +79,12 @@ static func get_frame(shirt: Color,skin: Color,hair: Color,style: int,sex: int,a
 	elif action=="fish": hand_near=Vector2i(31,body_y+3)
 	elif action=="gather": hand_near=Vector2i(29,43)
 	elif action=="swim": hand_near=Vector2i(32,body_y+3); hand_far=Vector2i(8,body_y+3)
+	hand_far+=Vector2i(pose.hand_far)
+	hand_near+=Vector2i(pose.hand_near)
 	if cargo!="":
 		hand_far=Vector2i(11,body_y+7)
 		hand_near=Vector2i(29,body_y+7)
-	limb(im,Vector2i(13,body_y+2),hand_far,4,skin.darkened(.12))
+	articulated_limb(im,Vector2i(13,body_y+2),hand_far,4,skin.darkened(.12),.8)
 	rect(im,11,body_y,5,8,shirt.darkened(.21))
 	# Tunic, leather belt and cuffs, using material shades rather than gradients.
 	rect(im,13+lean,body_y-2,14,17,INK)
@@ -112,7 +123,7 @@ static func get_frame(shirt: Color,skin: Color,hair: Color,style: int,sex: int,a
 		if age==3:
 			rect(im,14,hy+16,11,2,hair)
 	# Near hand and actual held objects share the same pixel vocabulary.
-	limb(im,Vector2i(27,body_y+2),hand_near,4,skin)
+	articulated_limb(im,Vector2i(27,body_y+2),hand_near,4,skin,-.8)
 	rect(im,25,body_y,5,7,shirt.darkened(.10))
 	if action in ["chop","build"]:
 		var tip:=hand_near+Vector2i(5 if frame%4<2 else 6,-8 if frame%4<2 else -1)
