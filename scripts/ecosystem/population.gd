@@ -38,16 +38,20 @@ func daily(h: Dictionary,day: int,rng: RandomNumberGenerator) -> void:
 		var key: String=a.kind+str(a.domestic)
 		counts[key]=int(counts.get(key,0))+1
 		if a.sex==0 and a.age>=Species.DATA[a.kind].adult and a.health>45: males[key]=a.id
+	var demand:=0.0
+	for a in h.animals:
+		var info: Dictionary=Species.DATA[a.kind]
+		demand+=float(info.feed)*(.65 if a.age<info.adult else 1.0)
+	# Equal access avoids starving the last species in insertion order.
+	var ration:=clampf(float(h.forage)/maxf(.001,demand),0,1)
 	for a in h.animals:
 		var info: Dictionary=Species.DATA[a.kind]
 		a.age+=1
 		if a.kind!="wolf":
 			var feed: float=info.feed*(.65 if a.age<info.adult else 1.0)
-			if h.forage>=feed:
-				h.forage-=feed
-				a.hunger=maxf(0.0,a.hunger-12.0)
-			else: a.hunger=minf(100.0,a.hunger+9.0)
-		else: a.hunger=minf(100.0,a.hunger+8.0)
+			h.forage=maxf(0.0,float(h.forage)-feed*ration)
+			a.hunger=clampf(float(a.hunger)+9.0-21.0*ration,0,100)
+		else: a.hunger=minf(100.0,a.hunger+1.8)
 		a.health=clampf(a.health+(1.0 if a.hunger<45 else -2.0)-maxf(0.0,a.hunger-75.0)*.07,0,100)
 		if a.health<=0 or a.age>=info.life:
 			dead.append(a)

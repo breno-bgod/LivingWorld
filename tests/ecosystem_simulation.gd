@@ -53,6 +53,9 @@ func run() -> void:
 	var hunted:=0
 	var products:=0
 	var predators:=0
+	var species_totals: Dictionary={}
+	var initial_count:=0
+	for habitat in start.ecosystem.habitats.values(): initial_count+=habitat.animals.size()
 	for habitat in eco.habitats.values():
 		check(habitat.forage>=0 and habitat.forage<=habitat.capacity,"bounded forage")
 		check(habitat.animals.size()<=100,"bounded population")
@@ -63,7 +66,12 @@ func run() -> void:
 		hunted+=habitat.hunted
 		products+=habitat.products
 		predators+=Species.count(habitat,"wolf")
+		for kind in Species.WILD: species_totals[kind]=int(species_totals.get(kind,0))+Species.count(habitat,kind)
 	check(births>0 and deaths>0 and products>0,"active life and husbandry")
+	check(initial_count+births-deaths==total,"birth death accounting")
+	check(predators>0,"predators survive normal climate")
+	for kind in Species.WILD: check(int(species_totals[kind])>0,"species survives normal climate "+kind)
+	print("SPECIES AFTER FIVE YEARS: ",species_totals)
 	check(Ecosystem.valid(eco.snapshot()),"valid ecosystem data")
 	var snap: Dictionary=e.snapshot()
 	e.advance_day(1800,.45,23.0)

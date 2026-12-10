@@ -15,7 +15,7 @@ static func grow(h: Dictionary,rain: float,temp: float,houses: int) -> void:
 	# Human settlement and grazing affect the same finite forage pool.
 	h.capacity=clampf(100.0-float(houses)*3.0,45.0,100.0)
 	var season:=clampf(1.0-absf(temp-22.0)*.025,.20,1.0)
-	var growth:= (1.5+clampf(rain,0,1)*3.5)*season
+	var growth:= (9.0+clampf(rain,0,1)*8.0)*season*float(h.capacity)/100.0
 	h.forage=clampf(float(h.forage)+growth,0,float(h.capacity))
 static func point(h: Dictionary,rng: RandomNumberGenerator,domestic: bool=false) -> Vector2:
 	if domestic:
