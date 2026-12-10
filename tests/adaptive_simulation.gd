@@ -1,0 +1,67 @@
+extends SceneTree
+const Continent=preload("res://scripts/continent/engine.gd")
+const Save=preload("res://scripts/world_save.gd")
+var failures:=0
+func _initialize() -> void:
+	call_deferred("run")
+func check(ok: bool,label: String) -> void:
+	if not ok:
+		failures+=1
+		push_error("ADAPTIVE TEST FAILED: "+label)
+func run() -> void:
+	var world=(load("res://Main.tscn") as PackedScene).instantiate()
+	root.add_child(world)
+	world.set_physics_process(false)
+	await process_frame
+	var e=world.continent
+	var s=e.scheduler
+	s.activation.radius=128.0
+	var ids: Array=e.regions.keys()
+	check(ids.size()>=2,"regions available")
+	if ids.size()<2: quit(1); return
+	var a: Dictionary=e.regions[ids[0]]
+	var b: Dictionary=e.regions[ids[1]]
+	# A region farther than the active radius is a sleeping record.
+	for r in e.regions.values():
+		if r.center.distance_to(a.center)>192.0: b=r; break
+	world.player.position=Vector3(a.center.x,0,a.center.y)
+	world.refresh_simulation_activity()
+	check(s.activation.active.has(a.id) and not s.activation.active.has(b.id),"active versus sleeping")
+	var old_people: Array=b.people.duplicate(true)
+	var old_animals: Array=e.ecosystem.habitats[b.id].animals.duplicate(true)
+	var old_gov: Dictionary=b.government.duplicate(true)
+	var start_day: int=e.last_day
+	e.advance_day(start_day+30,.45,23.0)
+	check(a.last_day==start_day+30 and b.last_day==start_day,"regional clocks")
+	check(b.people==old_people and e.ecosystem.habitats[b.id].animals==old_animals and b.government==old_gov,"dormant routines untouched")
+	check(s.last_dormant_steps>0,"activity diagnostics")
+	var old_age: float=b.people[0].age
+	var old_uid: String=b.people[0].uid
+	var old_money: int=b.people[0].money
+	var old_food: int=b.food
+	var event: Dictionary=s.events.resolve(b,e.ecosystem.habitats[b.id],"incêndio",start_day+30,2)
+	check(not event.is_empty() and b.food<old_food and b.damaged_lots.size()==2,"major event changes persistent resources and buildings")
+	var snap: Dictionary=e.snapshot()
+	check(Continent.valid(snap),"valid adaptive save")
+	var malformed: Dictionary=snap.duplicate(true)
+	malformed.regions[b.id].erase("food")
+	check(not Continent.valid(malformed),"missing essential stock rejected")
+	e.restore(snap)
+	check(e.snapshot()==snap,"adaptive roundtrip")
+	b=e.regions[b.id]
+	world.day=start_day+30
+	world.player.position=Vector3(b.center.x,0,b.center.y)
+	world.refresh_simulation_activity()
+	check(b.last_day==world.day and is_equal_approx(b.people[0].age,old_age+30.0/360.0),"bounded wake age reconciliation")
+	check(b.people[0].uid==old_uid and b.people[0].money==old_money,"wake preserves identity and money")
+	var age: float=b.people[0].age
+	world.refresh_simulation_activity()
+	check(b.people[0].age==age,"wake idempotent")
+	e.tick(world.player.position,1.0,false,12.0,.8)
+	check(e.visuals.active.has(b.id),"wake visual region")
+	if e.visuals.active.has(b.id):
+		check(e.visuals.active[b.id].houses[0].get_meta("ruined",false),"persistent damage rendered")
+	world.show_adaptive_simulation()
+	check(is_instance_valid(world.continent_dialog),"diagnostic panel opens")
+	print("ADAPTIVE SIMULATION: ",failures," failures; dormant days=30")
+	quit(0 if failures==0 else 1)

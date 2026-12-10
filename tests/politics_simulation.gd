@@ -68,7 +68,7 @@ func run() -> void:
 		check(a.government.union=="" and b.government.union=="","union dissolution")
 	e.restore(initial)
 	var money: int=e.civilization.cash(e.regions)
-	e.advance_day(1800,.45,23.0)
+	e.advance_day_all(1800,.45,23.0)
 	check(e.civilization.cash(e.regions)==money,"five year cash conservation")
 	check(Continent.valid(e.snapshot()),"valid political save")
 	var snap: Dictionary=e.snapshot()

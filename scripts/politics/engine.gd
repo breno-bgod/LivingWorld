@@ -18,17 +18,20 @@ func ensure(regions: Dictionary,day: int) -> void:
 			Government.ensure(r,day)
 			record(day,r.id,"governo",Government.elect(r,day))
 		if not r.has("culture"): Culture.ensure(r)
-func daily(regions: Dictionary,routes,day: int,trade_history: Array) -> void:
+func daily(regions: Dictionary,routes,day: int,trade_history: Array,scope: Variant=null) -> void:
 	ensure(regions,day)
+	var selected: Dictionary={}
 	for r in regions.values():
+		if scope!=null and not scope.has(r.id): continue
+		selected[r.id]=r
 		record(day,r.id,"governo",Government.daily(r,day))
 		Government.review(r,day)
 		record(day,r.id,"lei",Laws.review(r,day))
 		Laws.levy(r,day)
 		record(day,r.id,"cultura",Culture.daily(r,day))
-	for change in diplomacy.review(regions,routes,day,trade_history):
+	for change in diplomacy.review(selected,routes,day,trade_history):
 		record(day,change.a,"diplomacia",regions[change.a].name+" e "+regions[change.b].name+": "+STATES[change.state]+".")
-	for event in unions.review(regions,diplomacy,day): record(day,event.region,"confederação",event.text)
+	for event in unions.review(regions,diplomacy,day,scope): record(day,event.region,"confederação",event.text)
 func color_for(r: Dictionary) -> Color:
 	var id: String=r.government.union
 	return unions.groups[id].color if unions.groups.has(id) else r.color

@@ -18,10 +18,13 @@ func setup(terrain,regions: Dictionary,home: Vector2,seed_value: int,day: int) -
 		habitats[r.id]=Habitat.create(r.id,r.center,terrain,int(r.seed)+83)
 	for h in habitats.values(): population.seed(h,day)
 	last_day=day
-func daily(regions: Dictionary,routes,day: int,rain: float,temp: float,main: Dictionary) -> void:
+func daily(regions: Dictionary,routes,day: int,rain: float,temp: float,main: Dictionary,scope: Variant=null) -> void:
 	if day<=last_day: return
 	last_day=day
+	var selected: Dictionary={}
 	for h in habitats.values():
+		if scope!=null and not scope.has(h.id): continue
+		selected[h.id]=h
 		var r: Dictionary=regions.get(h.id,{})
 		var live: int=0
 		var workers: int=0
@@ -50,7 +53,7 @@ func daily(regions: Dictionary,routes,day: int,rain: float,temp: float,main: Dic
 		if not r.is_empty():
 			r.food=mini(600,int(r.food)+int(h.yield))
 			h.claimed=true
-	Migration.review(habitats,routes,day)
+	Migration.review(selected,routes,day)
 func claim_home(day: int) -> int:
 	var h: Dictionary=habitats.get("vila_inicial",{})
 	if h.is_empty() or h.last_day!=day or h.claimed: return 0

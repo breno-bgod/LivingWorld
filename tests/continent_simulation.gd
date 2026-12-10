@@ -32,7 +32,7 @@ func run() -> void:
 	var main_food: float=world.society.food
 	var main_cash: float=world.society.treasury
 	var cash: int=e.civilization.cash(e.regions)
-	e.advance_day(720,.45,23.0)
+	e.advance_day_all(720,.45,23.0)
 	check(e.last_day==720,"two years simulated")
 	check(world.society.food==main_food and world.society.treasury==main_cash,"independent economies")
 	check(e.visuals.active.is_empty(),"offscreen data only")
@@ -43,7 +43,7 @@ func run() -> void:
 		check(r.food>=0 and r.treasury>=0,"nonnegative resources")
 	check(e.civilization.cash(e.regions)==cash,"continental monetary conservation including escrow")
 	var after: Dictionary=e.snapshot()
-	e.advance_day(720,.45,23.0)
+	e.advance_day_all(720,.45,23.0)
 	check(after==e.snapshot(),"day idempotent")
 	check(EngineScript.valid(after),"valid persisted territory data")
 	e.restore(original)

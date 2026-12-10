@@ -232,6 +232,7 @@ func _ready() -> void:
 	continent.setup(terrain,forest,building_district,society.center,salina,seed_value,day)
 	if not resume.is_empty(): continent.restore(resume.data.get("continent",{}))
 	continent.chronicles.capture_home(society,day)
+	refresh_simulation_activity()
 	add_child(landscape_effects)
 	landscape_effects.setup(terrain, society.center, seed_value)
 	local_lights=LocalLights.new()
@@ -369,6 +370,7 @@ func _physics_process(dt: float) -> void:
 		var keyboard=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
 		if keyboard.length()>0: v=keyboard.normalized()
 	else: v=Vector2.ZERO
+	refresh_simulation_activity()
 	var sim_dt=dt*rate
 	world_time+=sim_dt
 	clock+=sim_dt
@@ -376,9 +378,10 @@ func _physics_process(dt: float) -> void:
 		clock-=1440.
 		advance_day()
 	update_hydrology(sim_dt)
-	society.update_house_floods(sim_dt)
-	for origin in society.flood_debris: debris.spawn_near(origin)
-	society.flood_debris.clear()
+	if continent.scheduler.home_active():
+		society.update_house_floods(sim_dt)
+		for origin in society.flood_debris: debris.spawn_near(origin)
+		society.flood_debris.clear()
 	var old=player.position
 	var depth: float=terrain.depth(old.x,old.z)
 	var run=running or Input.is_physical_key_pressed(KEY_SHIFT)
@@ -409,7 +412,7 @@ func _physics_process(dt: float) -> void:
 	player.animate(sim_dt,traveled,run)
 	update_action(sim_dt)
 	forest.simulate(sim_dt)
-	society.simulate(sim_dt,clock/60.,player.position,storm)
+	if continent.scheduler.home_active(): society.simulate(sim_dt,clock/60.,player.position,storm)
 	weather.update(sim_dt,sim_dt,day,clock,terrain,seed_value)
 	update_ground_rain()
 	update_fog(dt)
@@ -721,14 +724,18 @@ func advance_day() -> void:
 	flora.daily(day)
 	forest.daily(day, rainfall(), temperature())
 	fish_ecology.daily(day, temperature(), rainfall(), terrain.sediment_load)
-	society.daily(day, rainfall(), temperature())
+	if not is_instance_valid(continent) or continent.scheduler.home_active(): society.daily(day, rainfall(), temperature())
 	salina.daily()
 	if is_instance_valid(continent):
-		var live: int=society.people.filter(func(p): return p.alive).size()
-		var workers: int=society.people.filter(func(p): return p.alive and p.age>=18 and p.age<65 and p.health>40).size()
-		continent.advance_day(day,rainfall(),temperature(),{"live":live,"workers":workers,"houses":society.houses.size(),"food":society.food})
-		society.food+=continent.ecosystem.claim_home(day)
-		continent.chronicles.capture_home(society,day)
+		var main: Dictionary={}
+		if continent.scheduler.home_active():
+			var live: int=society.people.filter(func(p): return p.alive).size()
+			var workers: int=society.people.filter(func(p): return p.alive and p.age>=18 and p.age<65 and p.health>40).size()
+			main={"live":live,"workers":workers,"houses":society.houses.size(),"food":society.food}
+		continent.advance_day(day,rainfall(),temperature(),main)
+		if continent.scheduler.home_active():
+			society.food+=continent.ecosystem.claim_home(day)
+			continent.chronicles.capture_home(society,day)
 
 func rest_at_home(house: Node3D) -> String:
 	if house.get_meta("ruined", false) or terrain.depth(house.position.x, house.position.z) > 0.18:
@@ -958,7 +965,7 @@ func update_hud() -> void:
 		if p.alive: live+=1
 	hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,WeatherCycle.SEASON_NAMES[WeatherCycle.season(day)],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
 	if is_instance_valid(continent):
-		hud.text+="\n"+continent.label(continent.territory_at(player.position))+" · Continente: %d vivos" % (live+continent.total_population())
+		hud.text+="\n"+continent.label(continent.territory_at(player.position))+" · Continente: %d vivos" % (live+continent.scheduler.count(continent.regions))
 	var weather_label := "Sem precipitação"
 	if rain_amount > 0.12:
 		weather_label = "Neve" if landscape_effects.snowfall >= 0.5 else "Chuva"
@@ -1096,6 +1103,7 @@ func create_ui() -> void:
 	button(box,"Mapa político do continente",show_continent_map)
 	button(box,"Ecossistema · fauna e criação",show_ecosystem)
 	button(box,"Crônicas do mundo · história e famílias",show_world_chronicles)
+	button(box,"Simulação adaptativa · notícias",show_adaptive_simulation)
 	button(box,"Zoom +",func(): zoom=maxf(8.,zoom-2.))
 	button(box,"Zoom −",func(): zoom=minf(45.,zoom+2.))
 	button(box,"Clima natural",func(): climate=0)
@@ -1584,3 +1592,28 @@ func show_world_chronicles() -> void:
 	continent_dialog.add_child(browser)
 	browser.setup(continent,society)
 	continent_dialog.popup_centered(Vector2i(580,460))
+
+func refresh_simulation_activity() -> void:
+	if not is_instance_valid(continent): return
+	continent.scheduler.update(player.position,continent,day)
+	if continent.scheduler.home_active() and society.day<day:
+		preload("res://scripts/adaptive/hibernation.gd").residents(society.people,day-society.day)
+		society.day=day
+		society.life.initialized=false
+		continent.chronicles.capture_home(society,day)
+
+func show_adaptive_simulation() -> void:
+	if not is_instance_valid(continent): return
+	if is_instance_valid(continent_dialog): continent_dialog.free()
+	continent_dialog=AcceptDialog.new()
+	add_child(continent_dialog)
+	continent_dialog.title="Simulação adaptativa"
+	var scroll:=ScrollContainer.new()
+	scroll.custom_minimum_size=Vector2(470,350)
+	continent_dialog.add_child(scroll)
+	var label:=Label.new()
+	label.custom_minimum_size.x=445
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.text=continent.scheduler.report(continent)
+	scroll.add_child(label)
+	continent_dialog.popup_centered(Vector2i(490,400))

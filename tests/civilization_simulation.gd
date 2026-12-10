@@ -97,7 +97,7 @@ func run() -> void:
 	print("CONTROLLED EXPANSION: constructed=",built,"; founded=",founded)
 	e.restore(initial)
 	var before: int=c.cash(e.regions)
-	e.advance_day(1800,.45,23.0)
+	e.advance_day_all(1800,.45,23.0)
 	check(c.cash(e.regions)==before,"five-year conservation")
 	check(Continent.valid(e.snapshot()),"five-year valid state")
 	check(e.visuals.active.is_empty(),"no remote physical nodes")

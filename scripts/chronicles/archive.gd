@@ -44,7 +44,7 @@ func measure(day: int,id: String,name: String,state: Dictionary) -> void:
 	if day%360==0 or old.is_empty():
 		years.append({"day":day,"region":id,"stats":state.duplicate(true),"trade":int(annual_trade.get(id,0))})
 		annual_trade[id]=0
-func daily(regions: Dictionary,day: int,politics: Array,expansion: Array,trade: Array) -> void:
+func daily(regions: Dictionary,day: int,politics: Array,expansion: Array,trade: Array,scope: Variant=null) -> void:
 	if day<=last_day: return
 	for source in [politics,expansion]:
 		for event in source:
@@ -53,7 +53,9 @@ func daily(regions: Dictionary,day: int,politics: Array,expansion: Array,trade: 
 	for tx in trade:
 		if int(tx.day)<=last_day or int(tx.day)>day or not tx.delivered: continue
 		for id in [tx.from,tx.to]: annual_trade[id]=int(annual_trade.get(id,0))+1
-	for r in regions.values(): measure(day,r.id,r.name,Demography.measure(r))
+	for r in regions.values():
+		if scope!=null and not scope.has(r.id) and states.has(r.id): continue
+		measure(day,r.id,r.name,Demography.measure(r))
 	last_day=day
 func capture_home(village,day: int) -> void:
 	if day<=home_day: return

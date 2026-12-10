@@ -15,16 +15,17 @@ func setup(terrain,trees,exhibition,regions: Dictionary) -> void:
 	routes.setup(terrain)
 	for r in regions.values(): Migration.lineage(r)
 	routes.rebuild(regions)
-func daily(world,day: int) -> void:
+func daily(world,day: int,scope: Variant=null) -> void:
+	var selected: Dictionary=world.regions if scope==null else world.scheduler.activation.subset(world.regions)
 	trade.settle(world.regions,day)
-	trade.plan(world.regions,routes,day,world.politics.diplomacy)
-	if Migration.review(world.regions,routes,day,world.politics.diplomacy): migrations+=1
+	trade.plan(selected,routes,day,world.politics.diplomacy)
+	if Migration.review(selected,routes,day,world.politics.diplomacy): migrations+=1
 	if day%30==0:
 		world.geography.index_trees(forest)
-		for r in world.regions.values():
+		for r in selected.values():
 			expansion.build(r,world.geography,world.terrain,district,day)
 	if day%180==0:
-		for r in world.regions.values():
+		for r in selected.values():
 			if expansion.found(world.regions,r,world.geography,world.terrain,district,routes,world.home,day):
 				routes.rebuild(world.regions)
 				world.geography.rebuild(world.terrain,world.regions,world.home)

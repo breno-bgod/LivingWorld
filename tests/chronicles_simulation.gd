@@ -32,7 +32,7 @@ func run() -> void:
 	index.rebuild(e.regions,world.society.people)
 	check(index.people[uid].region==b.id and index.children[uid].has(child_uid),"migrant identity and family")
 	e.restore(initial)
-	e.advance_day(1800,.45,23.0)
+	e.advance_day_all(1800,.45,23.0)
 	var archive=e.chronicles
 	check(archive.years.size()>=24,"five annual censuses and baseline")
 	check(archive.query("","cultura").size()>0,"cultural events archived")
@@ -43,7 +43,7 @@ func run() -> void:
 	check(e.snapshot()==saved,"archive snapshot roundtrip")
 	archive=e.chronicles
 	var event_count: int=archive.events.size()
-	e.advance_day(1800,.45,23.0)
+	e.advance_day_all(1800,.45,23.0)
 	check(archive.events.size()==event_count,"idempotent archive")
 	var id: String=e.regions.keys()[0]
 	var state: Dictionary=archive.states[id].duplicate(true)

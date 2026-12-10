@@ -97,7 +97,7 @@ func walk_height(x: float,z: float,ground: float) -> float:
 	var y:=ground
 	for entry in active.values():
 		for house in entry.houses:
-			if not is_instance_valid(house): continue
+			if not is_instance_valid(house) or house.get_meta("ruined",false): continue
 			var p: Vector3=house.position
 			var size: Vector2=house.get_meta("footprint")
 			if absf(x-p.x)<size.x*.5 and absf(z-p.z)<size.y*.5 and p.y-y<1.6: y=maxf(y,p.y)
@@ -117,7 +117,9 @@ func spawn_house(root: Node3D,region: Dictionary,i: int) -> Node3D:
 	Geo.foundation(house,low,terrain.height(p.x,p.y+4.0),1.2,terrain)
 	for piece in house.get_children():
 		if piece is MeshInstance3D and piece.get_meta("roof",false): Geo.pixel_surface(piece,region.color.darkened(.22),2)
-	Geo.show_house_phase(house,3)
+	var damaged: bool=region.get("damaged_lots",{}).has(i)
+	house.set_meta("ruined",damaged)
+	Geo.show_house_phase(house,1 if damaged else 3)
 	return house
 
 func tick_caravans(shipments: Array,observer: Vector3,dt: float,overview: bool,day: int,hour: float,daylight: float) -> void:

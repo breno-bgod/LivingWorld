@@ -46,7 +46,7 @@ func run() -> void:
 	eco.visuals.tick(eco.habitats,Vector3.ZERO,1.0,true,12.0,.8)
 	check(eco.visuals.nodes.is_empty(),"unload visuals")
 	e.restore(start)
-	e.advance_day(1800,.45,23.0,{"live":13,"workers":8,"houses":4,"food":15})
+	e.advance_day_all(1800,.45,23.0,{"live":13,"workers":8,"houses":4,"food":15})
 	var total:=0
 	var births:=0
 	var deaths:=0
@@ -74,7 +74,7 @@ func run() -> void:
 	print("SPECIES AFTER FIVE YEARS: ",species_totals)
 	check(Ecosystem.valid(eco.snapshot()),"valid ecosystem data")
 	var snap: Dictionary=e.snapshot()
-	e.advance_day(1800,.45,23.0)
+	e.advance_day_all(1800,.45,23.0)
 	check(e.snapshot()==snap,"day idempotent")
 	e.restore(snap)
 	check(e.snapshot()==snap,"save roundtrip")

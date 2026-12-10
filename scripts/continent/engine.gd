@@ -11,6 +11,8 @@ const Politics=preload("res://scripts/politics/engine.gd")
 var politics:=Politics.new()
 const Chronicles=preload("res://scripts/chronicles/archive.gd")
 var chronicles:=Chronicles.new()
+const Adaptive=preload("res://scripts/adaptive/scheduler.gd")
+var scheduler:=Adaptive.new()
 var geography:=Territories.new()
 var visuals:=Streaming.new()
 var regions: Dictionary={}
@@ -35,10 +37,19 @@ func setup(t,forest,district,center: Vector3,salina,seed_value: int,day: int) ->
 	politics.ensure(regions,day)
 	chronicles.initialize(regions,day)
 	chronicles.import_retained(politics.history,civilization.expansion.history)
-func advance_day(day: int,rain: float,temp: float,main: Dictionary={}) -> void:
+	scheduler.setup(regions,day)
+func advance_day_all(day: int,rain: float,temp: float,main: Dictionary={}) -> void:
+	# Explicit diagnostic mode, not used by gameplay.
+	advance_day(day,rain,temp,main,true)
+func advance_day(day: int,rain: float,temp: float,main: Dictionary={},all_regions: bool=false) -> void:
 	if day<=last_day: return
 	for d in range(last_day+1,day+1):
-		for r in regions.values():
+		var selected: Dictionary=regions if all_regions else scheduler.activation.subset(regions)
+		var scope: Variant=null if all_regions else scheduler.activation.active
+		scheduler.last_active_steps=selected.size()
+		scheduler.last_dormant_steps=regions.size()-selected.size()
+		for r in selected.values():
+			if int(r.last_day)<d-1: preload("res://scripts/adaptive/hibernation.gd").region(r,d-1)
 			var rng:=RandomNumberGenerator.new()
 			rng.seed=int(r.seed)+d*104729
 			var local_rain:=clampf(rain+rng.randf_range(-.18,.18),0,1)
@@ -46,11 +57,14 @@ func advance_day(day: int,rain: float,temp: float,main: Dictionary={}) -> void:
 			Residents.daily(r,d,rng)
 			Economy.daily(r,d,local_rain,local_temp,rng)
 			r.last_day=d
-		ecosystem.daily(regions,civilization.routes,d,rain,temp,main)
-		politics.daily(regions,civilization.routes,d,civilization.trade.history)
-		civilization.daily(self,d)
+		ecosystem.daily(regions,civilization.routes,d,rain,temp,main,scope)
+		politics.daily(regions,civilization.routes,d,civilization.trade.history,scope)
+		civilization.daily(self,d,scope)
 		politics.ensure(regions,d)
-		chronicles.daily(regions,d,politics.history,civilization.expansion.history,civilization.trade.history)
+		if not all_regions: scheduler.distant_day(self,d,rain,temp)
+		for r in regions.values():
+			if all_regions or selected.has(r.id) or not scheduler.summaries.has(r.id): scheduler.cache(r)
+		chronicles.daily(regions,d,politics.history,civilization.expansion.history,civilization.trade.history,scope)
 	last_day=day
 func tick(observer: Vector3,dt: float,overview: bool,hour: float,daylight: float) -> void:
 	visuals.tick(regions,observer,dt,overview,hour,daylight)
@@ -78,6 +92,8 @@ func label(id: String) -> String:
 	return str(regions.get(id,{}).get("name","Território desconhecido"))
 func report(r: Dictionary) -> String:
 	var lines: Array[String]=["%s · %s" % [r.name,r.people_name],"Vocação: "+r.specialty,"Habitantes: %d · Nascimentos: %d · Mortes: %d" % [population(r),r.births,r.deaths],"Alimentos: %d · Água: %d · Madeira: %d · Pedra: %d" % [r.food,r.water,r.wood,r.stone],"Tesouro: %d · Preço da refeição: %d · Produção diária: %d" % [r.treasury,r.food_price,r.last_production]]
+	lines.append("Simulação: "+scheduler.activation.mode(r.id,r.center)+" · Dados do dia "+str(r.last_day))
+	lines.append("Moradias danificadas: "+str(r.get("damaged_lots",{}).size()))
 	lines.append(politics.report(r,regions))
 	lines.append("Residências: %d · Imigrantes: %d · Emigrantes: %d" % [r.lots.size(),r.get("immigration",0),r.get("emigration",0)])
 	lines.append("Caravanas em trânsito: %d" % civilization.trade.shipments.filter(func(s): return s.from==r.id or s.to==r.id).size())
@@ -88,7 +104,7 @@ func report(r: Dictionary) -> String:
 		lines.append("%s · %d anos · %s · %d moedas · %s (%d%%)" % [p.name,floori(p.age),p.career,p.money,p.goal,roundi(p.goal_progress*100.0)])
 	return "\n".join(lines)
 func snapshot() -> Dictionary:
-	return {"version":1,"last_day":last_day,"regions":regions.duplicate(true),"civilization":civilization.snapshot(),"ecosystem":ecosystem.snapshot(),"politics":politics.snapshot(),"chronicles":chronicles.snapshot()}
+	return {"version":1,"last_day":last_day,"regions":regions.duplicate(true),"civilization":civilization.snapshot(),"ecosystem":ecosystem.snapshot(),"politics":politics.snapshot(),"chronicles":chronicles.snapshot(),"adaptive":scheduler.snapshot()}
 func restore(data: Dictionary) -> void:
 	if data.get("version",0)!=1: return
 	visuals.clear()
@@ -103,6 +119,8 @@ func restore(data: Dictionary) -> void:
 	else:
 		chronicles.initialize(regions,last_day)
 		chronicles.import_retained(politics.history,civilization.expansion.history)
+	scheduler=Adaptive.new()
+	scheduler.restore(data.get("adaptive",{}),regions,last_day)
 	geography.rebuild(terrain,regions,home)
 static func valid(data: Dictionary) -> bool:
 	if data.get("version",0)!=1 or not data.get("regions") is Dictionary or not data.get("last_day") is int: return false
@@ -110,6 +128,7 @@ static func valid(data: Dictionary) -> bool:
 	if data.has("ecosystem") and (not data.ecosystem is Dictionary or not Ecosystem.valid(data.ecosystem)): return false
 	if data.has("politics") and (not data.politics is Dictionary or not Politics.valid(data.politics,data.regions)): return false
 	if data.has("chronicles") and (not data.chronicles is Dictionary or not Chronicles.valid(data.chronicles)): return false
+	if data.has("adaptive") and (not data.adaptive is Dictionary or not Adaptive.valid(data.adaptive,data.regions)): return false
 	var alive_uids: Dictionary={}
 	if data.has("civilization") and not data.civilization is Dictionary: return false
 	for id in data.regions:
@@ -117,6 +136,11 @@ static func valid(data: Dictionary) -> bool:
 		if not r is Dictionary or r.get("id")!=id or not r.get("center") is Vector2 or not r.center.is_finite(): return false
 		if r.center.x<0 or r.center.y<0 or r.center.x>1024 or r.center.y>1024: return false
 		if not r.get("lots") is Array or r.lots.is_empty() or r.lots.size()>12 or not r.get("people") is Array: return false
+		for field in ["food","water","wood","stone","goods","treasury","last_day"]:
+			if not r.get(field) is int or r[field]<0: return false
+		if not r.get("damaged_lots",{}) is Dictionary: return false
+		for slot in r.get("damaged_lots",{}):
+			if not slot is int or slot<0 or slot>=r.lots.size(): return false
 		for lot in r.lots:
 			if not lot is Vector2 or not lot.is_finite(): return false
 		for i in range(r.people.size()):
