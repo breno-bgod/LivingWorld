@@ -357,6 +357,226 @@
       "license": "CC0-1.0",
       "source": "https://quaternius.com/packs/ultimateanimatedanimals.html",
       "mirror": "https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/animals_pack/Fox.glb"
+    },
+    {
+      "file": "animals/quaternius/Bull.glb",
+      "kind": "animal",
+      "sha": "8f8e87107de3a257cff99566693aa545fe41cbd7",
+      "bytes": 647140,
+      "clips": [
+        "AnimalArmature|Attack_Headbutt",
+        "AnimalArmature|Attack_Kick",
+        "AnimalArmature|Death",
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_Headlow",
+        "AnimalArmature|Idle_HitReact_Left",
+        "AnimalArmature|Jump_toIdle",
+        "AnimalArmature|Walk"
+      ],
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "mirror": "https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/animals_pack/Bull.glb"
+    },
+    {
+      "file": "animals/quaternius/Donkey.glb",
+      "kind": "animal",
+      "sha": "b52459dca0873eeff89332e4af8fc03a97a7c83e",
+      "bytes": 667168,
+      "clips": [
+        "AnimalArmature|Attack_Headbutt",
+        "AnimalArmature|Attack_Kick",
+        "AnimalArmature|Death",
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_Headlow",
+        "AnimalArmature|Idle_HitReact_Left",
+        "AnimalArmature|Idle_HitReact_Right",
+        "AnimalArmature|Jump_toIdle",
+        "AnimalArmature|Walk"
+      ],
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "mirror": "https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/animals_pack/Donkey.glb"
+    },
+    {
+      "file": "animals/quaternius/Husky.glb",
+      "kind": "animal",
+      "sha": "1e93d4432adbc6ba85bca43f0af4771f9c20e821",
+      "bytes": 577176,
+      "clips": [
+        "AnimalArmature|Attack",
+        "AnimalArmature|Death",
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_2_HeadLow",
+        "AnimalArmature|Idle_HitReact_Left",
+        "AnimalArmature|Idle_HitReact_Right",
+        "AnimalArmature|Jump_ToIdle",
+        "AnimalArmature|Walk"
+      ],
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "mirror": "https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/animals_pack/Husky.glb"
+    },
+    {
+      "file": "animals/quaternius/ShibaInu.glb",
+      "kind": "animal",
+      "sha": "021a72f7b781bf7a0e62a6000966c253970e5897",
+      "bytes": 540592,
+      "clips": [
+        "AnimalArmature|Attack",
+        "AnimalArmature|Death",
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_2_HeadLow",
+        "AnimalArmature|Idle_HitReact_Left",
+        "AnimalArmature|Idle_HitReact_Right",
+        "AnimalArmature|Jump_ToIdle",
+        "AnimalArmature|Walk"
+      ],
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "mirror": "https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/animals_pack/ShibaInu.glb"
+    },
+    {
+      "file": "animals/quaternius/Stag.glb",
+      "kind": "animal",
+      "sha": "18927223c253a8ac497a442c1a419d3c287fb84c",
+      "bytes": 685176,
+      "clips": [
+        "AnimalArmature|Attack_Headbutt",
+        "AnimalArmature|Attack_Kick",
+        "AnimalArmature|Death",
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_Headlow",
+        "AnimalArmature|Idle_HitReact_Left",
+        "AnimalArmature|Idle_HitReact_Right",
+        "AnimalArmature|Jump_toIdle",
+        "AnimalArmature|Walk"
+      ],
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "source": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "mirror": "https://github.com/trebeljahr/quaternius-showcase/blob/main/public/glb/animals_pack/Stag.glb"
+    },
+    {
+      "file": "animals/quaternius/Duck.glb",
+      "kind": "animal",
+      "sha": "f49f61d140fd117d16a6739ec99e743d38b1d8db",
+      "bytes": 41244,
+      "clips": [
+        "Idle",
+        "Walk"
+      ],
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "source": "https://github.com/Vitexus/ishtaria-client#credits",
+      "mirror": "https://github.com/Vitexus/ishtaria-client/blob/main/assets/hyper3d/ed/duck.glb"
+    },
+    {
+      "file": "humanoids/quaternius/derived/humanoid.glb",
+      "kind": "humanoid",
+      "sha": "df5899e6b28f427b3f08968ba33e68ef7a568f62",
+      "bytes": 704576,
+      "clips": [
+        "Death01",
+        "Hit_Chest",
+        "Hit_Head",
+        "Idle_Loop",
+        "Idle_Torch_Loop",
+        "Jog_Fwd_Loop",
+        "Jump_Land",
+        "Punch_Cross",
+        "Punch_Jab",
+        "Roll",
+        "Spell_Simple_Shoot",
+        "Sprint_Loop",
+        "Sword_Attack",
+        "Sword_Idle",
+        "Walk_Loop"
+      ],
+      "author": "Quaternius; retargeted/optimized by marginsystems/the-lost-storm",
+      "license": "CC0-1.0",
+      "source": "https://quaternius.itch.io/universal-animation-library",
+      "mirror": "https://github.com/marginsystems/the-lost-storm/blob/main/public/models/animations/humanoid.glb",
+      "license_evidence": "https://github.com/marginsystems/the-lost-storm/blob/main/ASSETS.md",
+      "note": "Selected derived clips, not the full Standard pack."
+    },
+    {
+      "file": "humanoids/quaternius/derived/combat.glb",
+      "kind": "humanoid",
+      "sha": "9c04b508e96682b1888640a22dbad9677dbe051a",
+      "bytes": 713276,
+      "clips": [
+        "Sword_Combo_A",
+        "Sword_Combo_B",
+        "Sword_Combo_C",
+        "Sword_Slam",
+        "Sword_Slam_Charged",
+        "Sword_Lunge",
+        "Sword_Sweep",
+        "Sword_Dash",
+        "Sword_Block",
+        "Shield_Idle_Loop",
+        "Shield_Bash",
+        "Shield_Block",
+        "Shield_Break",
+        "Claw_Lunge",
+        "Throw",
+        "Chop",
+        "Leap",
+        "Zombie_Idle_Loop",
+        "Zombie_Walk_Loop",
+        "Zombie_Scratch",
+        "Death_Knockback",
+        "Death_Collapse"
+      ],
+      "author": "Quaternius; retargeted/optimized by marginsystems/the-lost-storm",
+      "license": "CC0-1.0",
+      "source": "https://quaternius.itch.io/universal-animation-library-2",
+      "mirror": "https://github.com/marginsystems/the-lost-storm/blob/main/public/models/animations/combat.glb",
+      "license_evidence": "https://github.com/marginsystems/the-lost-storm/blob/main/ASSETS.md",
+      "note": "Selected derived clips, not the full Standard pack."
+    }
+  ],
+  "pending_sources": [
+    {
+      "name": "UAL1 and UAL2 full Standard GLB",
+      "status": "transfer failed; derived subsets present",
+      "sources": [
+        "https://quaternius.itch.io/universal-animation-library",
+        "https://quaternius.itch.io/universal-animation-library-2"
+      ]
+    },
+    {
+      "name": "KinemIQ free 35",
+      "status": "release archive not transferred; derivative of UAL, deduplicate before adding",
+      "source": "https://github.com/Kinemiq/free-game-animations"
+    },
+    {
+      "name": "Additional farm animals, birds, fish, reptiles and insects",
+      "status": "not yet incorporated"
     }
   ]
 }

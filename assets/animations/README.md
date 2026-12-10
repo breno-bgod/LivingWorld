@@ -16,9 +16,9 @@ Kay Lousberg / KayKit: https://kaylousberg.com/game-assets/character-animations 
 Quaternius: https://quaternius.com/packs/ultimateanimatedanimals.html (CC0). Espelho: https://github.com/trebeljahr/quaternius-showcase/blob/main/LICENSES.md.
 Licença: https://creativecommons.org/publicdomain/zero/1.0/legalcode
 
-## Fontes adicionais a obter (não incorporadas)
+## Segunda ampliação
 
-Quaternius UAL 1/2 Standard: https://quaternius.itch.io/universal-animation-library e https://quaternius.itch.io/universal-animation-library-2. KinemIQ CC0: https://github.com/Kinemiq/free-game-animations. Animais de fazenda: https://poly.pizza/bundle/Farm-Animal-Pack-1kUvRTPLzT. Gobkit CC0: https://gobkit.com/api/free.
+Adicionados cinco mamíferos e um pato; dois GLBs derivados e otimizados das bibliotecas Quaternius UAL1/UAL2, com 37 clipes selecionados (não são os packs completos). Licenças e nomes exatos no manifesto. As animações do pato são apenas Idle e Walk. UAL1/2 integrais, KinemIQ, demais animais de fazenda, peixes, aves, répteis e insetos continuam pendentes. KinemIQ reutiliza movimentos UAL: deduplicar antes da incorporação.
 
 ## Estado
 
