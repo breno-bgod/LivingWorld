@@ -43,6 +43,20 @@ func run() -> void:
 	check(child.parents.has(4) and child.parents.has(5),"parent identity preserved after bereavement")
 	check(child.home==mother.home,"child inherits household")
 	check(child.life.biography.any(func(e): return e.kind=="nascimento"),"birth biography")
+	check(child.life.childhood.guardian==mother.id,"living parent guardian")
+	check(village.family.tree.children[4].has(child.id),"genealogy keeps deceased parent")
+	check(village.kin(child.id,10),"siblings recognized")
+	var care=preload("res://scripts/family/childhood.gd")
+	check(care.care(mother,child,world.day),"guardian care action")
+	check(not care.care(mother,child,world.day),"care once per day")
+	var pupil: Dictionary=village.people[11]
+	var mentor_id: int=pupil.life.schooling.mentor
+	check(mentor_id>=0,"mentor assigned")
+	if mentor_id>=0:
+		var education=preload("res://scripts/family/education.gd")
+		check(education.lesson(pupil,village.people[mentor_id],world.day),"apprenticeship lesson")
+		check(not education.lesson(pupil,village.people[mentor_id],world.day),"lesson once per day")
+		check(pupil.life.schooling.apprenticeship>=1,"trade learned")
 	check(mother.life.biography.any(func(e): return e.kind=="filho"),"parent biography")
 	check(parent.life.biography.any(func(e): return e.kind=="morte"),"death biography")
 	var previous_social: float=a.life.social
@@ -56,5 +70,7 @@ func run() -> void:
 	check(Save.valid(snapshot),"compatible complete save")
 	var decoded: Dictionary=bytes_to_var(var_to_bytes(snapshot))
 	check(decoded.people[0].life==a.life,"life persisted")
+	check(decoded.people[-1].life.childhood==child.life.childhood,"guardianship persisted")
+	check(decoded.people[11].life.schooling==pupil.life.schooling,"education persisted")
 	print("LIFE SIMULATION: ",failures," failures; ",world.day," days; ",village.people.size()," historical residents")
 	quit(0 if failures==0 else 1)

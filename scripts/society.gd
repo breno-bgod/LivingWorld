@@ -13,6 +13,11 @@ const LifeGoals=preload("res://scripts/life/goals.gd")
 const Chronicle=preload("res://scripts/life/chronicle.gd")
 const LifeRelationships=preload("res://scripts/life/relationships.gd")
 var life:=LifeEngine.new()
+const FamilyEngine=preload("res://scripts/family/engine.gd")
+const Childhood=preload("res://scripts/family/childhood.gd")
+const Education=preload("res://scripts/family/education.gd")
+const Household=preload("res://scripts/family/household.gd")
+var family:=FamilyEngine.new()
 var life_seed:=0
 var sandbox = preload("res://scripts/village_sandbox.gd").new(self)
 var vat: NPCVAT
@@ -89,6 +94,7 @@ func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int,enable_vat: bool = tru
 		person.home = household_spot(houses[household % houses.size()],person.id)
 	add_child(economy)
 	economy.setup(self)
+	family.daily(self,day)
 	events.append("Comunidade fundada com 13 habitantes.")
 	sandbox.elect()
 
@@ -117,6 +123,7 @@ func add_person(age: float,sex: int,career: String,parents: Array = []) -> void:
 	a.setup(false,age,Color.from_hsv(rng.randf(),.43,.65),false)
 	var p={"id":id,"name":names[id%names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"alive":true,"partner":-1,"parents":parents,"due":-1,"last_birth":-600,"personality":rng.randf(),"vigor":rng.randf(),"education":0.,"hunger":0.,"thirst":0.,"energy":100.,"health":100.,"happiness":65.,"money":20.,"ill":false,"home":a.position,"actor":a,"target":{},"timer":0.,"task":"idle","memory":[],"goal":a.position}
 	life.register(p,life_seed,day)
+	family.register(p)
 	if age==0.0: Chronicle.record(p,day,"nascimento","Nasceu na comunidade.")
 	people.append(p)
 
@@ -131,20 +138,10 @@ func pair(a: int,b: int) -> void:
 	Chronicle.record(people[b],day,"união","Formou uma união com "+people[a].name,a)
 
 func ancestors(id: int, depth: int = 0) -> Array:
-	if depth>3 or id<0 or id>=people.size(): return []
-	var out=[]
-	for p in people[id].parents:
-		out.append(p)
-		out.append_array(ancestors(p,depth+1))
-	return out
+	return family.tree.ancestors(id,people,maxi(1,4-depth))
 
 func kin(a: int,b: int) -> bool:
-	var aa=ancestors(a)
-	var bb=ancestors(b)
-	if a in bb or b in aa: return true
-	for p in aa:
-		if p in bb: return true
-	return false
+	return family.tree.kin(a,b,people)
 
 func build_house(i: int) -> void:
 	var lane := i / 2
@@ -287,14 +284,8 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 			babies.append(parents)
 			p.due=-1
 			p.last_birth=day
-		if p.sex==1 and p.age>=18 and p.age<46 and p.partner>=0 and p.due<0 and day-p.last_birth>540 and rng.randf()<.004:
-			if people[p.partner].alive and people[p.partner].age>=18:
-				p.due=day+270
-				p.pregnancy_partner=p.partner
-				Chronicle.record(p,day,"gestação","Iniciou uma gestação.")
+		Household.consider_pregnancy(p,self,day)
 		if p.age>=18 and p.age<65 and p.career=="artesão": goods+=.8
-		if p.age>=6 and p.age<18: p.education=minf(100,p.education+.05)
-		HouseholdTrades.learn_from_family(p,people)
 		LifeNeeds.daily(p,self,day)
 	water+=rain*maxf(1.,live.size())*2.0
 	for b in babies:
@@ -319,6 +310,7 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 			queue_work(lot,i%3,false,4)
 	if events.size()>80: events=events.slice(-80)
 	sandbox.daily(day)
+	family.daily(self,day)
 	life.daily(self,day)
 	sandbox.apply_policy()
 
@@ -498,6 +490,19 @@ func act(person: Dictionary, dt: float, observer: Vector3, sawyer: int) -> float
 			LifeNeeds.social(person,day)
 			person.happiness = minf(100.0,person.happiness+5.0)
 			actor.orient(near-actor.position)
+			return reconsider(person)
+		"care_child","play","lesson":
+			var id: int=person.get("decision_target",-1)
+			if id<0 or id>=people.size() or not people[id].alive: return reconsider(person)
+			var other: Dictionary=people[id]
+			var near: Vector3=other.actor.position
+			if not economy.dry(near): return reconsider(person)
+			if flat_distance(actor.position,near)>1.9: return move(person,near,dt,1.65)
+			match person.task:
+				"care_child": Childhood.care(person,other,day)
+				"play":
+					if Childhood.play(person,other,day): LifeRelationships.encounter(person,other,self,day)
+				"lesson": Education.lesson(person,other,day)
 			return reconsider(person)
 		"socialize":
 			var id: int=person.get("decision_target",-1)
@@ -894,4 +899,5 @@ func restore_resident(person: Dictionary, appearance: Dictionary) -> void:
 	else:
 		person.actor = null
 	life.register(person,life_seed,day)
+	family.register(person)
 	people.append(person)

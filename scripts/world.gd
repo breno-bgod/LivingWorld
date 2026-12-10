@@ -1461,7 +1461,8 @@ func show_life_profile(person: Dictionary) -> String:
 	var info:=Label.new()
 	info.custom_minimum_size.x=410
 	info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	info.text=society.life.describe(person)
+	society.family.refresh(society)
+	info.text=society.life.describe(person)+"\n\nFamília e formação\n"+society.family.describe(person,society)
 	scroll.add_child(info)
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.canceled.connect(dialog.queue_free)

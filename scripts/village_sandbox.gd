@@ -216,6 +216,9 @@ func adopt(house: Node3D) -> String:
 	child.parents = [partner]
 	child.home = society.household_spot(house,child.id)
 	child.actor.position = child.home
+	society.family.daily(society,society.day)
+	preload("res://scripts/life/chronicle.gd").record(child,society.day,"adoção","Foi adotado pela família do jogador.",partner)
+	preload("res://scripts/life/chronicle.gd").record(society.people[partner],society.day,"adoção","Adotou "+child.name,child.id)
 	return "%s entrou para sua família." % child.name
 
 func daily(day: int) -> void:

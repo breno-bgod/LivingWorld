@@ -37,7 +37,10 @@ static func inherit(village, deceased: Dictionary) -> void:
 			if resident.alive and deceased.id in resident.parents:
 				heir = resident.id
 				break
-	if heir>=0: village.people[heir].money += deceased.money
+	if heir>=0:
+		village.people[heir].money += deceased.money
+		preload("res://scripts/life/chronicle.gd").record(village.people[heir],village.day,"herança","Recebeu a herança de "+deceased.name,deceased.id)
+	else: village.treasury+=deceased.money
 	for house in village.houses:
 		if house.get_meta("owner_id",-1)==deceased.id:
 			house.set_meta("owner_id",heir)

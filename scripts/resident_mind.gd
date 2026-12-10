@@ -71,6 +71,23 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 				if not other.alive or other.age<3: continue
 				var affinity: float=village.relations.get(village.relation_key(person.id,id),0.0)
 				offer(result,"socialize",18.0+(100.0-float(life.social))*.45+Profile.trait_value(person,"social")*10.0+affinity*.08,"Quero conversar com "+other.name+".",id)
+	if not night and person.has("life"):
+		var childhood: Dictionary=person.life.childhood
+		var schooling: Dictionary=person.life.schooling
+		if adult:
+			for id in village.family.dependents.get(person.id,[]):
+				var child: Dictionary=village.people[id]
+				if not child.alive or child.life.childhood.last_care==village.day: continue
+				var need: float=100.0-float(child.life.childhood.care)
+				offer(result,"care_child",37.0+need*.52+Profile.trait_value(person,"empathy")*12.0,"Quero cuidar de "+child.name+".",id)
+		if person.age>=3 and person.age<18 and childhood.last_play!=village.day:
+			for id in village.life.spatial.query(actor.position,20.0,12):
+				var other: Dictionary=village.people[id]
+				if id==person.id or not other.alive or other.age<3 or other.age>=18: continue
+				offer(result,"play",42.0+(100.0-float(person.life.leisure))*.35,"Quero brincar com "+other.name+".",id)
+		var mentor: int=schooling.mentor
+		if person.age>=6 and person.age<24 and schooling.last_lesson!=village.day and mentor>=0 and mentor<village.people.size() and village.people[mentor].alive:
+			offer(result,"lesson",55.0+Profile.trait_value(person,"curiosity")*18.0+(10.0 if person.age<18 else 0.0),"Quero aprender com "+village.people[mentor].name+".",mentor)
 	if observer.is_finite():
 		var gap := actor.position.distance_to(observer)
 		var avoiding: bool = person.get("task","")=="avoid_player"
