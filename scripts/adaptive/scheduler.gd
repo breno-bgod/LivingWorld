@@ -46,7 +46,7 @@ func distant_day(world,day: int,rain: float,temp: float) -> void:
 		if summaries.has(event.region):
 			summaries[event.region].food=world.regions[event.region].food
 func report(world) -> String:
-	var lines: Array[String]=["Setor: %s · raio ativo %.0f m" % [str(activation.sector),activation.radius],"Vila inicial: "+("ativa" if home_active() else "hibernada"),"Último ciclo: %d regiões simuladas · %d hibernadas" % [last_active_steps,last_dormant_steps]]
+	var lines: Array[String]=["Setor: %s · raio ativo %.0f m" % [str(activation.sector),activation.radius],"Setores de natureza ativos: %d" % activation.active_sectors.size(),"Vila inicial: "+("ativa" if home_active() else "hibernada"),"Último ciclo: %d regiões simuladas · %d hibernadas" % [last_active_steps,last_dormant_steps]]
 	for r in world.regions.values():
 		lines.append("%s · %s · último dia reconciliado %d" % [r.name,activation.mode(r.id,r.center),r.last_day])
 	lines.append("\nGrandes acontecimentos distantes")

@@ -23,6 +23,8 @@ var oxygen_index=1.0
 var quality_index=1.0
 var shore_cache: Dictionary={}
 var visual_members: Array[Dictionary]=[]
+var last_daily_steps:=0
+const SECTOR_SIZE: float=preload("res://scripts/terrain.gd").SECTOR_SIZE
 
 func key_at(x: float,z: float) -> Vector2i:
 	return Vector2i(floori(x/CELL),floori(z/CELL))
@@ -102,15 +104,29 @@ func update_totals() -> void:
 		for n in rec.n: sum+=n
 	total_population=roundi(sum)
 
-func daily(day: int,temp: float,rain: float,turbidity: float) -> void:
+func daily(day: int,temp: float,rain: float,turbidity: float,scope: Variant=null) -> void:
+	if day<=last_day: return
 	last_day=day
+	last_daily_steps=0
 	# Water quality and dissolved oxygen are gameplay indices (not chemistry).
 	quality_index=clampf(1.0-turbidity*.65,0.15,1.0)
 	oxygen_index=clampf(1.0-maxf(0.0,temp-24.0)*.025-turbidity*.27+rain*.12,.15,1.0)
 	var comfort=clampf(1.0-absf(temp-23.0)/35.0,.35,1.0)*quality_index*oxygen_index
 	var migration: Dictionary={}
 	var empty: Array[Vector2i]=[]
-	for k in stocks.keys():
+	var keys: Array=[]
+	if scope==null: keys=stocks.keys()
+	else:
+		var cells_per_sector:=roundi(SECTOR_SIZE/CELL)
+		for sector in scope:
+			for z in range(sector.y*cells_per_sector,(sector.y+1)*cells_per_sector):
+				for x in range(sector.x*cells_per_sector,(sector.x+1)*cells_per_sector):
+					var key:=Vector2i(x,z)
+					if stocks.has(key): keys.append(key)
+	var active_keys: Dictionary={}
+	for key in keys: active_keys[key]=true
+	for k in keys:
+		last_daily_steps+=1
 		var rec: Dictionary=stocks[k]
 		var n: PackedFloat32Array=rec.n
 		var cap: float=rec.capacity
@@ -144,7 +160,7 @@ func daily(day: int,temp: float,rain: float,turbidity: float) -> void:
 			var best=cap*affinity_here-n[i]*1.8
 			for off in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1)]:
 				var dest=k+off
-				if not stocks.has(dest): continue
+				if not active_keys.has(dest): continue
 				var other: Dictionary=stocks[dest]
 				if other.capacity<=0.0: continue
 				var affinity=1.0-other.salt if i<2 else other.salt

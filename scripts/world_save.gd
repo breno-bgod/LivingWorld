@@ -154,6 +154,8 @@ static func restore(world, data: Dictionary) -> void:
 
 	var forest = world.forest
 	forest.records = data.trees
+	forest.rebuild_index()
+	forest.clocks_initialized=false
 	forest.day = world.day
 	forest.season = WeatherCycle.season(world.day)
 	forest.harvested = data.harvested

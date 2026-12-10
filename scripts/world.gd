@@ -404,8 +404,8 @@ func _physics_process(dt: float) -> void:
 	terrain.refresh_sectors(player.position,camera_overview)
 	var now_depth: float=terrain.depth(player.position.x,player.position.z)
 	player.position.y=base_height(player.position.x,player.position.z)
-	for home in society.houses:
-		Geo.update_house_occlusion(home,player.position)
+	if continent.scheduler.home_active():
+		for home in society.houses: Geo.update_house_occlusion(home,player.position)
 	if water_motion_enabled and now_depth>1.1:
 		player.position.y+=terrain.wave_lift(player.position.x,player.position.z,world_time,storm)
 	if action=="": player.activity="swim" if now_depth>1.1 else "idle"
@@ -447,7 +447,7 @@ func _physics_process(dt: float) -> void:
 	update_camera(dt)
 	update_outline()
 	reflection.sync(camera,player.position,dt,reflections_enabled and not (fog_culling and fog_strength>.72),camera_overview,atmosphere)
-	society.sync_visuals(player.position,npc_visual_radius(),camera_overview)
+	if continent.scheduler.home_active(): society.sync_visuals(player.position,npc_visual_radius(),camera_overview)
 	ui_timer+=dt
 	if ui_timer>.25:
 		ui_timer=0.
@@ -725,8 +725,10 @@ func advance_day() -> void:
 	refresh_simulation_activity()
 	day += 1
 	flora.daily(day)
-	forest.daily(day, rainfall(), temperature())
-	fish_ecology.daily(day, temperature(), rainfall(), terrain.sediment_load)
+	var nature_scope: Variant=null
+	if is_instance_valid(continent): nature_scope=continent.scheduler.activation.active_sectors
+	forest.daily(day, rainfall(), temperature(),nature_scope)
+	fish_ecology.daily(day, temperature(), rainfall(), terrain.sediment_load,nature_scope)
 	if not is_instance_valid(continent) or continent.scheduler.home_active(): society.daily(day, rainfall(), temperature())
 	salina.daily()
 	if is_instance_valid(continent):
@@ -1598,7 +1600,13 @@ func show_world_chronicles() -> void:
 
 func refresh_simulation_activity(force: bool=true) -> void:
 	if not is_instance_valid(continent): return
+	var was_active: bool=continent.scheduler.home_active()
 	continent.scheduler.update(player.position,continent,day,force)
+	if was_active and not continent.scheduler.home_active():
+		for home in society.houses: Geo.update_house_occlusion(home,player.position)
+		society.sync_visuals(player.position,0.0,true)
+		society.life.execution_debt.clear()
+		society.life.weather_debt.clear()
 	if continent.scheduler.home_active() and society.day<day:
 		preload("res://scripts/adaptive/hibernation.gd").residents(society.people,day-society.day)
 		society.day=day

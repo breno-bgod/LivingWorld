@@ -18,6 +18,37 @@ var seed_value = 7241
 var last_cell = Vector2i(-999,-999)
 var last_season = -1
 var day = 0
+const SECTOR_SIZE: float=preload("res://scripts/terrain.gd").SECTOR_SIZE
+var sector_records: Dictionary={}
+var falling_ids: Dictionary={}
+var indexed_count: int=-1
+var clocks_initialized:=false
+var last_daily_steps:=0
+var last_falling_steps:=0
+func sector_key(x: float,z: float) -> Vector2i:
+	return Vector2i(floori(x/SECTOR_SIZE),floori(z/SECTOR_SIZE))
+func index_tree(tree: Dictionary) -> void:
+	var key:=sector_key(tree.x,tree.z)
+	if not sector_records.has(key): sector_records[key]=[]
+	sector_records[key].append(tree.id)
+	if tree.state=="falling": falling_ids[tree.id]=true
+func rebuild_index() -> void:
+	sector_records.clear()
+	falling_ids.clear()
+	for tree in records: index_tree(tree)
+	indexed_count=records.size()
+func ensure_index() -> void:
+	if indexed_count!=records.size(): rebuild_index()
+func nearby_ids(center: Vector2,distance: float) -> Array:
+	ensure_index()
+	var lo:=sector_key(center.x-distance,center.y-distance)
+	var hi:=sector_key(center.x+distance,center.y+distance)
+	var ids: Array=[]
+	for z in range(lo.y,hi.y+1):
+		for x in range(lo.x,hi.x+1):
+			ids.append_array(sector_records.get(Vector2i(x,z),[]))
+	ids.sort()
+	return ids
 
 func setup(t: Node3D,seed_number: int) -> void:
 	terrain = t
@@ -188,16 +219,22 @@ func update_visible(center: Vector3) -> void:
 	last_cell = cell
 	last_season = season
 	last_shadow_cell=Vector2i(-999,-999)
-	for t in records:
-		var near = Vector2(t.x,t.z).distance_to(Vector2(center.x,center.z))<radius
-		if near and t.state!="decayed" and not shown.has(t.id): shown[t.id]=build_tree(t)
-		elif not near: remove_visual(t.id)
+	var point:=Vector2(center.x,center.z)
+	for id in shown.keys():
+		var tree: Dictionary=records[id]
+		if tree.state=="decayed" or point.distance_squared_to(Vector2(tree.x,tree.z))>=radius*radius: remove_visual(id)
+	for id in nearby_ids(point,radius):
+		var tree: Dictionary=records[id]
+		if tree.state!="decayed" and not shown.has(id) and point.distance_squared_to(Vector2(tree.x,tree.z))<radius*radius:
+			shown[id]=build_tree(tree)
 	set_shadow_detail(center)
 
 func nearest(pos: Vector3, max_distance: float, state: String = "alive") -> Dictionary:
 	var best: Dictionary = {}
 	var dist = max_distance
-	for t in records:
+	# Fallen trunks may extend beyond their original cell.
+	for id in nearby_ids(Vector2(pos.x,pos.z),max_distance+30.0 if state=="fallen" else max_distance):
+		var t: Dictionary=records[id]
 		if t.state!=state: continue
 		var point := log_point(t) if state=="fallen" else Vector3(t.x,0,t.z)
 		var d := Vector2(point.x-pos.x,point.z-pos.z).length()
@@ -220,8 +257,13 @@ func cut(t: Dictionary, pos: Vector3) -> void:
 	t.death=day
 	t.health=0.0
 	harvested+=1
-	remove_visual(t.id)
-	shown[t.id]=build_tree(t)
+	ensure_index()
+	falling_ids[t.id]=true
+	# Remote workers change the same record without creating a visual node.
+	if shown.has(t.id):
+		remove_visual(t.id)
+		shown[t.id]=build_tree(t)
+	last_cell=Vector2i(-999,-999)
 
 func apply_fall(t: Dictionary, body: Node3D) -> void:
 	var dir = Vector3(t.direction.x,0,t.direction.y)
@@ -236,24 +278,52 @@ func apply_fall(t: Dictionary, body: Node3D) -> void:
 	body.position.y = base+lift
 
 func simulate(dt: float) -> void:
-	for t in records:
-		if t.state!="falling": continue
+	ensure_index()
+	last_falling_steps=0
+	# Only unfinished falls are scheduled, including already-started remote work.
+	for id in falling_ids.keys():
+		var t: Dictionary=records[id]
+		if t.state!="falling":
+			falling_ids.erase(id)
+			continue
+		last_falling_steps+=1
 		t.angle=minf(PI/2,t.angle+dt*(.18+t.angle*.65))
 		if shown.has(t.id): apply_fall(t,shown[t.id])
 		if t.angle>=PI/2-.001:
 			t.angle=PI/2
 			t.state="fallen"
+			falling_ids.erase(id)
 			if shown.has(t.id):
 				remove_visual(t.id)
 				shown[t.id]=build_tree(t)
 
-func daily(new_day: int, rain: float, temp: float) -> void:
+func daily(new_day: int, rain: float, temp: float,scope: Variant=null) -> void:
+	if new_day<=day: return
+	var previous_day: int=day
 	day=new_day
+	if not clocks_initialized:
+		for tree in records:
+			if not tree.has("last_day"): tree.last_day=previous_day
+		clocks_initialized=true
 	season=WeatherCycle.season(day)
+	ensure_index()
+	last_daily_steps=0
 	var babies: Array = []
-	for t in records:
+	var ids: Array=[]
+	if scope==null:
+		for tree in records: ids.append(tree.id)
+	else:
+		for key in scope: ids.append_array(sector_records.get(key,[]))
+	ids.sort()
+	for id in ids:
+		var t: Dictionary=records[id]
+		if t.state=="decayed": continue
+		last_daily_steps+=1
+		var elapsed: int=maxi(1,day-int(t.get("last_day",previous_day)))
+		t.last_day=day
 		if t.state=="alive":
-			t.age+=1./360.
+			# Reconcile age without replaying every missed growth/health tick.
+			t.age+=float(elapsed)/360.0
 			t.water=lerpf(t.water,clampf(terrain.wet(t.x,t.z)*.64+rain*.43-maxf(0,temp-30)*.018,0,1),.045)
 			t.health=clampf(t.health-maxf(0,.32-t.water)*5.4+(t.water-.32)*.22-(1.5 if terrain.depth(t.x,t.z)>.5 else 0.),0,100)
 			if t.health<=0 or t.age>100:
@@ -268,7 +338,11 @@ func daily(new_day: int, rain: float, temp: float) -> void:
 		elif t.state in ["dead","processed"] and t.death>=0 and day-t.death>(540 if t.state=="dead" else 300):
 			t.state="decayed"
 			remove_visual(t.id)
-	records.append_array(babies)
+	for baby in babies:
+		baby.last_day=day
+		records.append(baby)
+		index_tree(baby)
+	indexed_count=records.size()
 	last_cell=Vector2i(-999,-999)
 
 

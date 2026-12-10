@@ -67,6 +67,36 @@ func run() -> void:
 	check(e.visuals.active.has(b.id),"wake visual region")
 	if e.visuals.active.has(b.id):
 		check(e.visuals.active[b.id].houses[0].get_meta("ruined",false),"persistent damage rendered")
+	# Natural resources use the same sector scope, not the visual radius.
+	var forest=world.forest
+	var fish=world.fish_ecology
+	var tree: Dictionary=forest.records[0]
+	var tree_key: Vector2i=forest.sector_key(tree.x,tree.z)
+	var other_key:=Vector2i((tree_key.x+4)%8,(tree_key.y+4)%8)
+	var age_before: float=tree.age
+	var day_before: int=forest.day
+	forest.daily(day_before+1,.45,23.0,{other_key:true})
+	check(tree.age==age_before and tree.get("last_day",day_before)==day_before,"sleeping tree not updated")
+	forest.daily(day_before+2,.45,23.0,{tree_key:true})
+	check(is_equal_approx(tree.age,age_before+2.0/360.0),"tree age reconciled without replay")
+	forest.simulate(.1)
+	check(forest.last_falling_steps==0,"idle forest no per-tree fall work")
+	forest.cut(tree,Vector3(tree.x-1,0,tree.z))
+	check(forest.falling_ids.has(tree.id),"cut schedules fall")
+	forest.simulate(20.0)
+	check(tree.state=="fallen" and not forest.falling_ids.has(tree.id),"fall completed and unscheduled")
+	forest.rebuild_index()
+	check(not forest.falling_ids.has(tree.id),"fall queue rebuild")
+	var fish_key: Vector2i=fish.stocks.keys()[0]
+	var fish_sector:=Vector2i(floori(fish_key.x/8.0),floori(fish_key.y/8.0))
+	var fish_other:=Vector2i((fish_sector.x+4)%8,(fish_sector.y+4)%8)
+	var stock: PackedFloat32Array=fish.stocks[fish_key].n.duplicate()
+	fish.daily(fish.last_day+1,23.0,.45,0.0,{fish_other:true})
+	check(fish.stocks[fish_key].n==stock,"sleeping fish stock unchanged")
+	check(fish.last_daily_steps<fish.stocks.size(),"fish scope reduces daily stock updates")
+	var whole: Dictionary=Save.snapshot(world)
+	check(Save.valid(whole),"valid complete save after resource sleep")
+	print("HIBERNATION RESOURCES: tree steps=",forest.last_daily_steps,"/",forest.records.size(),"; fish cells=",fish.last_daily_steps,"/",fish.stocks.size())
 	world.show_adaptive_simulation()
 	check(is_instance_valid(world.continent_dialog),"diagnostic panel opens")
 	print("ADAPTIVE SIMULATION: ",failures," failures; dormant days=31")
