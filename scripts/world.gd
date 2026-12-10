@@ -818,6 +818,7 @@ Aproxime-se de um morador para interagir.")
 			lines.append("Pais: " + ", ".join(relatives))
 		lines.append("Decisão: " + person.get("decision_reason","Ainda estou decidindo o que fazer."))
 		lines.append("Fome %d%% · Energia %d%%" % [roundi(person.hunger),roundi(person.energy)])
+		lines.append(preload("res://scripts/economy/finance.gd").summary(person))
 		var life_data: Dictionary=person.get("life",{})
 		if not life_data.is_empty():
 			lines.append("Social %d%% · Lazer %d%% · Estresse %d%%" % [roundi(life_data.social),roundi(life_data.leisure),roundi(life_data.stress)])
@@ -859,6 +860,7 @@ Aproxime-se de um morador para interagir.")
 		else:
 			village_button("Comprar casa · %d moedas" % village.HOUSE_PRICE, village.buy.bind(house))
 	var economy = society.economy
+	village_button("Economia da vila · preços e negócios",show_economy_report)
 	if economy.nearby(player.position,society.center,16.0):
 		lines.append("Conselho · " + society.council.report)
 		if society.council.vote_day>=0:
@@ -916,9 +918,8 @@ func deliver_wood() -> String:
 		return "Corte uma árvore com C, espere cair e recolha a madeira com E."
 	bag["Madeira"] -= 1
 	society.timber += 1
-	var payment := mini(society.economy.LOG_PRICE,floori(society.treasury))
-	society.treasury -= payment
-	society.sandbox.coins += payment
+	var payment := mini(society.commerce.market.quote("wood"),floori(society.treasury))
+	if payment>0: society.commerce.ledger.transfer(society,society.commerce.shops,-1,-2,payment,"madeira do jogador")
 	var observed: int = society.sandbox.spread(player.position, "ajuda", "O jogador entregou madeira à vila.", 16.0)
 	return "Tora entregue. Você recebeu %d moedas. Testemunhas: %d." % [payment,observed]
 
@@ -1468,3 +1469,20 @@ func show_life_profile(person: Dictionary) -> String:
 	dialog.canceled.connect(dialog.queue_free)
 	dialog.popup_centered(Vector2i(460,360))
 	return "História de "+person.name
+
+func show_economy_report() -> String:
+	var dialog:=AcceptDialog.new()
+	add_child(dialog)
+	dialog.title="Economia da vila"
+	var scroll:=ScrollContainer.new()
+	scroll.custom_minimum_size=Vector2(440,280)
+	dialog.add_child(scroll)
+	var label:=Label.new()
+	label.custom_minimum_size.x=420
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.text=society.commerce.report(society)
+	scroll.add_child(label)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(470,330))
+	return "Mercado local"

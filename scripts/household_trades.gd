@@ -44,4 +44,5 @@ static func inherit(village, deceased: Dictionary) -> void:
 	for house in village.houses:
 		if house.get_meta("owner_id",-1)==deceased.id:
 			house.set_meta("owner_id",heir)
+	village.commerce.inherit(village,deceased.id,heir)
 	deceased.money = 0.0

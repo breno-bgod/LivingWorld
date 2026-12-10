@@ -18,6 +18,8 @@ const Childhood=preload("res://scripts/family/childhood.gd")
 const Education=preload("res://scripts/family/education.gd")
 const Household=preload("res://scripts/family/household.gd")
 var family:=FamilyEngine.new()
+const LivingEconomy=preload("res://scripts/economy/engine.gd")
+var commerce:=LivingEconomy.new()
 var life_seed:=0
 var sandbox = preload("res://scripts/village_sandbox.gd").new(self)
 var vat: NPCVAT
@@ -124,6 +126,8 @@ func add_person(age: float,sex: int,career: String,parents: Array = []) -> void:
 	var p={"id":id,"name":names[id%names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"alive":true,"partner":-1,"parents":parents,"due":-1,"last_birth":-600,"personality":rng.randf(),"vigor":rng.randf(),"education":0.,"hunger":0.,"thirst":0.,"energy":100.,"health":100.,"happiness":65.,"money":20.,"ill":false,"home":a.position,"actor":a,"target":{},"timer":0.,"task":"idle","memory":[],"goal":a.position}
 	life.register(p,life_seed,day)
 	family.register(p)
+	commerce.register(p)
+	if age==0.0: p.money=0.0
 	if age==0.0: Chronicle.record(p,day,"nascimento","Nasceu na comunidade.")
 	people.append(p)
 
@@ -253,6 +257,7 @@ func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool 
 func daily(new_day: int,rain: float,temp: float) -> void:
 	day=new_day
 	economy.harvest_day(rain)
+	commerce.start_day(self,day)
 	var live=people.filter(func(p): return p.alive)
 	var babies=[]
 	for p in live:
@@ -285,8 +290,11 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 			p.due=-1
 			p.last_birth=day
 		Household.consider_pregnancy(p,self,day)
-		if p.age>=18 and p.age<65 and p.career=="artesão": goods+=.8
+		if p.age>=18 and p.age<65 and p.career=="artesão":
+			goods+=.8
+			commerce.claim(p,1)
 		LifeNeeds.daily(p,self,day)
+		commerce.discretionary(self,p,day)
 	water+=rain*maxf(1.,live.size())*2.0
 	for b in babies:
 		add_person(0.,rng.randi_range(0,1),"morador",b)
@@ -470,7 +478,7 @@ func act(person: Dictionary, dt: float, observer: Vector3, sawyer: int) -> float
 				return reconsider(person)
 			if not economy.nearby(actor.position,economy.granary_position,1.45):
 				return move(person,economy.granary_position,dt)
-			if economy.dry(economy.granary_position) and economy.take_meal():
+			if economy.dry(economy.granary_position) and commerce.meal(self,person):
 				person.hunger=maxf(0.0,person.hunger-28.0)
 				person.last_extra_meal=day
 				return reconsider(person)
@@ -744,6 +752,7 @@ func haul_timber(p: Dictionary, dt: float) -> float:
 	if Vector2(actor.position.x-destination.x,actor.position.z-destination.z).length()>1.4:
 		return move(p,destination,dt,1.25)
 	timber += int(p.cargo)
+	commerce.claim(p,int(p.cargo)*2)
 	events.append("%s entregou %d madeira(s) no depósito." % [p.name,p.cargo])
 	p.cargo = 0
 	actor.set_carrying(false)
@@ -879,6 +888,8 @@ func finish_site() -> void:
 		site.house.set_meta("under_construction",false)
 		site.house.set_meta("player_owned",site.owned)
 		site.house.set_meta("build_quality",HouseholdTrades.quality(site.crew,people))
+		for worker in site.crew:
+			if worker>=0 and worker<people.size() and people[worker].alive: commerce.claim(people[worker],4)
 		site.marker.queue_free()
 		stack.hide()
 		stack.queue_free()
@@ -900,4 +911,5 @@ func restore_resident(person: Dictionary, appearance: Dictionary) -> void:
 		person.actor = null
 	life.register(person,life_seed,day)
 	family.register(person)
+	commerce.register(person)
 	people.append(person)

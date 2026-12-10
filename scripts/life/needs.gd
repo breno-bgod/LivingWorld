@@ -5,7 +5,7 @@ static func daily(person: Dictionary,village,day: int) -> void:
 	if life.last_daily==day: return
 	life.last_daily=day
 	# Existing food, water, medicine and health ledger is preserved.
-	if village.economy.take_meal(): person.hunger=maxf(0,person.hunger-20)
+	if village.commerce.meal(village,person): person.hunger=maxf(0,person.hunger-20)
 	else: person.hunger=minf(100,person.hunger+18)
 	if village.water>1:
 		village.water-=1

@@ -152,9 +152,10 @@ func deliver_food(person: Dictionary,dt: float) -> float:
 		return village.move(person,berth,dt)
 	if not dry(granary_position): return 0.0
 	village.food += int(person.food_cargo)
+	village.commerce.claim(person,int(person.food_cargo))
 	if person.get("fish_cargo",false):
 		village.community_fish += 1
-		person.money += 1.0
+		village.commerce.claim(person,1)
 		person.erase("fish_cargo")
 	person.food_cargo = 0
 	person.actor.set_carrying(false)
@@ -198,6 +199,7 @@ func saw_work(person: Dictionary,dt: float) -> float:
 		saw_progress=0.0
 		saw_input=false
 		planks += PLANKS_PER_LOG
+		village.commerce.claim(person,2)
 	return 0.0
 
 func take_board() -> bool:

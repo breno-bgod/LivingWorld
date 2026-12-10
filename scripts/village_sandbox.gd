@@ -228,8 +228,6 @@ func daily(day: int) -> void:
 		if person.alive and person.age >= 18 and person.age < 65:
 			if person.career == "morador":
 				person.career = "desempregado"
-			elif person.career != "desempregado":
-				person.money += 2
 	for house in society.houses:
 		var tenant: int = house.get_meta("tenant", -1)
 		if tenant < 0:
@@ -244,8 +242,8 @@ func daily(day: int) -> void:
 			house.remove_meta("tenant")
 			news = "O contrato da família de %s terminou." % person.name
 		else:
-			person.money -= rate
-			coins += rate
+			if rate>0 and society.commerce.ledger.transfer(society,society.commerce.shops,person.id,-2,rate,"aluguel"):
+				person.life.finance.spent+=rate
 	if day % 3 == 0 or leader < 0 or not society.people[leader].alive:
 		elect()
 
