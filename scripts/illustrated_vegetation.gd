@@ -29,6 +29,8 @@ static func card(parent: Node3D, name: String, center: Vector3, height: float, w
 		var quad := QuadMesh.new()
 		quad.size = Vector2(float(tex.get_width()) / float(tex.get_height()), 1.0)
 		meshes[name] = quad
+	# Quantized tint bounds material variants across health/season changes.
+	tint=Color(roundf(tint.r*15.0)/15.0,roundf(tint.g*15.0)/15.0,roundf(tint.b*15.0)/15.0,tint.a)
 	var key := name + str(tint.to_html()) + str(motion)
 	if not materials.has(key):
 		var mat := ShaderMaterial.new()

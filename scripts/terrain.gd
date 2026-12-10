@@ -176,7 +176,7 @@ func pad_height(x: float,z: float) -> float:
 	var h: float=sample(heights,x,z)
 	for pad in lot_pads:
 		var p: Vector2=pad.center
-		var q := (Vector2(x,z)-p).rotated(-float(pad.yaw))
+		var q := (Vector2(x,z)-p).rotated(float(pad.yaw))
 		var half: Vector2=pad.half
 		var outside := maxf(absf(q.x)-half.x,absf(q.y)-half.y)
 		if outside>=float(pad.margin): continue
@@ -218,7 +218,7 @@ func prepare_lot(pos: Vector3,yaw: float,size: Vector2) -> bool:
 	for j in range(-4,5):
 		for i in range(-4,5):
 			var local := Vector2(float(i)*((half.x+margin)/4.0),float(j)*((half.y+margin)/4.0))
-			var p := center+local.rotated(yaw)
+			var p := center+local.rotated(-yaw)
 			if p.x<2.0 or p.y<2.0 or p.x>SIZE-2.0 or p.y>SIZE-2.0: return false
 			# Do not reshape stream beds, shorelines or existing water.
 			var raw: float=sample(heights,p.x,p.y)
@@ -236,6 +236,8 @@ func flush_lots() -> void:
 	build_water()
 
 func cell_points(i: int,j: int,sub_x: int,sub_z: int,divisions: int) -> Array[Vector3]:
+	if divisions==1:
+		return [Vector3(i*STEP,heights[idx(i,j)],j*STEP),Vector3((i+1)*STEP,heights[idx(i+1,j)],j*STEP),Vector3(i*STEP,heights[idx(i,j+1)],(j+1)*STEP),Vector3((i+1)*STEP,heights[idx(i+1,j+1)],(j+1)*STEP)]
 	var step := STEP/float(divisions)
 	var x := float(i)*STEP+float(sub_x)*step
 	var z := float(j)*STEP+float(sub_z)*step

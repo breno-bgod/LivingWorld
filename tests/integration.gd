@@ -1,0 +1,103 @@
+extends SceneTree
+
+const Terrain=preload("res://scripts/terrain.gd")
+const Geo=preload("res://scripts/geometry.gd")
+const Cleanup=preload("res://scripts/asset_cleanup.gd")
+const Art=preload("res://scripts/illustrated_vegetation.gd")
+const Buildings=preload("res://scripts/illustrated_buildings.gd")
+const Parts=preload("res://scripts/modular_parts.gd")
+const Recipes=preload("res://scripts/modular_recipes.gd")
+const Trees=preload("res://scripts/trees.gd")
+const WorldScale=preload("res://scripts/world_scale.gd")
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func check(value: bool, label: String) -> void:
+	if not value:
+		failures+=1
+		push_error("TEST FAILED: "+label)
+
+func run() -> void:
+	# Every committed PNG must decode; run the same cleanup used by gameplay.
+	var count := 0
+	var changed := 0
+	var dir := DirAccess.open("res://assets/vegetation_local")
+	check(dir!=null,"asset directory")
+	if dir!=null:
+		for file in dir.get_files():
+			if not file.ends_with(".png"): continue
+			var img := Image.load_from_file(Art.DIR+file)
+			check(img!=null and not img.is_empty(),"decode "+file)
+			if img==null or img.is_empty(): continue
+			var cleaned := Cleanup.clean(img)
+			check(cleaned!=null and cleaned.get_size()==img.get_size(),"dimensions "+file)
+			check(cleaned.get_format()==Image.FORMAT_RGBA8,"RGBA "+file)
+			count+=1
+			if cleaned.get_data()!=img.get_data(): changed+=1
+	check(count==190,"all 190 PNGs")
+	print("ASSET AUDIT: ",count," processed, ",changed," changed in memory")
+	check(Buildings.ENTRIES.size()==58,"58 buildings")
+	check(Parts.entries().size()==82,"82 modular parts")
+	for entry in Buildings.ENTRIES:
+		check(FileAccess.file_exists(Art.DIR+str(entry[0])+".png"),"building asset "+str(entry[0]))
+	for entry in Parts.entries():
+		check(FileAccess.file_exists(Art.DIR+str(entry[0])+".png"),"modular asset "+str(entry[0]))
+	check(WorldScale.prop_height("table",5.0)==.90,"common table scale")
+	# Sloped dry test terrain, away from channels.
+	var t:=Terrain.new()
+	root.add_child(t)
+	var n: int=(Terrain.GRID+1)*(Terrain.GRID+1)
+	t.heights.resize(n)
+	t.levels.resize(n)
+	t.factors.resize(n)
+	t.levels.fill(0.0)
+	t.factors.fill(0.0)
+	for j in range(Terrain.GRID+1):
+		for i in range(Terrain.GRID+1):
+			t.heights[t.idx(i,j)]=30.0+.06*float(i)*Terrain.STEP+.035*float(j)*Terrain.STEP
+	var p:=Vector3(512.0,0,520.0)
+	var original: float=t.height(p.x,p.z)
+	var outside: float=t.height(550.0,550.0)
+	check(t.prepare_lot(p,PI*.25,Vector2(4,3)),"prepare sloped dry lot")
+	for local in [Vector3(-2,0,-1.5),Vector3(2,0,-1.5),Vector3(-2,0,1.5),Vector3(2,0,1.5)]:
+		var q: Vector3=p+Basis(Vector3.UP,PI*.25)*local
+		check(absf(t.height(q.x,q.z)-original)<.12,"flat footprint")
+	check(absf(t.height(550.0,550.0)-outside)<.001,"unrelated terrain unchanged")
+	check(t.prepare_lot(p,PI*.25,Vector2(4,3)) and t.lot_pads.size()==1,"duplicate pad")
+	t.flush_lots()
+	check(is_instance_valid(t.terrain_node),"graded mesh")
+	var lot:=Geo.house(root,Vector3(p.x,original+.12,p.z),0)
+	Geo.foundation(lot,original,original,1.2,t)
+	Buildings.attach_house(lot,0)
+	lot.set_meta("ruined",false)
+	Geo.show_house_phase(lot,3)
+	await process_frame
+	var facade := lot.get_node_or_null("IllustratedHouse") as MeshInstance3D
+	check(facade!=null and facade.visible,"completed illustrated facade")
+	Geo.update_house_occlusion(lot,lot.global_position+Vector3(0,.1,0))
+	check(lot.get_meta("viewer_inside",false) and not facade.visible,"interior cutaway")
+	Geo.update_house_occlusion(lot,lot.global_position+Vector3(10,0,10))
+	check(facade.visible,"facade restored")
+	Geo.show_house_phase(lot,1)
+	check(not facade.visible,"construction phase")
+	for entry in Recipes.ENTRIES:
+		var node:=Node3D.new()
+		root.add_child(node)
+		Recipes.build(node,entry[0],4)
+		check(node.get_child_count()>10,"recipe "+str(entry[0]))
+		Recipes.set_phase(node,0)
+		Recipes.set_phase(node,4)
+		node.queue_free()
+	var forest:=Trees.new()
+	root.add_child(forest)
+	forest.terrain=t
+	var tree: Dictionary={"id":0,"x":530.0,"z":530.0,"age":40.0,"species":0,"health":100.0,"state":"processed","direction":Vector2.RIGHT,"angle":0.0,"broken":0,"death":1}
+	var body:=forest.build_tree(tree)
+	check(body.has_meta("stump"),"processed tree stump")
+	if body.has_meta("stump"):
+		var stump: Node3D=body.get_meta("stump")
+		check(stump.get_children().any(func(n): return n is StaticBody3D),"stump collision")
+	print("INTEGRATION: ",failures," failures")
+	quit(0 if failures==0 else 1)

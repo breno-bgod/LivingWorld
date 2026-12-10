@@ -379,6 +379,8 @@ func _physics_process(dt: float) -> void:
 	player.position.z=clampf(player.position.z,2,1022)
 	var now_depth: float=terrain.depth(player.position.x,player.position.z)
 	player.position.y=base_height(player.position.x,player.position.z)
+	for home in society.houses:
+		Geo.update_house_occlusion(home,player.position)
 	if water_motion_enabled and now_depth>1.1:
 		player.position.y+=terrain.wave_lift(player.position.x,player.position.z,world_time,storm)
 	if action=="": player.activity="swim" if now_depth>1.1 else "idle"

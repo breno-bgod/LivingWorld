@@ -36,7 +36,9 @@ static func prop(parent: Node3D, kit: String, part: String, pos: Vector3, h: flo
 		card.set_meta("modular_phase",phase)
 		# Large props get physical depth and shadows separate from the sprite.
 		if height>.70 and part not in ["banner","sign","net","lantern","rope","window","door","chandelier"]:
-			var physical_width := clampf(float(card.mesh.size.x)*height*width*.65,.25,2.2)
+			var quad := card.mesh as QuadMesh
+			var ratio := quad.size.x if quad!=null else .8
+			var physical_width := clampf(ratio*height*width*.65,.25,2.2)
 			var depth := clampf(height*.45,.28,1.2)
 			var proxy := piece(parent,pos+Vector3(0,height*.39,-depth*.18),Vector3(physical_width,height*.78,depth),WOOD,phase,true)
 			proxy.set_meta("modular_proxy",true)

@@ -3,6 +3,7 @@ const HOUSE_WIDTHS = [3.8, 4.8, 3.6]
 const HOUSE_DEPTHS = [3.3, 3.8, 4.0]
 const HOUSE_STYLES = ["Chalé", "Casa com alpendre", "Sobrado"]
 const CelStyle=preload("res://scripts/cel_style.gd")
+const WorldScale=preload("res://scripts/world_scale.gd")
 # All meshes created in code. A shared material cache avoids duplicate resources.
 static var materials: Dictionary = {}
 static var foliage_materials: Dictionary={}
@@ -124,8 +125,8 @@ static func house(parent: Node3D, p: Vector3, variant: int) -> Node3D:
 	var rise := tan(roof_angle) * width * .5
 	gable.size = Vector3(width, rise, depth)
 	mesh(root, gable, Vector3(0,wall_height+rise*.5,0), wall.darkened(.1)).set_meta("phase", 3)
-	var lintel_height := wall_height - 1.95
-	box(root,Vector3(0,1.95+lintel_height*.5,depth*.5),Vector3(.94,lintel_height,.16),wall)
+	var lintel_height := wall_height - WorldScale.DOOR_HEIGHT
+	box(root,Vector3(0,WorldScale.DOOR_HEIGHT+lintel_height*.5,depth*.5),Vector3(.94,lintel_height,.16),wall)
 
 	if style == 1:
 		for side in [-1.0,1.0]:
@@ -197,7 +198,8 @@ static func show_house_phase(house: Node3D, phase: int) -> void:
 	house.set_meta("phase", phase)
 	var art := house.get_node_or_null("IllustratedHouse") as MeshInstance3D
 	var ruined: bool = house.get_meta("ruined",false)
-	var use_art := is_instance_valid(art) and phase>=3 and not ruined
+	var inside: bool=house.get_meta("viewer_inside",false) and phase>=3 and not ruined
+	var use_art := is_instance_valid(art) and phase>=3 and not ruined and not inside
 	for piece in house.get_children():
 		if piece is MeshInstance3D:
 			var built: bool = piece.get_meta("phase", 1) <= phase
@@ -205,6 +207,20 @@ static func show_house_phase(house: Node3D, phase: int) -> void:
 			var shadow_proxy: bool = use_art and shell and (piece.get_meta("roof",false) or piece.get_child_count()>0)
 			piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow_proxy else (GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if piece==art or piece.get_meta("foundation_collision",false) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 			piece.visible = use_art if piece==art else (built and not piece.get_meta("foundation_collision",false) and (not (use_art and shell) or shadow_proxy))
+			if inside and shell:
+				var offset: Vector3=piece.global_position-house.global_position
+				if piece.get_meta("phase",1)>=3 or offset.dot(Vector3(1.0,0.0,1.0).normalized())>.38:
+					piece.visible=false
 			for child in piece.get_children():
 				if child is StaticBody3D:
 					child.set_deferred("collision_layer", 1 if built and not ruined else 0)
+
+# Fixed camera: expose the procedural interior only while the player is
+# inside the physical footprint. Never change collision for the cutaway.
+static func update_house_occlusion(house: Node3D, observer: Vector3) -> void:
+	var size: Vector2=house.get_meta("footprint")
+	var p := house.to_local(observer)
+	var inside := absf(p.x)<size.x*.5-.15 and absf(p.z)<size.y*.5-.15 and p.y>=-.35 and p.y<3.0 and house.get_meta("phase",-1)>=3 and not house.get_meta("ruined",false)
+	if inside==house.get_meta("viewer_inside",false): return
+	house.set_meta("viewer_inside",inside)
+	show_house_phase(house,int(house.get_meta("phase",3)))

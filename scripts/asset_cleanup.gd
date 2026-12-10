@@ -5,7 +5,8 @@ const CACHE := "user://illustrated_cache_"+VERSION+"/"
 
 static func clean(source: Image) -> Image:
 	if source==null or source.is_empty(): return source
-	var image: Image=source.duplicate()
+	var image := source.duplicate() as Image
+	if image.is_compressed(): image.decompress()
 	image.convert(Image.FORMAT_RGBA8)
 	if image.has_mipmaps(): image.clear_mipmaps()
 	var original: PackedByteArray=image.get_data()
@@ -44,8 +45,8 @@ static func clean(source: Image) -> Image:
 					var j := (yy*w+xx)*4
 					if original[j+3]<220: continue
 					var m := mini(original[j],mini(original[j+1],original[j+2]))
-					var M := maxi(original[j],maxi(original[j+1],original[j+2]))
-					if m>170 and M-m<50: continue
+					var high := maxi(original[j],maxi(original[j+1],original[j+2]))
+					if m>170 and high-m<50: continue
 					nearest=j
 					distance=d
 			if nearest>=0:

@@ -102,6 +102,13 @@ static func valid(data: Dictionary) -> bool:
 	var pending_bed = data.terrain.get("bed_pending")
 	if not heights is PackedFloat32Array or not pending_bed is PackedFloat32Array or heights.size()!=pending_bed.size():
 		return false
+	var pads = data.terrain.get("lot_pads",[])
+	if not pads is Array or pads.size()>64: return false
+	for pad in pads:
+		if not pad is Dictionary or not pad.get("center") is Vector2 or not pad.get("half") is Vector2: return false
+		if not pad.get("yaw") is float or not pad.get("level") is float or not pad.get("margin") is float: return false
+		if not pad.center.is_finite() or not pad.half.is_finite() or not is_finite(pad.level) or not is_finite(pad.yaw): return false
+		if pad.half.x<.5 or pad.half.y<.5 or pad.half.x>10.0 or pad.half.y>10.0 or pad.margin<.1 or pad.margin>5.0: return false
 	for key in WORLD_FIELDS:
 		if not data.world.has(key): return false
 	for index in data.people.size():
