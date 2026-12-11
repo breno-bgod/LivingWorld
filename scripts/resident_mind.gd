@@ -6,6 +6,8 @@ const Goals=preload("res://scripts/life/goals.gd")
 const SpatialIndex=preload("res://scripts/life/spatial_index.gd")
 
 func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: float, sawyer: int) -> Dictionary:
+	if village.frontier != null:
+		return village.frontier.decide(person,village,hour,observer,storm)
 	var result := {"task":"wander","score":10.0,"reason":"Quero circular pela vila.","target":-1}
 	var adult: bool = person.age>=18.0 and person.age<65.0
 	var night := hour<6.0 or hour>=21.0

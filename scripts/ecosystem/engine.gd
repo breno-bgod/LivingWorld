@@ -10,16 +10,43 @@ var population:=Population.new()
 var visuals:=Visuals.new()
 var habitats: Dictionary={}
 var last_day:=0
-func setup(terrain,regions: Dictionary,home: Vector2,seed_value: int,day: int) -> void:
+func setup(terrain,regions: Dictionary,home: Vector2,seed_value: int,day: int,frontier: bool = false) -> void:
 	add_child(visuals)
 	visuals.terrain=terrain
 	habitats["vila_inicial"]=Habitat.create("vila_inicial",home,terrain,seed_value+83)
 	for r in regions.values():
 		habitats[r.id]=Habitat.create(r.id,r.center,terrain,int(r.seed)+83)
+	if frontier:
+		add_wild_habitats(terrain,regions,home,seed_value)
 	for h in habitats.values():
-		population.seed(h,day)
+		population.seed(h,day,not frontier,.70 if frontier else 1.0)
 		h.last_day=day
 	last_day=day
+func add_wild_habitats(terrain, regions: Dictionary, home: Vector2, seed_value: int) -> void:
+	var candidates: Array[Vector2] = []
+	for z in range(90,935,70):
+		for x in range(90,935,70):
+			if terrain.depth(x,z) < .055 and terrain.biome(x,z) in ["field","forest","mountain"]:
+				candidates.append(Vector2(x,z))
+	var centers: Array[Vector2] = [home]
+	for region in regions.values():
+		centers.append(region.center)
+	for i in range(4):
+		var best := Vector2.INF
+		var score := 0.0
+		for p in candidates:
+			var distance := INF
+			for center in centers:
+				distance = minf(distance, p.distance_squared_to(center))
+			if distance > score:
+				best = p
+				score = distance
+		if not best.is_finite() or score < 85.0*85.0:
+			break
+		centers.append(best)
+		var key := "selvagem_%d" % (i+1)
+		habitats[key] = Habitat.create(key,best,terrain,seed_value+361+97*i)
+
 func daily(regions: Dictionary,routes,day: int,rain: float,temp: float,main: Dictionary,scope: Variant=null) -> void:
 	if day<=last_day: return
 	last_day=day
@@ -80,7 +107,7 @@ func restore(data: Dictionary) -> void:
 	habitats=data.habitats.duplicate(true)
 static func valid(data: Dictionary) -> bool:
 	if data.get("version")!=1 or not data.get("habitats") is Dictionary or not data.get("next_id") is int or not data.get("last_day") is int: return false
-	if data.habitats.size()>9: return false
+	if data.habitats.size()>13: return false
 	var ids: Dictionary={}
 	for id in data.habitats:
 		var h=data.habitats[id]

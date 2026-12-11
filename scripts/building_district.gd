@@ -17,7 +17,7 @@ func setup(ground: Node3D, trees: Node3D, village_center: Vector3) -> void:
 	forest=trees
 	var entries: Array = Recipes.ENTRIES.duplicate()
 	for entry in Art.ENTRIES:
-		if FileAccess.file_exists(Illustrated.DIR+str(entry[0])+".png") or ResourceLoader.exists(Illustrated.DIR+str(entry[0])+".png"): entries.append(entry)
+		if ResourceLoader.exists(Illustrated.DIR+str(entry[0])+".png", "Texture2D"): entries.append(entry)
 	if entries.is_empty(): return
 	# Reserve 16 m cells outside the village. Do not remove trees or alter terrain.
 	var candidates: Array[Vector2] = []
@@ -91,7 +91,7 @@ func refresh(observer: Vector3, radius: float, overview: bool) -> void:
 		elif active.has(id) and (overview or gap>budget+10.0):
 			var node: Node3D=active[id]
 			node.hide()
-			if node is StaticBody3D: node.set_deferred("collision_layer",0)
+			Geo.disable_solids(node)
 			node.queue_free()
 			active.erase(id)
 
@@ -101,32 +101,15 @@ func spawn(id: String, plot: Dictionary) -> void:
 	root.collision_mask=0
 	add_child(root)
 	root.position=plot.position
+	var ground := preload("res://scripts/surface_support.gd").area(terrain, Vector2(root.position.x, root.position.z), Vector2(plot.size) * .5)
+	root.position.y = maxf(root.position.y, ground + .04)
 	var size: Vector2=plot.size
-	if Recipes.has_recipe(id):
-		var foundation_fill := maxf(.12,root.position.y-float(plot.low))
-		var base:=Geo.box(root,Vector3(0,-foundation_fill*.5,0),Vector3(size.x,foundation_fill,size.y),Color("#777264"))
-		Geo.pixel_surface(base,Color("#82745f"))
-		Geo.solid(base)
-		Recipes.build(root,id)
-		active[id]=root
-		return
-	var card := Art.place(root,id,size)
-	if card != null:
-		# Exhibition models have no procedural house shell. A low-cost shadow
-		# proxy follows the footprint rather than the tilted sprite plane.
-		var proxy := Geo.box(root,Vector3(0,1.25,0),Vector3(size.x*.82,2.5,size.y*.82),Color("#777264"))
-		proxy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	if card == null:
-		root.queue_free()
-		return
-	var shape := BoxShape3D.new()
-	shape.size=Vector3(size.x*.90,2.8,size.y*.90)
-	var collision := CollisionShape3D.new()
-	collision.shape=shape
-	collision.position.y=1.4
-	root.add_child(collision)
-	var fill := maxf(.12,root.position.y-float(plot.low))
-	var base:=Geo.box(root,Vector3(0,-fill*.5,0),Vector3(size.x,fill,size.y),Color("#777264"))
-	Geo.pixel_surface(base,Color("#82745f"))
+	var fill := maxf(.12, root.position.y - float(plot.low))
+	var base := Geo.box(root, Vector3(0,-fill*.5,0), Vector3(size.x,fill,size.y), Color("#777264"))
+	Geo.pixel_surface(base, Color("#82745f"))
 	Geo.solid(base)
-	active[id]=root
+	if Recipes.has_recipe(id):
+		Recipes.build(root, id)
+	else:
+		Art.build_exhibit(root, id, size)
+	active[id] = root

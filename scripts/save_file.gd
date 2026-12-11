@@ -1,6 +1,9 @@
 extends RefCounted
 
 const PATH := "user://living_world.save"
+const AUTOSAVE := "user://living_world.autosave"
+const FRONTIER := "user://living_world.campaign.save"
+const FRONTIER_AUTOSAVE := "user://living_world.campaign.autosave"
 const VERSION := 1
 const MAX_BYTES := 16 * 1024 * 1024
 
@@ -23,11 +26,11 @@ static func checksum(payload: PackedByteArray) -> PackedByteArray:
 	context.update(payload)
 	return context.finish()
 
-static func write(snapshot: Dictionary) -> Error:
+static func write(snapshot: Dictionary, path: String = PATH) -> Error:
 	var payload := var_to_bytes(snapshot)
 	if payload.size() + 40 > MAX_BYTES:
 		return ERR_OUT_OF_MEMORY
-	var temporary := PATH + ".tmp"
+	var temporary := path + ".tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
@@ -40,9 +43,9 @@ static func write(snapshot: Dictionary) -> Error:
 	file.close()
 	if result != OK:
 		return result
-	if not read_file(PATH).is_empty():
-		result = DirAccess.copy_absolute(PATH, PATH + ".bak")
+	if not read_file(path).is_empty():
+		result = DirAccess.copy_absolute(path, path + ".bak")
 		if result != OK:
 			return result
 	# Rename only after the replacement and the previous save are on disk.
-	return DirAccess.rename_absolute(temporary, PATH)
+	return DirAccess.rename_absolute(temporary, path)

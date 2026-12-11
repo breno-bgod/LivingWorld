@@ -1,6 +1,6 @@
 extends RefCounted
 # Clean matte contamination once per source image. Original PNGs remain intact.
-const VERSION := "pixel_v1"
+const VERSION := "painted_v2"
 const PixelStyle=preload("res://scripts/pixel_style.gd")
 const CACHE := "user://illustrated_cache_"+VERSION+"/"
 
@@ -61,14 +61,11 @@ static func clean(source: Image) -> Image:
 	return result
 
 static func load_clean(path: String) -> Texture2D:
-	var source: Image
-	# Source PNGs are tracked in Git; exported PCKs may only contain the
-	# imported texture, so use its decoded image as a fallback.
-	if FileAccess.file_exists(path):
-		source=Image.load_from_file(path)
-	elif ResourceLoader.exists(path):
-		var imported := load(path) as Texture2D
-		if imported!=null: source=imported.get_image()
+	# Resolve the imported resource in editor runs and in a packaged project.
+	if not ResourceLoader.exists(path, "Texture2D"):
+		return null
+	var imported := ResourceLoader.load(path, "Texture2D") as Texture2D
+	var source := imported.get_image() if imported != null else null
 	if source==null or source.is_empty(): return null
 	var cache_path := CACHE+path.get_file().get_basename()+"_"+source.get_data().hex_encode().sha256_text().substr(0,16)+".png"
 	var cached: Image

@@ -2,7 +2,10 @@ extends Node3D
 
 const FarmCycle = preload("res://scripts/farm_cycle.gd")
 const Geo = preload("res://scripts/geometry.gd")
-const WoodArt = preload("res://scripts/illustrated_wood.gd")
+const Wood = preload("res://scripts/world_wood.gd")
+const SurfaceSupport = preload("res://scripts/surface_support.gd")
+const WORKBENCH = preload("res://assets/village/workbench.scn")
+const BARREL = preload("res://assets/village/barrel.scn")
 const LOAD_SIZE := 4
 const SAW_TIME := 9.0
 const PLANKS_PER_LOG := 2
@@ -20,7 +23,8 @@ var mill_position: Vector3
 var granary_position: Vector3
 var field_position: Vector3
 var piles: Dictionary = {}
-var illustrated_log_piles: Array[MeshInstance3D] = []
+var stock_colliders: Dictionary = {}
+var ground_footprints: Array[Rect2] = []
 var signs: Dictionary = {}
 var mill_log: MeshInstance3D
 var sprouts: Array[MeshInstance3D] = []
@@ -28,18 +32,20 @@ var last_stock := Vector4i(-1,-1,-1,-1)
 var last_saw_input := false
 var last_preserved := -1
 
-func setup(society) -> void:
+func setup(society, scattered: bool = false) -> void:
 	village = society
 	depot_position = station(Vector2(0,5.6))
 	mill_position = station(Vector2(4.3,4.5))
 	granary_position = station(Vector2(-4.7,-4.4))
 	field_position = station(Vector2(0,-17.0))
+	if scattered:
+		field_food = 0
+		return
 	var bench := mill_position + Vector3(.85,0,0)
-	Geo.box(self,bench+Vector3(0,.66,0),Vector3(1.35,.14,.65),Color("#9b7145"))
-	for side in [-1.0,1.0]:
-		Geo.box(self,bench+Vector3(side*.49,.33,0),Vector3(.12,.66,.50),Color("#624731"))
-	Geo.box(self,bench+Vector3(0,.83,0),Vector3(.65,.055,.12),Color("#839097"))
-	mill_log = Geo.limb(self,bench+Vector3(-.55,.82,.18),bench+Vector3(.55,.82,.18),.14,.12,Color("#815331"))
+	var platform := place_prop(WORKBENCH, "BancadaDaSerraria", bench, Vector3(1.35,.73,.65))
+	Geo.box(platform, Vector3(0,.75,0), Vector3(.65,.055,.12), Color("#839097"))
+	mill_log = Wood.cylinder(platform, Vector3(0,.865,.14), 1.12, .13, Color("#815c43"), Wood.HORIZONTAL)
+	place_prop(BARREL, "BarrilDoCeleiro", granary_position + Vector3(-.90,0,-.80), Vector3(.62,.86,.62))
 	for row in [-1.0,1.0]:
 		var plot := field_position + Vector3(row*.9,0,-.8)
 		plot.y = village.terrain.height(plot.x,plot.z)
@@ -50,28 +56,54 @@ func setup(society) -> void:
 			sprouts[-1].hide()
 	for key in ["logs","boards","food","crops"]:
 		piles[key] = []
-		var at: Vector3 = {"logs":depot_position+Vector3(1.65,0,0),"boards":mill_position+Vector3(.8,0,1.0),"food":granary_position+Vector3(.7,0,0),"crops":field_position+Vector3(0,0,-.8)}[key]
-		at.y = village.terrain.height(at.x,at.z)
+		stock_colliders[key] = []
+		var at: Vector3 = {
+			"logs": depot_position + Vector3(1.96, 0, 0),
+			"boards": mill_position + Vector3(.95, 0, 1.12),
+			"food": granary_position + Vector3(1.0, 0, 0),
+			"crops": field_position + Vector3(0, 0, -.8),
+		}[key]
+		var anchor := Node3D.new()
+		anchor.name = "Stock_" + key
+		add_child(anchor)
+		var half := Vector2(.48, .65 if key in ["logs","boards"] else .22)
+		var point := Vector2(at.x, at.z)
+		if key != "crops":
+			remember_ground(point, half)
+		anchor.transform = SurfaceSupport.ground_pose(village.terrain, point, half)
 		for i in range(8):
-			var offset := Vector3(float(i%3)*.31,.13+floorf(i/3.0)*.21,0)
+			var column := float(i % 3) - 1.0
+			var level := floorf(i / 3.0)
+			var offset := Vector3(column * .28, .13 + level * .23, 0.0)
 			var item: MeshInstance3D
+			var collider: StaticBody3D
 			match key:
 				"logs":
-					item = Geo.limb(self,at+offset-Vector3(0,0,.58),at+offset+Vector3(0,0,.58),.13,.115,Color("#815331"))
+					offset.x += .055 * fposmod(level, 2.0)
+					offset.z = sin(float(i) * 9.55) * .055
+					var axis := Basis(Vector3.RIGHT, PI * .5)
+					var length := 1.18 + .08 * cos(float(i) * 3.0)
+					item = Wood.cylinder(anchor, offset, length, .132, Color("#815c43").darkened(float(i % 3) * .055), axis, .94)
+					collider = StaticBody3D.new()
+					collider.collision_mask = 0
+					anchor.add_child(collider)
+					Wood.collider(collider, length, .132, axis, offset)
 				"boards":
-					item = Geo.box(self,at+offset,Vector3(.29,.17,1.10),Color("#c68b52"))
+					offset.y = .085 + level * .17
+					item = Geo.box(anchor, offset, Vector3(.27,.17,1.10), Color("#bf9361"))
+					Geo.pixel_surface(item, Color("#bf9361"), 1)
+					collider = Geo.solid(item)
 				"food":
-					item = Geo.box(self,at+offset,Vector3(.28,.25,.32),Color("#bb9661"))
+					offset.y = .125 + level * .25
+					item = Geo.box(anchor, offset, Vector3(.27,.25,.32), Color("#aa865a"))
+					Geo.pixel_surface(item, Color("#aa865a"), 1)
+					collider = Geo.solid(item)
 				_:
-					item = Geo.ball(self,at+Vector3((-.9 if i%2==0 else .9),.18,-.9+float(i/2)*.55),.22,Color("#80a04c"),6)
+					item = Geo.ball(anchor, Vector3((-.9 if i % 2 == 0 else .9),.18,-.9+float(i/2)*.55),.22,Color("#80a04c"),6)
 			piles[key].append(item)
-	# Small stock uses the original single logs. Larger stock uses one illustrated pile.
-	var pile_anchor := depot_position+Vector3(1.96,0,0)
-	pile_anchor.y=village.terrain.height(pile_anchor.x,pile_anchor.z)
-	for i in range(4):
-		var art := WoodArt.upright(self,"wood_pile_%02d" % (i+1),pile_anchor,.65+float(i)*.075,1.05)
-		if art != null: art.hide()
-		illustrated_log_piles.append(art)
+			if collider != null:
+				collider.collision_layer = 0
+				stock_colliders[key].append(collider)
 	for key in ["depot","mill","granary","field"]:
 		var label := Label3D.new()
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -83,6 +115,36 @@ func setup(society) -> void:
 		label.position = at + Vector3(0,1.45,0)
 		signs[key] = label
 	sync_visuals()
+
+func remember_ground(point: Vector2, half: Vector2) -> void:
+	ground_footprints.append(Rect2(point - half, half * 2.0))
+
+func occupies_plant_spot(point: Vector2, clearance: float) -> bool:
+	for footprint in ground_footprints:
+		if footprint.grow(clearance).has_point(point):
+			return true
+	return false
+
+func place_prop(scene: PackedScene, prop_name: String, at: Vector3, dimensions: Vector3) -> StaticBody3D:
+	var half := Vector2(dimensions.x, dimensions.z) * .5
+	var footprint := Vector2(at.x, at.z)
+	remember_ground(footprint, half)
+	var body := StaticBody3D.new()
+	body.name = prop_name
+	body.collision_layer = Geo.STRUCTURE_LAYER
+	body.collision_mask = 0
+	add_child(body)
+	body.transform = SurfaceSupport.ground_pose(village.terrain, footprint, half, 0.0, deg_to_rad(18.0))
+	var model := scene.instantiate() as Node3D
+	body.add_child(model)
+	model.scale = dimensions
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	collider.position.y = dimensions.y * .5
+	body.add_child(collider)
+	return body
 
 func station(offset: Vector2) -> Vector3:
 	var point: Vector3 = village.center + Vector3(offset.x,0,offset.y)
@@ -136,14 +198,24 @@ func take_meal() -> bool:
 	return true
 
 func farm_work(person: Dictionary, dt: float) -> float:
-	if not nearby(person.actor.position,field_position,1.2):
-		return village.move(person,field_position,dt)
-	if not dry(field_position): return 0.0
-	var amount := mini(LOAD_SIZE,field_food)
-	if amount>0:
+	var actor = person.actor
+	if not nearby(actor.position, field_position, 1.2):
+		person.erase("farm_pick_time")
+		return village.move(person, field_position, dt)
+	if not dry(field_position) or field_food <= 0:
+		person.erase("farm_pick_time")
+		return 0.0
+	var time := float(person.get("farm_pick_time", 0.0)) + dt
+	person.farm_pick_time = time
+	actor.orient(field_position - actor.position)
+	actor.activity = "gather"
+	actor.set_work_pose(field_position + Vector3.UP * .18, time, 1.1)
+	if time >= 1.1:
+		person.erase("farm_pick_time")
+		var amount := mini(LOAD_SIZE, field_food)
 		field_food -= amount
 		person.food_cargo = amount
-		person.actor.set_carrying(true,"food")
+		actor.set_carrying(true, "food")
 	return 0.0
 
 func deliver_food(person: Dictionary,dt: float) -> float:
@@ -208,6 +280,8 @@ func take_board() -> bool:
 	return true
 
 func sync_visuals() -> void:
+	if mill_log == null:
+		return
 	var stock := Vector4i(village.timber,planks,floori(village.food),field_food)
 	if stock==last_stock and saw_input==last_saw_input and farm.preserved==last_preserved: return
 	last_stock=stock
@@ -217,20 +291,13 @@ func sync_visuals() -> void:
 	var counts := {"logs":village.timber,"boards":planks,"food":ceili(village.food/13.0),"crops":field_food}
 	for key in piles:
 		for i in piles[key].size():
-			piles[key][i].visible = i<counts[key]
-	var pile_index := clampi(floori(float(village.timber-3)/2.0),0,3) if village.timber>=3 else -1
-	var has_art := false
-	for i in range(illustrated_log_piles.size()):
-		var art := illustrated_log_piles[i]
-		if is_instance_valid(art):
-			art.visible = i==pile_index
-			has_art = has_art or art.visible
-	if has_art:
-		for item in piles["logs"]: item.hide()
+			piles[key][i].visible = i < counts[key]
+			if key != "crops":
+				stock_colliders[key][i].set_deferred("collision_layer", Geo.STRUCTURE_LAYER if i < counts[key] else 0)
 	set_sign("depot","Depósito · %d toras" % village.timber)
 	set_sign("mill","Serraria · %d tábuas%s" % [planks," · serrando" if saw_input else ""])
 	set_sign("granary","Celeiro · %d frescas · %d em conserva" % [floori(village.food),farm.preserved])
 	sync_field()
 
 func set_sign(key: String, text: String) -> void:
-	if signs[key].text!=text: signs[key].text=text
+	if signs.has(key) and signs[key].text!=text: signs[key].text=text

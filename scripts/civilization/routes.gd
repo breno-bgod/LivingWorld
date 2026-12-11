@@ -12,8 +12,9 @@ func passable(a: Vector2,b: Vector2) -> bool:
 	var previous: float=terrain.height(a.x,a.y)
 	for i in range(count+1):
 		var q:=a.lerp(b,float(i)/count)
-		if terrain.depth(q.x,q.y)>.22: return false
+		if (terrain.walking_depth(q.x,q.y) if terrain.has_method("walking_depth") else terrain.depth(q.x,q.y))>.22: return false
 		var y: float=terrain.height(q.x,q.y)
+		if terrain.has_method("bridge_height"): y=maxf(y,terrain.bridge_height(q.x,q.y))
 		if i>0 and absf(y-previous)>3.0: return false
 		previous=y
 	return true

@@ -1,6 +1,7 @@
 extends Node3D
 
 const Geo = preload("res://scripts/geometry.gd")
+const SurfaceSupport = preload("res://scripts/surface_support.gd")
 const NAME := "Posto da Salina"
 const FIELDS = ["salt_stock","coins","received_logs"]
 const STEP := 8.0
@@ -42,23 +43,24 @@ func setup(ground: Node3D, start: Vector3) -> void:
 	for i in range(2,trail.size()-1,2):
 		var heading := trail[i+1]-trail[i]
 		var at := trail[i]+Vector3(-heading.z,0,heading.x).normalized()*1.35
-		at.y = terrain.height(at.x,at.z)
-		Geo.box(self,at+Vector3(0,.44,0),Vector3(.17,.88,.17),Color("#5f4733"))
+		at.y = SurfaceSupport.area(terrain, Vector2(at.x, at.z), Vector2(.085, .085))
+		Geo.solid(Geo.box(self,at+Vector3(0,.44,0),Vector3(.17,.88,.17),Color("#5f4733")))
 		var arrow := Geo.box(self,at+Vector3(0,.89,0),Vector3(.62,.23,.12),Color("#ccaa60"))
 		arrow.rotation.y = atan2(-heading.z,heading.x)
 		Geo.ball(self,at+Vector3(0,1.03,0),.13,Color("#e4cb81"),5)
 	var root := Node3D.new()
 	add_child(root)
+	market.y = SurfaceSupport.area(terrain, Vector2(market.x, market.z), Vector2(1.42,.77))
 	root.position = market
 	Geo.solid(Geo.box(root,Vector3(0,.52,0),Vector3(2.4,.88,.92),Color("#99715c")))
 	for offset in [Vector2(-2.8,-2.6),Vector2(2.8,-2.6)]:
 		var bed := Vector3(offset.x,0,offset.y)
-		bed.y = terrain.height(market.x+bed.x,market.z+bed.z)-market.y
-		Geo.box(root,bed+Vector3(0,.09,0),Vector3(2.5,.18,1.65),Color("#817767"))
+		bed.y = SurfaceSupport.area(terrain, Vector2(market.x+bed.x, market.z+bed.z), Vector2(1.25,.825)) - market.y
+		Geo.solid(Geo.box(root,bed+Vector3(0,.09,0),Vector3(2.5,.18,1.65),Color("#817767")))
 		Geo.box(root,bed+Vector3(0,.20,0),Vector3(2.25,.055,1.39),Color("#cbd6c8"))
 	for x in [-1.05,1.05]:
-		Geo.box(root,Vector3(x,1.0,-.38),Vector3(.16,2.0,.16),Color("#755644"))
-	Geo.box(root,Vector3(0,2.02,0),Vector3(2.85,.16,1.53),Color("#578987"))
+		Geo.solid(Geo.box(root,Vector3(x,1.0,-.38),Vector3(.16,2.0,.16),Color("#755644")))
+	Geo.solid(Geo.box(root,Vector3(0,2.02,0),Vector3(2.85,.16,1.53),Color("#578987")))
 	for i in range(4):
 		Geo.box(root,Vector3(-.71+float(i)*.46,1.07,-.05),Vector3(.29,.19,.31),Color("#e6e0cb"))
 	sign = Label3D.new()
@@ -72,7 +74,7 @@ func setup(ground: Node3D, start: Vector3) -> void:
 
 func point(cell: Vector2i) -> Vector3:
 	var at := origin+Vector3(cell.x,0,cell.y)*STEP
-	at.y = terrain.height(at.x,at.z)
+	at.y = SurfaceSupport.area(terrain, Vector2(at.x, at.z), Vector2(.085, .085))
 	return at
 
 func nearby(at: Vector3, radius: float = 4.0) -> bool:

@@ -60,6 +60,22 @@ static func related(region: Dictionary,a: int,b: int) -> bool:
 	for uid in aa:
 		if uid in bb: return true
 	return false
+static func seed_frontier(region: Dictionary, terrain, day: int, number: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = region.seed
+	for i in range(number):
+		var person := create(region,25.0+float(i*7%34),i%2,"coletor",[],rng,day)
+		if i == number-1:
+			for attempt in range(28):
+				var turn := rng.randf_range(0.0,TAU)
+				var p: Vector2 = region.center + Vector2.from_angle(turn)*rng.randf_range(46.0,76.0)
+				if p.x>14 and p.y>14 and p.x<1010 and p.y<1010 and terrain.depth(p.x,p.y)<.075:
+					person["wild_home"] = p
+					break
+		Goals.choose_ambition(person)
+	if number > 3:
+		pair(region,region.people[0],region.people[1],day)
+
 static func seed_people(region: Dictionary,day: int) -> void:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=int(region.seed)

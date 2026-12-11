@@ -6,8 +6,6 @@ const CelStyle=preload("res://scripts/cel_style.gd")
 const WorldScale=preload("res://scripts/world_scale.gd")
 const PixelStyle=preload("res://scripts/pixel_style.gd")
 static var pixel_surfaces: Dictionary={}
-# Real architectural volume is the default in the playable village.
-static var geometry_houses := false
 # All meshes created in code. A shared material cache avoids duplicate resources.
 static var materials: Dictionary = {}
 static var foliage_materials: Dictionary={}
@@ -103,14 +101,14 @@ static func house(parent: Node3D, p: Vector3, variant: int) -> Node3D:
 	var depth: float = HOUSE_DEPTHS[style]
 	var wall_height: float = [2.35, 2.65, 3.75][style]
 	var roof_angle: float = [0.63, 0.32, 0.51][style]
-	var wall: Color = [Color("#cfb190"), Color("#a87852"), Color("#a6a99d")][style]
-	var tile: Color = [Color("#7f4938"), Color("#416064"), Color("#575e78")][style]
-	var beam := Color("#553b30")
+	var wall: Color = [Color("#c5ad87"), Color("#cbb593"), Color("#aab4a8")][style]
+	var tile: Color = [Color("#934e3b"), Color("#4c7770"), Color("#637586")][style]
+	var beam := Color("#6d503b")
 	root.set_meta("footprint", Vector2(width, depth))
 	root.set_meta("wall_height", wall_height)
 	root.set_meta("style", HOUSE_STYLES[style])
 	var floor_piece := box(root, Vector3(0,-.14,0), Vector3(width,.28,depth), Color("#69645b"))
-	pixel_surface(floor_piece,PixelStyle.STONE)
+	pixel_surface(floor_piece, PixelStyle.WOOD, 1)
 	floor_piece.set_meta("phase", 0)
 	solid(floor_piece)
 	var rear:=box(root, Vector3(0,wall_height*.5,-depth*.5), Vector3(width,wall_height,.16),wall)
@@ -130,7 +128,7 @@ static func house(parent: Node3D, p: Vector3, variant: int) -> Node3D:
 		var front_wall:=box(root, Vector3(side*(.47+frontage*.5),wall_height*.5,depth*.5),Vector3(frontage,wall_height,.16),wall)
 		solid(front_wall)
 		pixel_surface(front_wall,wall,3)
-		box(root, Vector3(side*(width*.5-.12),wall_height*.5,depth*.5+.09),Vector3(.16,wall_height,.17),beam)
+		solid(box(root, Vector3(side*(width*.5-.12),wall_height*.5,depth*.5+.09),Vector3(.16,wall_height,.17),beam))
 		var lens := Vector3(side*width*.32,1.48,depth*.5+.09)
 		box(root,lens,Vector3(.58,.58,.055),Color("#344954"))
 		box(root,lens+Vector3(0,-.32,.03),Vector3(.72,.09,.16),beam)
@@ -155,7 +153,7 @@ static func house(parent: Node3D, p: Vector3, variant: int) -> Node3D:
 	pixel_surface(lintel,wall,3)
 	solid(lintel)
 	for side in [-1.0,1.0]:
-		box(root,Vector3(side*.49,.97,depth*.5+.1),Vector3(.12,1.94,.19),beam)
+		solid(box(root,Vector3(side*.49,.97,depth*.5+.1),Vector3(.12,1.94,.19),beam))
 	box(root,Vector3(0,1.97,depth*.5+.1),Vector3(1.12,.16,.19),beam)
 
 	if style == 1:
@@ -181,16 +179,66 @@ static func doorstep(house: Node3D) -> Vector3:
 	return house.to_global(Vector3(0,0,footprint.y*.5+house.get_meta("entry_length", 0.0)+.65))
 
 
-static func solid(piece: MeshInstance3D) -> void:
+const STRUCTURE_LAYER := 1
+
+static func solid(piece: MeshInstance3D) -> StaticBody3D:
+	return box_collider(piece, Vector3.ZERO, (piece.mesh as BoxMesh).size)
+
+static func box_collider(parent: Node3D, center: Vector3, size: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
-	body.collision_layer = 1
+	body.position = center
+	body.collision_layer = STRUCTURE_LAYER
 	body.collision_mask = 0
 	var collider := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = (piece.mesh as BoxMesh).size
+	shape.size = size
 	collider.shape = shape
 	body.add_child(collider)
-	piece.add_child(body)
+	parent.add_child(body)
+	return body
+
+static func solid_shape(parent: Node3D, shape: Shape3D, pose: Transform3D = Transform3D.IDENTITY) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = STRUCTURE_LAYER
+	body.collision_mask = 0
+	body.transform = pose
+	parent.add_child(body)
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	body.add_child(collider)
+	return body
+
+static func capsule_for_log(length: float, radius: float) -> CapsuleShape3D:
+	var shape := CapsuleShape3D.new()
+	shape.radius = radius
+	shape.height = maxf(radius * 2.0, length)
+	return shape
+
+static func solid_log(parent: Node3D, center: Vector3, axis: Vector2, length: float, radius: float) -> StaticBody3D:
+	var direction := Vector3(axis.x, 0, axis.y).normalized()
+	var stand := Transform3D(Basis(Quaternion(Vector3.UP, direction)), center)
+	return solid_shape(parent, capsule_for_log(length, radius), parent.global_transform.affine_inverse() * stand)
+
+static func disable_solids(node: Node3D) -> void:
+	if node is PhysicsBody3D:
+		node.set_deferred("collision_layer", 0)
+	for body in node.find_children("*", "PhysicsBody3D", true, false):
+		body.set_deferred("collision_layer", 0)
+
+static func solid_support_height(actor: CharacterBody3D, ground: float, foot_radius: float) -> float:
+	var foot := actor.global_position
+	if foot.y < ground + .09:
+		return ground
+	var space := actor.get_world_3d().direct_space_state
+	var best := ground
+	var margin := foot_radius * .54
+	for offset in [Vector3.ZERO, Vector3.RIGHT * margin, Vector3.LEFT * margin, Vector3.BACK * margin, Vector3.FORWARD * margin]:
+		var point := foot + Vector3(offset)
+		var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * .095, Vector3(point.x, ground + .003, point.z), STRUCTURE_LAYER)
+		var hit := space.intersect_ray(query)
+		if not hit.is_empty() and hit.normal.y > .62:
+			best = maxf(best, hit.position.y + .014)
+	return best
 
 static func pixel_surface(piece: MeshInstance3D, color: Color, kind: int=0) -> void:
 	var key := color.to_html()+str(kind)
@@ -198,7 +246,7 @@ static func pixel_surface(piece: MeshInstance3D, color: Color, kind: int=0) -> v
 		var mat:=ShaderMaterial.new()
 		mat.shader=preload("res://shaders/pixel_masonry.gdshader")
 		mat.set_shader_parameter("stone_color",color)
-		mat.set_shader_parameter("mortar_color",color.darkened(.35))
+		mat.set_shader_parameter("mortar_color",color.darkened(.25))
 		mat.set_shader_parameter("surface_kind",kind)
 		pixel_surfaces[key]=mat
 	piece.material_override=pixel_surfaces[key]
@@ -245,17 +293,15 @@ static func foundation(house: Node3D, ground: float, approach: float, length: fl
 
 static func show_house_phase(house: Node3D, phase: int) -> void:
 	house.set_meta("phase", phase)
-	var art := house.get_node_or_null("IllustratedHouse") as MeshInstance3D
 	var ruined: bool = house.get_meta("ruined",false)
 	var inside: bool=house.get_meta("viewer_inside",false) and phase>=3 and not ruined
-	var use_art := is_instance_valid(art) and phase>=3 and not ruined and not inside and not geometry_houses
 	for piece in house.get_children():
 		if piece is MeshInstance3D:
 			var built: bool = piece.get_meta("phase", 1) <= phase
 			var shell: bool = piece.get_meta("house_shell",false)
-			var shadow_proxy: bool = use_art and shell and (piece.get_meta("roof",false) or piece.get_child_count()>0)
-			piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow_proxy else (GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if piece==art or piece.get_meta("foundation_collision",false) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
-			piece.visible = use_art if piece==art else (built and not piece.get_meta("foundation_collision",false) and (not (use_art and shell) or shadow_proxy))
+			var support_only: bool = piece.get_meta("foundation_collision", false)
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if support_only else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			piece.visible = built and not support_only
 			if inside and shell:
 				var offset: Vector3=piece.global_position-house.global_position
 				if piece.get_meta("phase",1)>=3 or offset.dot(Vector3(1.0,0.0,1.0).normalized())>.38:

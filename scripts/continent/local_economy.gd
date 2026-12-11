@@ -3,6 +3,60 @@ const Goals=preload("res://scripts/life/goals.gd")
 const Profile=preload("res://scripts/life/profile.gd")
 # Regional reserves and treasuries are independent; no access to the main
 # village inventory. Production happens only once per simulated day.
+static func frontier(region: Dictionary, day: int, rain: float) -> Array[String]:
+	var news: Array[String] = []
+	var live: Array = region.people.filter(func(p): return p.alive)
+	var workers: Array = live.filter(func(p): return Profile.working_age(p) and p.health>30)
+	if workers.is_empty():
+		return news
+	var foragers := 0
+	var woodcutters := 0
+	var building := int(region.built_lots)
+	var collecting: bool = region.food < live.size()*2
+	for person in workers:
+		var drive := Goals.choose_ambition(person)
+		if collecting and (person.id%3!=1 or building==0):
+			person.task = "coletor"
+			foragers += 1
+		elif building*3 < live.size() and (drive=="family" or person.id%2==0):
+			person.task = "lenhador"
+			woodcutters += 1
+		elif drive=="enterprise" and building > 0 and region.wood > 0:
+			person.task = "artesão"
+			region.wood -= 1
+			region.goods = mini(600,region.goods+2)
+			if region.treasury >= 1 and day%3==person.id%3:
+				region.treasury -= 1
+				person.money += 1
+				Goals.advance_ambition(person,1.0,day)
+		else:
+			person.task = "coletor"
+			foragers += 1
+	region.last_production = floori(foragers*(1.9+rain*.55)+building*.86)
+	region.food = mini(600,region.food+region.last_production)
+	region.water = mini(600,region.water+ceili(workers.size()*(.82+rain*.76)+float(building)*.90))
+	region.wood = mini(600,region.wood+woodcutters)
+	if building*3 < live.size() and building<region.lots.size() and region.wood>=3:
+		region.wood -= 3
+		region.built_lots += 1
+		news.append("%s ergueu %s e passou a abrigar mais pessoas." % [region.name,"o primeiro abrigo" if building==0 else "um novo abrigo"])
+		for p in live:
+			if not p.has("wild_home") and Goals.choose_ambition(p)=="family":
+				Goals.advance_ambition(p,1.0,day)
+	for p in live:
+		var food: bool = region.food > 0
+		var water: bool = region.water > 0
+		region.food -= int(food)
+		region.water -= int(water)
+		p.hunger = maxf(0.0,p.hunger-23.0) if food else minf(100.0,p.hunger+15.0)
+		p.health = clampf(p.health+(1.0 if food and water else -2.3)-maxf(0.0,p.hunger-65.0)*.06,0.0,100.0)
+		if not p.has("wild_home"):
+			p.happiness = clampf(p.happiness+(0.8 if food and water and region.built_lots>0 else -.6),0.0,100.0)
+	if region.food<live.size() and day%7==0:
+		news.append("%s reduziu as reservas e priorizou a coleta para enfrentar a escassez." % region.name)
+	region.food_price = clampi(roundi(4.0-region.food/maxf(1.0,live.size()*2.0)),1,5)
+	return news
+
 static func daily(region: Dictionary,day: int,rain: float,temperature: float,rng: RandomNumberGenerator) -> void:
 	var live: Array=region.people.filter(func(p): return p.alive)
 	var workers: Array=live.filter(func(p): return Profile.working_age(p) and p.health>30)

@@ -60,6 +60,8 @@ func effect_quad(parent: Node3D, shader: Shader, dimensions: Vector2) -> MeshIns
 	parent.add_child(mesh)
 	return mesh
 
+var fire_collider: StaticBody3D
+
 func ensure_pool() -> void:
 	if not lamps.is_empty(): return
 	for i in range(COUNT):
@@ -77,6 +79,11 @@ func ensure_pool() -> void:
 		fire=Node3D.new()
 		add_child(fire)
 		fire.position=fire_position
+		var stones := CylinderShape3D.new()
+		stones.radius = .63
+		stones.height = .26
+		fire_collider = Geo.solid_shape(fire, stones, Transform3D(Basis.IDENTITY, Vector3.UP * .13))
+		fire_collider.collision_layer = 0
 		for i in range(6):
 			var a=float(i)*TAU/6.0
 			Geo.ball(fire,Vector3(cos(a)*.5,.12,sin(a)*.5),.16,Color(.40,.40,.37))
@@ -100,7 +107,9 @@ func disable() -> void:
 	for light in lamps:
 		light.hide()
 		light.shadow_enabled=false
-	if is_instance_valid(fire): fire.hide()
+	if is_instance_valid(fire):
+		fire.hide()
+		fire_collider.set_deferred("collision_layer", 0)
 	if is_instance_valid(torch_flame): torch_flame.hide()
 
 func select_homes(observer: Vector3) -> void:
@@ -147,7 +156,10 @@ func sync(dt: float,t: float,observer: Vector3,facing: Vector3,solar: float,rain
 		shadow_available=false
 	var fire_on=fire_valid and darkness>.06 and rain<.70 and terrain.depth(fire_position.x,fire_position.z)<.10 and fire_position.distance_to(observer)<26.0
 	if is_instance_valid(fire):
-		fire.visible=fire_position.distance_to(observer)<26.0
+		var visible_now: bool = fire_position.distance_to(observer) < 26.0
+		if fire.visible != visible_now:
+			fire.visible = visible_now
+			fire_collider.set_deferred("collision_layer", Geo.STRUCTURE_LAYER if visible_now else 0)
 		flame.visible=fire_on
 		smoke.visible = fire_on
 		if fire_on:

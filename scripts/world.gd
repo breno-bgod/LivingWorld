@@ -1,18 +1,29 @@
 extends Node3D
-const FarmCycle = preload("res://scripts/farm_cycle.gd")
 const RegionalRoute = preload("res://scripts/regional_route.gd")
-const SocialMemory = preload("res://scripts/social_memory.gd")
+const Campaign = preload("res://scripts/frontier/campaign.gd")
+const CampaignPanel = preload("res://scripts/frontier/panel.gd")
+var campaign: Campaign
+var frontier_spawn := Vector2.ZERO
 const WorldSave = preload("res://scripts/world_save.gd")
 const Terrain = preload("res://scripts/terrain.gd")
 const ContinentalEngine=preload("res://scripts/continent/engine.gd")
 const ContinentMap=preload("res://scripts/continent/map_view.gd")
+const Exploration = preload("res://scripts/exploration.gd")
+const ExpeditionUI = preload("res://scripts/ui/expedition_ui.gd")
+const VillagePanel = preload("res://scripts/ui/village_panel.gd")
+const PlayerSurvival = preload("res://scripts/player_survival.gd")
+const SurfaceSupport = preload("res://scripts/surface_support.gd")
+const AUTOSAVE_SECONDS := 75.0
+var exploration := Exploration.new()
+var expedition_ui: ExpeditionUI
+var autosave_clock := 0.0
+var closing_game := false
 var continent: ContinentalEngine
 var continent_dialog: AcceptDialog
 const Forest = preload("res://scripts/trees.gd")
 const Actor = preload("res://scripts/actor.gd")
 const Society = preload("res://scripts/society.gd")
 const Geo = preload("res://scripts/geometry.gd")
-const IllustratedLighting = preload("res://scripts/illustrated_vegetation.gd")
 const BuildingDistrict = preload("res://scripts/building_district.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const GroundCover = preload("res://scripts/ground_cover.gd")
@@ -35,9 +46,12 @@ const SunShafts=preload("res://scripts/sun_shafts.gd")
 const LocalLights=preload("res://scripts/local_lights.gd")
 const ContactAO=preload("res://scripts/contact_ao.gd")
 @export var use_npc_vat: bool = true
+@export var skinned_characters := true
 @export var pixel_characters: bool = true
 var terrain
 var forest
+const InventoryItems = preload("res://scripts/inventory/item_catalog.gd")
+var survival := PlayerSurvival.new()
 var player
 var society
 var building_district := BuildingDistrict.new()
@@ -64,6 +78,7 @@ var moon_phase: float:
 var local_light_mode=1
 var local_lights: LocalLights
 var torch_enabled=false
+var torch_toggle: CheckButton
 var contact_ao_enabled=true
 var contact_ao=ContactAO.new()
 var indirect_enabled=true
@@ -131,10 +146,10 @@ var wake_strength=0.0
 var input_vector = Vector2.ZERO
 var touch_id = -1
 var joystick: Control
-var knob: ColorRect
+var knob: Control
 var hud: Label
+var show_simulation_telemetry := false
 var status: Label
-var inventory_label: Label
 var panel: PanelContainer
 var rotate_prompt: ColorRect
 var running = false
@@ -143,6 +158,8 @@ var action = ""
 var action_timer = 0.0
 var action_target: Dictionary = {}
 var bag: Dictionary = {}
+var loadout := preload("res://scripts/inventory/player_loadout.gd").new()
+var furnishings := preload("res://scripts/inventory/furnishings.gd").new()
 var ui_timer = 0.0
 var camera_overview = false
 var seed_value = 7241
@@ -151,18 +168,23 @@ var zoom = 18.0
 
 var salina := RegionalRoute.new()
 var landscape_effects = preload("res://scripts/landscape_effects.gd").new()
-var village_panel: PanelContainer
-var village_actions: VBoxContainer
-var village_description: Label
-var village_result := ""
+var village_panel: VillagePanel
 var discoveries: Array[String] = []
 
 func _ready() -> void:
 	var resume: Dictionary = WorldSave.pending
+	var requested_seed: int = WorldSave.next_campaign_seed
 	WorldSave.pending = {}
-	if not resume.is_empty(): seed_value = resume.data.seed
+	WorldSave.next_campaign_seed = -1
+	var interactive := get_tree().current_scene == self
+	if resume.is_empty() and requested_seed < 0 and interactive:
+		resume = WorldSave.latest(WorldSave.SaveFile.AUTOSAVE, WorldSave.SaveFile.FRONTIER_AUTOSAVE)
+	var frontier_start: bool = requested_seed >= 0 or (not resume.is_empty() and resume.data.has("frontier")) or (resume.is_empty() and interactive)
+	if not resume.is_empty():
+		seed_value = resume.data.seed
+	elif frontier_start:
+		seed_value = requested_seed if requested_seed >= 0 else randi_range(1,999999)
 	CelStyle.mode=0
-	Geo.geometry_houses=true
 	Geo.refresh_cel_materials()
 	rng.seed=seed_value
 	var env=WorldEnvironment.new()
@@ -184,6 +206,7 @@ func _ready() -> void:
 	configure_shadows()
 	terrain=Terrain.new()
 	add_child(terrain)
+	terrain.from_zero = frontier_start
 	terrain.generate(seed_value)
 	aquatic=AquaticPlants.new()
 	add_child(aquatic)
@@ -207,36 +230,58 @@ func _ready() -> void:
 	add_child(leaf_drift)
 	leaf_drift.setup(terrain,forest,seed_value)
 	player=Actor.new()
+	player.ground_sampler = terrain
+	player.foot_floor = foot_height
 	add_child(player)
-	var start: Vector2 = Terrain.VILLAGE
+	var start: Vector2 = Campaign.beginning(terrain) if frontier_start else Terrain.VILLAGE
+	frontier_spawn = start
 	player.position=Vector3(start.x,terrain.height(start.x,start.y),start.y)
-	player.setup(true,25.,Color(.20,.43,.72))
-	if pixel_characters: player.enable_pixel(25.0)
+	player.setup(true,25.,Color(.20,.43,.72),not skinned_characters)
+	if skinned_characters: player.enable_skinned(25.0)
+	elif pixel_characters: player.enable_pixel(25.0)
 	else: player.enable_wet_visual()
 	player.orient(Vector3(1,0,1))
 	society=Society.new()
 	add_child(society)
-	society.pixel_residents=pixel_characters
+	society.skinned_residents=skinned_characters
+	society.pixel_residents=pixel_characters and not skinned_characters
+	if frontier_start:
+		campaign = Campaign.new()
+		add_child(campaign)
+		campaign.setup(self)
+		society.frontier = campaign
 	society.setup(terrain,forest,player.position,seed_value,use_npc_vat)
 	society.fish_ecology=fish_ecology
 	add_child(salina)
-	salina.setup(terrain,society.center)
+	if not frontier_start:
+		salina.setup(terrain,society.center)
 	add_child(flora)
-	flora.setup(terrain,society.center,seed_value,society.houses)
-	if not resume.is_empty(): WorldSave.restore(self,resume.data)
+	flora.setup(terrain,society.center,seed_value,society.houses,scenery_occupies)
+	society.ground_flora = flora
+	add_child(furnishings)
+	furnishings.game = self
+	if not resume.is_empty():
+		WorldSave.restore(self,resume.data)
+		if campaign != null:
+			campaign.restore(resume.data.frontier)
 	terrain.defer_lot_rebuild=false
 	terrain.flush_lots()
 	add_child(building_district)
-	building_district.setup(terrain,forest,society.center)
+	if not frontier_start:
+		building_district.setup(terrain,forest,society.center)
 	continent=ContinentalEngine.new()
+	continent.visuals.skinned_residents = skinned_characters
 	add_child(continent)
-	continent.setup(terrain,forest,building_district,society.center,salina,seed_value,day)
+	continent.setup(terrain,forest,building_district,society.center,salina,seed_value,day,frontier_start)
 	if not resume.is_empty(): continent.restore(resume.data.get("continent",{}))
+	if resume.is_empty():
+		exploration.restore(terrain, PackedByteArray())
+	exploration.explore(player.position)
 	continent.chronicles.capture_home(society,society.day)
 	refresh_simulation_activity()
 	terrain.refresh_sectors(player.position,camera_overview)
 	add_child(landscape_effects)
-	landscape_effects.setup(terrain, society.center, seed_value)
+	landscape_effects.setup(terrain, society.center, seed_value, forest)
 	local_lights=LocalLights.new()
 	add_child(local_lights)
 	local_lights.setup(terrain,society,forest)
@@ -259,8 +304,11 @@ func _ready() -> void:
 	society.sync_visuals(player.position,npc_visual_radius(),camera_overview)
 	create_pixel_world()
 	create_ui()
+	if get_tree().current_scene == self: get_tree().set_auto_accept_quit(false)
 	if not resume.is_empty():
 		status.text = "Partida recuperada da cópia de segurança." if resume.backup else "Partida carregada."
+	elif campaign != null:
+		status.text = "Você chegou sem abrigo. E coleta, H bebe e P abre as obras."
 	update_ground_rain()
 	forest.update_visible(player.position)
 	flora.visible = not camera_overview
@@ -283,11 +331,22 @@ func screen_direction(v: Vector2) -> Vector3:
 	return Vector3(v.x+v.y,0,-v.x+v.y).normalized()
 
 func base_height(x: float,z: float) -> float:
-	var h=terrain.height(x,z)
-	var d=terrain.depth(x,z)
+	var h: float = terrain.height(x,z)
+	if (skinned_characters or not pixel_characters) and terrain.depth(x,z) < .04:
+		h = SurfaceSupport.area(terrain, Vector2(x,z), Vector2(.18,.18))
+	var d=terrain.walking_depth(x,z)
 	var y: float=society.walk_height(x,z,h+maxf(0,d-.95)) if is_instance_valid(society) else h+maxf(0,d-.95)
+	if campaign != null: y=maxf(y,terrain.bridge_height(x,z))
 	if is_instance_valid(continent): y=continent.visuals.walk_height(x,z,y)
 	return y
+
+func foot_height(x: float, z: float, ground: float) -> float:
+	var height: float = society.foot_height(x, z, ground)
+	if campaign != null:
+		height = maxf(height,terrain.bridge_height(x,z))
+	if is_instance_valid(continent):
+		height = continent.visuals.walk_height(x, z, height)
+	return height
 
 func set_cel_style(index: int) -> void:
 	cel_mode=clampi(index,0,2)
@@ -348,6 +407,27 @@ func update_outline() -> void:
 	outline_material.set_shader_parameter("fog_end",atmosphere.fog_depth_end)
 	outline_material.set_shader_parameter("mist_color",atmosphere.fog_light_color)
 
+func scenery_occupies(point: Vector2, clearance: float) -> bool:
+	if furnishings.occupies(point, clearance):
+		return true
+	if campaign != null:
+		for work in campaign.works.records:
+			if work.complete and work.kind not in ["road","bridge"] and point.distance_to(work.a)<1.55+clearance:
+				return true
+	if society.economy.occupies_plant_spot(point, clearance) or forest.occupies_plant_spot(point, clearance):
+		return true
+	for home in society.houses:
+		var half: Vector2 = home.get_meta("footprint") * .5 + Vector2.ONE * clearance
+		var local: Vector3 = home.to_local(Vector3(point.x,home.position.y,point.y))
+		if absf(local.x) < half.x and absf(local.z) < half.y:
+			return true
+	for plot in building_district.plots.values():
+		var at: Vector3 = plot.position
+		var half: Vector2 = plot.size * .5 + Vector2.ONE * clearance
+		if absf(point.x - at.x) < half.x and absf(point.y - at.z) < half.y:
+			return true
+	return false
+
 func update_camera(dt: float) -> void:
 	var target=player.position+Vector3(0,.9,0)
 	if camera_overview:
@@ -366,7 +446,7 @@ func _physics_process(dt: float) -> void:
 	var window_size=DisplayServer.window_get_size()
 	var portrait=window_size.y>window_size.x
 	rotate_prompt.visible=portrait
-	if portrait or paused or village_panel.visible or (is_instance_valid(building_catalog) and building_catalog.visible) or (is_instance_valid(continent_dialog) and continent_dialog.visible): return
+	if portrait or paused or gameplay_overlay_open(): return
 	var v=input_vector
 	if not menu_open:
 		var keyboard=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
@@ -386,8 +466,8 @@ func _physics_process(dt: float) -> void:
 		society.flood_debris.clear()
 	var old=player.position
 	body_actions.advance(dt)
-	var depth: float=terrain.depth(old.x,old.z)
-	var run=running or Input.is_physical_key_pressed(KEY_SHIFT)
+	var depth: float=terrain.walking_depth(old.x,old.z)
+	var run: bool = survival.can_sprint() and (running or Input.is_physical_key_pressed(KEY_SHIFT))
 	var desired=Vector3.ZERO
 	if v.length()>.1 and not menu_open and action=="" and body_actions.state not in ["trip","land","fight","dive"]:
 		var angle=snappedf(atan2(v.y,v.x),PI/4)
@@ -403,7 +483,7 @@ func _physics_process(dt: float) -> void:
 		desired=body_actions.direction*3.0/rate
 	var attempted: float=desired.length()*rate*dt
 	player.velocity=desired*rate
-	if desired.length_squared()>.000001: player.move_and_slide()
+	player.move_and_slide()
 	var actual:=Vector2(player.position.x-old.x,player.position.z-old.z).length()
 	if run and depth<.35 and body_actions.state=="" and body_actions.cooldown<=0.0 and attempted>.025 and actual<attempted*.28:
 		var hit_wall:=false
@@ -414,8 +494,10 @@ func _physics_process(dt: float) -> void:
 	player.position.x=clampf(player.position.x,2,1022)
 	player.position.z=clampf(player.position.z,2,1022)
 	terrain.refresh_sectors(player.position,camera_overview)
-	var now_depth: float=terrain.depth(player.position.x,player.position.z)
-	var ground:=base_height(player.position.x,player.position.z)
+	var now_depth: float=terrain.walking_depth(player.position.x,player.position.z)
+	var ground := base_height(player.position.x, player.position.z)
+	if now_depth < .45:
+		ground = Geo.solid_support_height(player, ground, Actor.WorldScale.ADULT_RADIUS * player.size_factor)
 	if body_actions.state=="" and now_depth<.45 and old.y-ground>.24:
 		body_actions.enter("fall",.4)
 		body_actions.vertical_speed=0.0
@@ -427,14 +509,14 @@ func _physics_process(dt: float) -> void:
 			body_actions.reset()
 		elif dy<=0.0 and next_y<=ground:
 			player.position.y=ground
-			body_actions.land()
+			land_player()
 		else:
 			var hit=player.move_and_collide(Vector3(0,dy,0))
 			if hit!=null:
 				if dy>0.0:
 					body_actions.enter("fall",.4)
 					body_actions.vertical_speed=0.0
-				else: body_actions.land()
+				else: land_player()
 	elif body_actions.state=="dive":
 		if now_depth>1.1:
 			player.position.y=maxf(terrain.height(player.position.x,player.position.z)+.12,ground-.48*sin(body_actions.progress()*PI))
@@ -449,16 +531,29 @@ func _physics_process(dt: float) -> void:
 		player.position.y+=terrain.wave_lift(player.position.x,player.position.z,world_time,storm)
 	if action=="":
 		player.activity=body_actions.state if body_actions.state!="" else ("swim" if now_depth>1.1 else "idle")
+	player.position.y = maxf(player.position.y, terrain.height(player.position.x, player.position.z))
+	exploration.explore(player.position)
 	player.pose_progress=body_actions.progress()
-	if body_actions.state=="fight" and not body_actions.struck and body_actions.elapsed>=.18:
+	if body_actions.state=="fight" and not body_actions.struck and body_actions.elapsed>=body_actions.FIGHT_CONTACT:
 		body_actions.struck=true
 		resolve_punch()
 	var traveled=Vector2(player.position.x-old.x,player.position.z-old.z).length()
 	wake_strength=lerpf(wake_strength,clampf(traveled/maxf(sim_dt,.001),0.0,1.0)*smoothstep(.12,.7,now_depth),1.0-exp(-sim_dt*6.0))
+	update_player_work_pose(sim_dt)
+	var effort := .32 if now_depth > 1.1 else 0.0
+	if traveled > .003 and v.length() > .1:
+		effort = (1.12 if run else .72) if now_depth > 1.1 else (1.0 if run else 0.0)
+	var resting: bool = v.length() <= .1 and traveled < .003 and action == "" and body_actions.state == "" and now_depth < .35
+	survival.advance(sim_dt, effort, resting, temperature())
+	if survival.health <= 0.0:
+		recover_player()
+		return
+	if campaign != null:
+		campaign.update_player(sim_dt,traveled)
 	player.animate(sim_dt,traveled,run)
 	update_action(sim_dt)
 	forest.simulate(sim_dt)
-	if continent.scheduler.home_active(): society.simulate(sim_dt,clock/60.,player.position,storm,npc_visual_radius()+12.0,camera_overview)
+	if campaign != null or continent.scheduler.home_active(): society.simulate(sim_dt,clock/60.,player.position,storm,npc_visual_radius()+12.0,camera_overview)
 	weather.update(sim_dt,sim_dt,day,clock,terrain,seed_value)
 	update_ground_rain()
 	update_fog(dt)
@@ -468,13 +563,16 @@ func _physics_process(dt: float) -> void:
 	update_character_weather(sim_dt,clampf(solar_energy,.12,1.0))
 	landscape_effects.sync(dt, world_time, player.position, solar_energy, rain_amount, storm, temperature(), clock / 60.0, camera_overview)
 	wind.update(world_time,storm)
+	if traveled > .003 and body_actions.state not in ["jump", "fall", "dive"]:
+		terrain.record_foot_traffic(old, player.position)
+	terrain.traffic.tick(dt, sim_dt)
 	ground_cover.update_motion(old,player.position,world_time,wind.velocity)
 	flora.update_motion(player.position,wind.velocity,world_time)
 	forest.update_visible(player.position)
 	building_district.refresh(player.position,detail_radius,camera_overview)
-	continent.tick(player.position,dt,camera_overview,clock/60.0,clampf(solar_energy,.12,1.0))
 	flora.visible = not camera_overview
 	if flora.visible: flora.refresh(player.position)
+	continent.tick(player.position,dt,camera_overview,clock/60.0,clampf(solar_energy,.12,1.0))
 	sun_shafts.sync(dt,world_time,player.position,solar_direction,sun.light_color,solar_energy,fog_strength,storm,shaft_mode,camera_overview,detail_radius)
 	local_lights.sync(dt,world_time,player.position,player.facing,solar_energy,rain_amount,storm,local_light_mode,torch_enabled,camera_overview,shadow_mode==2)
 	contact_ao.sync(dt,contact_ao_enabled and not camera_overview,player.position,terrain,forest,society)
@@ -491,7 +589,7 @@ func _physics_process(dt: float) -> void:
 	update_camera(dt)
 	update_outline()
 	reflection.sync(camera,player.position,dt,reflections_enabled and not (fog_culling and fog_strength>.72),camera_overview,atmosphere)
-	if continent.scheduler.home_active(): society.sync_visuals(player.position,npc_visual_radius(),camera_overview)
+	if campaign != null or continent.scheduler.home_active(): society.sync_visuals(player.position,npc_visual_radius(),camera_overview)
 	ui_timer+=dt
 	if ui_timer>.25:
 		ui_timer=0.
@@ -537,7 +635,7 @@ func update_fog(dt: float,immediate: bool=false) -> void:
 	var active=fog_mode!=0 and fog_strength>.005 and not camera_overview
 	atmosphere.fog_enabled=active
 	atmosphere.fog_mode=Environment.FOG_MODE_DEPTH
-	atmosphere.fog_density=clampf(fog_strength*.58,0.0,.82) if fog_mode==1 else clampf(fog_strength,0.0,.90)
+	atmosphere.fog_density=clampf(fog_strength*.36,0.0,.82) if fog_mode==1 else clampf(fog_strength,0.0,.90)
 	# Depth fog varies along the view direction, not horizontal distance.
 	atmosphere.fog_depth_begin=120.0-maxf(3.0,zoom*.18)
 	atmosphere.fog_depth_end=120.0+maxf(13.0,zoom*.58)
@@ -603,13 +701,12 @@ func configure_shadows() -> void:
 func update_atmosphere() -> void:
 	sky.update(day,clock,storm,moon_enabled)
 	var day_light := sky.daylight
-	IllustratedLighting.update_lighting(day_light,storm,rain_amount)
 	var horizon := sky.horizon
 	var zenith := sky.zenith
 	var sunlight := sky.sunlight
 	if atmosphere:
 		atmosphere.background_color=horizon
-		var ambient=Color(.36,.43,.62).lerp(Color(.80,.86,.84),day_light).lerp(Color(.58,.63,.70),storm*.45)
+		var ambient=Color("#607395").lerp(Color("#b1c4c6"),day_light).lerp(Color("#99a9b5"),storm*.33)
 		if indirect_enabled:
 			var ground: Color=terrain.ground_color(player.position.x,player.position.z)
 			ambient=ambient.lerp(ground.lerp(ambient,.45),day_light*.30*(1.0-storm*.55))
@@ -624,8 +721,8 @@ func update_atmosphere() -> void:
 	sun.light_color=Color(.55,.70,1.0) if moon_active else sunlight
 	sun.light_energy=moon_energy if moon_active else solar_energy
 	sun.shadow_enabled=shadow_mode>0 and not camera_overview and maxf(solar_energy,moon_energy)>.035
-	sun.shadow_opacity=lerpf(.88,.34,storm)
-	sun.shadow_blur=lerpf(.25,.65,storm)
+	sun.shadow_opacity=lerpf(.77,.46,storm)
+	sun.shadow_blur=lerpf(.20,.53,storm)
 	if terrain.water_material:
 		var mat: ShaderMaterial=terrain.water_material
 		mat.set_shader_parameter("world_time",fmod(world_time,8192.0))
@@ -694,27 +791,26 @@ func temperature() -> float:
 	return weather.temperature(day)
 
 func begin_body_action(kind: String) -> void:
-	if paused or menu_open or camera_overview or village_panel.visible or action!="" or body_actions.state!="": return
-	if is_instance_valid(building_catalog) and building_catalog.visible: return
-	if is_instance_valid(continent_dialog) and continent_dialog.visible: return
+	if paused or interface_open() or camera_overview or action!="" or body_actions.state!="": return
 	var depth: float=terrain.depth(player.position.x,player.position.z)
 	match kind:
 		"jump":
 			if depth>.45: return
-			body_actions.jump()
+			if spend_player_energy(kind): body_actions.jump()
 		"dive":
 			var ahead: Vector3=player.position+player.facing*1.5
 			if depth<=1.1 and terrain.depth(ahead.x,ahead.z)<=1.1:
 				status.text="Aproxime-se de água profunda."
 				return
-			body_actions.enter("dive",.80,player.facing)
+			if spend_player_energy(kind): body_actions.enter("dive",.80,player.facing)
 		"fight":
 			if depth>.45: return
-			body_actions.enter("fight",.48,player.facing)
+			if spend_player_energy(kind): body_actions.enter("fight",body_actions.FIGHT_DURATION,player.facing)
 
 func resolve_punch() -> void:
 	var nearest: Dictionary={}
-	var best:=1.35
+	var sword := loadout.has_equipped("Espada curta", bag)
+	var best := 1.82 if sword else 1.35
 	for p in society.people:
 		if not p.alive or p.age<18.0 or not is_instance_valid(p.actor): continue
 		var delta: Vector3=p.actor.global_position-player.global_position
@@ -729,63 +825,322 @@ func resolve_punch() -> void:
 	if nearest.is_empty():
 		status.text="Golpe no ar."
 		return
-	nearest.energy=maxf(0.0,float(nearest.energy)-5.0)
+	var can_parry: bool = nearest.energy >= 26.0 and best <= 1.35
+	nearest.energy = maxf(0.0, float(nearest.energy)-(13.0 if sword else 5.0))
 	nearest.actor.react("hurt",.55)
 	nearest.actor.orient(player.position-nearest.actor.position)
 	society.sandbox.remember(nearest,"Fui agredido pelo jogador.",-2)
 	nearest.task="avoid_player"
 	nearest.decision_wait=1.0
-	status.text="Golpe atingiu %s." % nearest.name
+	status.text = ("Espada atingiu %s." if sword else "Golpe atingiu %s.") % nearest.name
+	if can_parry:
+		var harm := take_combat_hit(8.0)
+		status.text = "%s revidou · −%d de vida" % [nearest.name, harm]
+
+const ACTION_KEYS := {"chop":"C", "gather":"E", "fish":"F"}
+const ACTION_NAMES := {"chop":"Cortar", "gather":"Coletar", "fish":"Pescar"}
+const ACTION_PROGRESS := {"chop":"Cortando", "gather":"Coletando", "fish":"Pescando"}
+
+func action_candidate(kind: String) -> Dictionary:
+	match kind:
+		"gather":
+			var log_record: Dictionary = forest.nearest(player.position, 3.0, "fallen")
+			if not log_record.is_empty():
+				return {"target":log_record, "point":Vector3(log_record.x, player.position.y, log_record.z), "name":"Tronco caído", "fallen":true}
+			var plant: Dictionary = flora.nearby(player.position)
+			if not plant.is_empty():
+				return {"target":plant, "point":plant.point, "name":plant.kind}
+		"chop":
+			var tree: Dictionary = forest.nearest(player.position, 3.0)
+			if not tree.is_empty():
+				return {"target":tree, "point":Vector3(tree.x, player.position.y, tree.z), "name":"Árvore"}
+		"fish":
+			var point := nearby_water()
+			if point.is_finite():
+				return {"target":{"water":Vector2(point.x, point.z)}, "point":point, "name":"Margem para pescar"}
+	return {}
+
+func interaction_hint() -> Dictionary:
+	if paused or camera_overview or body_actions.state != "" or terrain.depth(player.position.x, player.position.z) > .45:
+		return {}
+	var chest: Dictionary = furnishings.nearest_chest()
+	if not chest.is_empty() and furnishings.pending.is_empty() and (campaign == null or campaign.placement.is_empty()):
+		return {"kind":"chest", "name":"Baú de madeira"}
+	var closest := {}
+	var distance := INF
+	for kind in ["gather", "chop", "fish"]:
+		var candidate := action_candidate(kind)
+		if not candidate.is_empty():
+			var gap: float = player.position.distance_squared_to(candidate.point)
+			if gap < distance:
+				distance = gap
+				closest = {"kind":kind, "name":candidate.name}
+	return closest
+
+func action_duration(kind: String, target: Dictionary) -> float:
+	match kind:
+		"chop":
+			var duration := clampf(forest.tree_height(target)*.9, 5., 22.) if not target.is_empty() else 5.0
+			return duration*.62 if loadout.has_equipped("Machado de lenhador", bag) else duration
+		"fish": return 5.2 if loadout.has_equipped("Vara de pesca", bag) else 8.0
+		_: return 1.1
 
 func begin_action(kind: String) -> void:
-	if body_actions.state!="": return
-	if action==kind:
-		action=""
-		player.activity="idle"
+	if kind == "chest":
+		try_open_chest()
 		return
-	action_target={}
-	if terrain.depth(player.position.x,player.position.z)>.45:
-		status.text="Volte à terra firme."
+	if kind == "gather" and not furnishings.pending.is_empty() and not interface_open() and not paused and action.is_empty() and body_actions.state.is_empty():
+		status.text = furnishings.confirm()
 		return
-	if village_panel.visible or menu_open:
-		return
-	if kind=="gather":
-		var log_record: Dictionary = forest.nearest(player.position, 3.0, "fallen")
-		if not log_record.is_empty():
-			var collected: int = forest.take_log(log_record)
-			action_target = {}
-			action = ""
-			player.activity = "idle"
-			bag["Madeira"] = int(bag.get("Madeira", 0)) + collected
-			status.text = "+%d Madeira" % collected
+	if campaign != null and kind=="gather" and not interface_open() and not paused and not camera_overview and action=="" and body_actions.state=="":
+		if not campaign.placement.is_empty():
+			status.text = campaign.mark(campaign.aiming_point(false))
 			return
-	if kind=="chop":
-		action_target=forest.nearest(player.position,3.0)
-		if action_target.is_empty(): status.text="Aproxime-se de uma árvore."; return
-		player.orient(Vector3(action_target.x-player.position.x,0,action_target.z-player.position.z))
-		action_timer=clampf(forest.tree_height(action_target)*.9,5.,22.)
-	elif kind=="fish":
-		var found=false
-		for i in range(16):
-			var q=player.position+Vector3(cos(i*TAU/16.),0,sin(i*TAU/16.))*3.5
-			if terrain.depth(q.x,q.z)>.35:
-				found=true
-				action_target={"water":Vector2(q.x,q.z)}
-				player.orient(q-player.position)
-				break
-		if not found: status.text="Aproxime-se da margem."; return
-		action_timer=8.
+		if try_open_chest() or campaign.begin_labor() or campaign.harvest():
+			return
+	if campaign == null and kind == "gather" and try_open_chest():
+		return
+	if paused or camera_overview or interface_open() or body_actions.state != "" or not ACTION_KEYS.has(kind):
+		return
+	if action == kind:
+		action = ""
+		action_target = {}
+		player.activity = "idle"
+		status.text = "Ação cancelada."
+		return
+	if terrain.depth(player.position.x, player.position.z) > .45:
+		status.text = "Volte à terra firme."
+		return
+	var candidate := action_candidate(kind)
+	if candidate.is_empty():
+		match kind:
+			"chop": status.text = "Aproxime-se de uma árvore."
+			"fish": status.text = "Aproxime-se da margem."
+			"gather":
+				var plant: Dictionary = flora.nearby(player.position, false)
+				status.text = "Aproxime-se de uma planta ou pedra." if plant.is_empty() else "%s ainda não está pronto para colher." % plant.kind
+		return
+	if not spend_player_energy(kind):
+		return
+	var point: Vector3 = candidate.point
+	player.orient(point - player.position)
+	if candidate.get("fallen", false):
+		var collected: int = forest.take_log(candidate.target)
+		action_target = {}
+		action = ""
+		player.activity = "idle"
+		bag["Madeira"] = int(bag.get("Madeira", 0)) + collected
+		status.text = "+%d Madeira" % collected
+		return
+	action_target = candidate.target
+	action_timer = action_duration(kind, action_target)
+	action = kind
+	player.action_phase = 0.0
+	player.activity = kind
+	status.text = ACTION_PROGRESS[kind]
+func spend_player_energy(kind: String) -> bool:
+	if survival.spend(kind):
+		return true
+	status.text = "Pouca energia. Pare para descansar."
+	return false
+
+func land_player() -> void:
+	var damage := survival.land(body_actions.vertical_speed)
+	body_actions.land()
+	if damage > 0:
+		status.text = "Queda forte · −%d de vida" % damage
+
+func recover_player() -> void:
+	survival.recover_after_collapse()
+	var start: Vector2 = frontier_spawn if campaign != null else Terrain.VILLAGE
+	if campaign != null and campaign.player_camp>=0:
+		var camp: Dictionary = campaign.camps[campaign.player_camp]
+		var refuge := campaign.dry_position(camp.center,frontier_spawn)
+		start = Vector2(refuge.x,refuge.z)
+	player.position = Vector3(start.x, base_height(start.x, start.y), start.y)
+	player.velocity = Vector3.ZERO
+	player.activity = "idle"
+	player.reach_target = Vector3.INF
+	body_actions.reset()
+	action = ""
+	action_timer = 0.0
+	action_target = {}
+	running = false
+	reset_movement_input()
+	status.text = "Você desmaiou e acordou em terra firme. Procure água e comida." if campaign != null else "Você desmaiou e acordou na vila. Procure água e comida."
+
+func nearby_water(fresh_only: bool = false) -> Vector3:
+	for i in range(16):
+		var angle := i * TAU / 16.0
+		var point: Vector3 = player.position + Vector3(cos(angle), 0, sin(angle)) * 3.5
+		if terrain.depth(point.x, point.z) > .35 and (not fresh_only or terrain.sample(terrain.factors, point.x, point.z) >= .65):
+			return point
+	return Vector3.INF
+
+func consume_from_bag(item: String) -> String:
+	var is_water := item == PlayerSurvival.WATER_ITEM
+	if not is_water and not PlayerSurvival.FOOD.has(item):
+		return "Este item não pode ser consumido."
+	var amount := int(bag.get(item, 0))
+	if amount < 1:
+		return "Esse item acabou."
+	if action != "" or body_actions.state != "":
+		return "Termine a ação atual antes de consumir um item."
+	if terrain.depth(player.position.x, player.position.z) > .45:
+		return "Fique em terra firme para consumir um item."
+	if is_water:
+		if survival.hydration >= PlayerSurvival.CAPACITY - .1:
+			return "Você já está hidratado."
+		survival.drink()
 	else:
-		action_target=flora.nearby(player.position)
-		if action_target.is_empty():
-			var plant: Dictionary = flora.nearby(player.position,false)
-			status.text="Aproxime-se de uma planta ou pedra." if plant.is_empty() else "%s ainda não está pronto para colher." % plant.kind
+		if survival.food >= PlayerSurvival.CAPACITY - .1:
+			return "Você já está saciado."
+		survival.eat(item)
+	if amount == 1:
+		bag.erase(item)
+	else:
+		bag[item] = amount - 1
+	return "Você bebeu água." if is_water else "Você comeu %s." % item.to_lower()
+
+func refresh_inventory_gear() -> void:
+	if is_instance_valid(player.skinned):
+		player.skinned.set_inventory_gear(loadout.equipped)
+
+func use_inventory_item(item: String, from_shortcut: bool = false) -> String:
+	var result := ""
+	if int(bag.get(item, 0)) <= 0:
+		result = "Esse item acabou."
+	elif InventoryItems.is_food(item):
+		result = consume_from_bag(item)
+	elif paused or action != "" or body_actions.state != "":
+		result = "Termine a ação atual antes de usar esse item."
+	elif InventoryItems.EQUIPMENT.has(item):
+		var use_action: String = InventoryItems.EQUIPMENT[item].get("action", "")
+		if from_shortcut and loadout.has_equipped(item, bag) and not use_action.is_empty():
+			if use_action == "fight":
+				begin_body_action(use_action)
+			else:
+				begin_action(use_action)
+			return status.text
+		result = loadout.equip(item, bag)
+		refresh_inventory_gear()
+	elif InventoryItems.FURNITURE.has(item):
+		close_hud_panels()
+		if campaign != null:
+			campaign.cancel_placement()
+		furnishings.pending = item
+		result = "Aponte para o local · E posiciona %s · Esc cancela" % item.to_lower()
+	else:
+		result = "%s · %d na mochila" % [item, bag[item]]
+	status.text = result
+	expedition_ui.refresh_shortcuts()
+	return result
+
+func craft_inventory_item(item: String) -> String:
+	if paused or action != "" or body_actions.state != "":
+		return "Termine a ação atual antes de fabricar."
+	var recipe: Dictionary = InventoryItems.RECIPES.get(item, {})
+	if recipe.is_empty():
+		return "Receita indisponível."
+	if terrain.depth(player.position.x, player.position.z) > .15:
+		return "Volte à terra firme para fabricar."
+	if recipe.get("workshop", false) and not inventory_workshop_near():
+		return "Aproxime-se de uma oficina pronta."
+	for material in recipe.needs:
+		if int(bag.get(material, 0)) < int(recipe.needs[material]):
+			return "Falta %s para fabricar %s." % [material.to_lower(), item.to_lower()]
+	for material in recipe.needs:
+		bag[material] -= int(recipe.needs[material])
+		if bag[material] <= 0:
+			bag.erase(material)
+	add_item(item)
+	return "Fabricado · %s" % item
+
+func inventory_workshop_near() -> bool:
+	if campaign != null:
+		var point := campaign.player_point()
+		return campaign.works.records.any(func(work):
+			return work.kind == "workshop" and work.complete and point.distance_to(work.a) < 4.0
+		)
+	return player.position.distance_to(society.depot()) < 7.0
+
+func can_trade_inventory() -> bool:
+	if campaign != null:
+		return campaign.near_camp(campaign.player_point(), 11.0) >= 0 or not continent.nearby(player.position, 11.0).is_empty()
+	return player.position.distance_to(society.depot()) < 11.0 or not continent.nearby(player.position, 11.0).is_empty()
+
+func buy_inventory_leather() -> String:
+	if not can_trade_inventory():
+		return "Aproxime-se de um acampamento ou povoado."
+	if society.sandbox.coins < 2:
+		return "O couro custa duas moedas."
+	society.sandbox.coins -= 2
+	if campaign != null:
+		var id := campaign.near_camp(campaign.player_point(), 11.0)
+		if id >= 0:
+			campaign.camps[id].coins += 2
+		else:
+			var market: Dictionary = continent.nearby(player.position, 11.0)
+			market.treasury += 2
+	else:
+		society.treasury += 2
+	add_item("Couro")
+	return "Comprado · Couro"
+
+func take_combat_hit(amount: float) -> int:
+	var impact := maxi(1, roundi(amount*(1.0-loadout.protection(bag))))
+	survival.health = maxf(0, survival.health-impact)
+	player.react("hurt", .4)
+	return impact
+
+func eat_carried_food() -> void:
+	if interface_open():
+		return
+	for item in PlayerSurvival.FOOD:
+		if int(bag.get(item, 0)) > 0:
+			status.text = consume_from_bag(item)
 			return
-		player.orient(action_target.point-player.position)
-		action_timer=1.1
-	action=kind
-	player.activity=kind
-	status.text={"chop":"Cortando...","fish":"Pescando...","gather":"Coletando..."}[kind]
+	status.text = "Colha frutas para comer. Abra a mochila com B."
+
+func drink_water() -> void:
+	if interface_open() or action != "" or body_actions.state != "":
+		return
+	if survival.hydration >= PlayerSurvival.CAPACITY - .1:
+		status.text = "Você já está hidratado."
+		return
+	if terrain.depth(player.position.x, player.position.z) > .45:
+		status.text = "Volte à margem para beber."
+		return
+	var economy = society.economy
+	if campaign == null and economy.nearby(player.position, economy.granary_position, 4.0) and economy.dry(economy.granary_position) and society.water >= 1.0:
+		society.water -= 1.0
+		survival.drink()
+		status.text = "Você bebeu água do celeiro."
+	elif nearby_water(true).is_finite():
+		survival.drink()
+		status.text = "Você bebeu água doce."
+	elif int(bag.get(PlayerSurvival.WATER_ITEM, 0)) > 0:
+		status.text = consume_from_bag(PlayerSurvival.WATER_ITEM)
+	else:
+		status.text = "Procure uma margem de água doce." if campaign != null else "Beba no celeiro ou numa margem de água doce."
+
+func update_player_work_pose(dt: float) -> void:
+	if action.is_empty():
+		player.set_work_pose(Vector3.INF, 0.0, 0.0)
+		return
+	var target := Vector3.INF
+	match action:
+		"gather":
+			target = action_target.get("point", Vector3.INF)
+			if target.is_finite():
+				target.y += .18 if action_target.get("kind", "") in ["Pedra", "Morango silvestre"] else .52
+		"chop":
+			target = Vector3(action_target.x, base_height(action_target.x, action_target.z) + .88, action_target.z)
+		"fish":
+			var point: Vector2 = action_target.get("water", Vector2(player.position.x, player.position.z))
+			target = Vector3(point.x, terrain.water_level(point.x, point.y) + .015, point.y)
+	var duration := action_duration(action, action_target)
+	player.set_work_pose(target, duration - action_timer + dt, duration)
 
 func update_action(dt: float) -> void:
 	if action=="": return
@@ -805,8 +1160,13 @@ func update_action(dt: float) -> void:
 			status.text="Nenhum peixe fisgado. Tente outra margem."
 	elif action=="gather":
 		var crop: String = flora.collect(action_target)
-		if not crop.is_empty(): add_item(crop)
-		else: status.text="O recurso já não está disponível."
+		if not crop.is_empty():
+			add_item(crop)
+			if crop == "Pedra" and loadout.has_equipped("Picareta", bag):
+				bag[crop] += 1
+				status.text = "+2 Pedra · Picareta"
+		else:
+			status.text = "O recurso já não está disponível."
 	action=""
 	player.activity="idle"
 
@@ -818,7 +1178,10 @@ func advance_day() -> void:
 	if is_instance_valid(continent): nature_scope=continent.scheduler.activation.active_sectors
 	forest.daily(day, rainfall(), temperature(),nature_scope)
 	fish_ecology.daily(day, temperature(), rainfall(), terrain.sediment_load,nature_scope)
-	if not is_instance_valid(continent) or continent.scheduler.home_active(): society.daily(day, rainfall(), temperature())
+	if campaign != null:
+		campaign.day_start(society,day,rainfall())
+	if campaign != null or not is_instance_valid(continent) or continent.scheduler.home_active():
+		society.daily(day, rainfall(), temperature())
 	salina.daily()
 	if is_instance_valid(continent):
 		var main: Dictionary={}
@@ -826,15 +1189,19 @@ func advance_day() -> void:
 			var live: int=society.people.filter(func(p): return p.alive).size()
 			var workers: int=society.people.filter(func(p): return p.alive and p.age>=18 and p.age<65 and p.health>40).size()
 			main={"live":live,"workers":workers,"houses":society.houses.size(),"food":society.food}
-		continent.advance_day(day,rainfall(),temperature(),main)
-		if continent.scheduler.home_active():
+		continent.advance_day(day,rainfall(),temperature(),main,campaign != null)
+		if campaign != null:
+			campaign.record_regional_events()
+		if campaign == null and continent.scheduler.home_active():
 			society.food+=continent.ecosystem.claim_home(day)
 			continent.chronicles.capture_home(society,day)
 
 func rest_at_home(house: Node3D) -> String:
 	if house.get_meta("ruined", false) or terrain.depth(house.position.x, house.position.z) > 0.18:
 		return "A casa precisa estar seca e habitável."
-	world_time += 1440.0 - clock + 420.0
+	var overnight: float = 1440.0 - clock + 420.0
+	survival.sleep(overnight)
+	world_time += overnight
 	clock = 420.0
 	advance_day()
 	update_hud()
@@ -860,164 +1227,63 @@ func update_discoveries() -> void:
 		discoveries.append(place)
 
 func create_village_panel(root: Control) -> void:
-	village_panel = PanelContainer.new()
+	village_panel = VillagePanel.new()
 	root.add_child(village_panel)
-	village_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	village_panel.offset_left = -270
-	village_panel.offset_right = 270
-	village_panel.offset_top = -270
-	village_panel.offset_bottom = 270
-	var body := VBoxContainer.new()
-	village_panel.add_child(body)
-	button(body, "Voltar ao mundo [V]", toggle_village)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(scroll)
-	village_actions = VBoxContainer.new()
-	village_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(village_actions)
-	village_description = Label.new()
-	village_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	village_actions.add_child(village_description)
-	village_panel.hide()
+	village_panel.setup(self, root)
 
 func toggle_village() -> void:
+	if campaign != null:
+		show_campaign(1)
+		return
 	if village_panel.visible:
 		village_panel.hide()
+		expedition_ui.tick()
 		return
-	if menu_open:
-		toggle_menu()
-	input_vector = Vector2.ZERO
-	village_result = ""
-	village_panel.show()
+	close_hud_panels()
+	reset_movement_input()
 	update_discoveries()
-	refresh_village()
+	village_panel.open()
+	expedition_ui.tick()
 
-func village_button(title: String, perform: Callable) -> void:
-	button(village_actions, title, func():
-		village_result = perform.call()
-		refresh_village()
-	)
+func toggle_backpack() -> void:
+	var open := not expedition_ui.bag_open()
+	close_hud_panels()
+	reset_movement_input()
+	expedition_ui.set_bag(open)
+	expedition_ui.tick()
 
-func refresh_village() -> void:
-	for child in village_actions.get_children():
-		if child != village_description:
-			village_actions.remove_child(child)
-			child.queue_free()
-	var village = society.sandbox
-	var person: Dictionary = village.nearest_person(player.position)
-	var house: Node3D = village.nearest_house(player.position)
-	var lines: Array[String] = [
-		"Vila · %d moedas · %d toras na mochila" % [village.coins, bag.get("Madeira", 0)],
-		"Estoque · %d toras · %d tábuas · %d frescas · %d conservas" % [society.timber,society.economy.planks,floori(society.food),society.economy.farm.preserved],
-		salina.directions(player.position),
-		"Reputação · Ajuda %d · Intimidação %d" % [village.generosity, village.intimidation],
-		village.news,
-		"Lugares descobertos: " + ", ".join(discoveries),
-	]
-	if village.leader >= 0:
-		lines.append("Liderança: " + society.people[village.leader].name)
-	if village.rival >= 0:
-		lines.append("Rival da vila: " + society.people[village.rival].name)
-	if village.partner >= 0:
-		lines.append("Seu par: " + society.people[village.partner].name)
-	if not village_result.is_empty():
-		lines.append(village_result)
-	if person.is_empty():
-		lines.append("
-Aproxime-se de um morador para interagir.")
-	else:
-		lines.append("
-%s · %d anos · %s · confiança %d" % [person.name, floori(person.age), person.career, person.get("player_trust", 0)])
-		if person.partner >= 0:
-			lines.append("Par: " + society.people[person.partner].name)
-		var relatives: Array[String] = []
-		for parent in person.parents:
-			if parent >= 0:
-				relatives.append(society.people[parent].name)
-		if not relatives.is_empty():
-			lines.append("Pais: " + ", ".join(relatives))
-		lines.append("Decisão: " + person.get("decision_reason","Ainda estou decidindo o que fazer."))
-		lines.append("Fome %d%% · Energia %d%%" % [roundi(person.hunger),roundi(person.energy)])
-		lines.append(preload("res://scripts/economy/finance.gd").summary(person))
-		var life_data: Dictionary=person.get("life",{})
-		if not life_data.is_empty():
-			lines.append("Social %d%% · Lazer %d%% · Estresse %d%%" % [roundi(life_data.social),roundi(life_data.leisure),roundi(life_data.stress)])
-			village_button("Conhecer história e objetivos",show_life_profile.bind(person))
-		var mentor: int = person.get("mentor",-1)
-		if mentor>=0:
-			lines.append("Aprendiz de %s · %d dias" % [society.people[mentor].name,person.apprentice_days])
-		var skills: Dictionary = person.get("trade_skills",{})
-		var progress: Array[String] = []
-		for skill in skills:
-			progress.append("%s %d" % [skill.capitalize(),roundi(skills[skill])])
-		if not progress.is_empty(): lines.append("Ofícios · " + " · ".join(progress))
-		for experience in person.get("experiences",[]).slice(-4):
-			lines.append("  • " + SocialMemory.describe(experience,society.people))
-		for memory in person.memory.slice(-3):
-			lines.append("  • " + memory)
-		village_button("Conversar", village.talk.bind(person))
-		if person.age >= 18:
-			village_button("Convidar para um encontro", village.flirt.bind(person))
-			village_button("Ameaçar", village.threaten.bind(person))
-		if person.career == "desempregado":
-			village_button("Oferecer emprego · 8 moedas", village.hire.bind(person))
-	if is_instance_valid(house):
-		lines.append("Casa próxima · %s" % ("sua propriedade" if house.get_meta("player_owned", false) else "à venda"))
-		lines.append("%s · qualidade %d%%" % [house.get_meta("style","Casa"),roundi(house.get_meta("build_quality",70.0))])
-		var owner: int = house.get_meta("owner_id",-1)
-		if owner>=0: lines.append("Proprietário: " + str(society.people[owner].name))
-		if house.get_meta("player_owned", false):
-			var tenant: int = house.get_meta("tenant",-1)
-			if tenant>=0: lines.append("Inquilino: " + str(society.people[tenant].name))
-			village_button("Ajustar aluguel · %d moedas/dia" % house.get_meta("rent_rate",village.RENT),village.cycle_rent.bind(house))
-			village_button("Morar nesta casa", village.settle.bind(house))
-			if not person.is_empty():
-				village_button("Alugar à família próxima", village.rent.bind(house, person))
-			if house.get_meta("player_home", false):
-				village_button("Descansar até amanhã", rest_at_home.bind(house))
-				if village.partner >= 0:
-					village_button("Adotar uma criança", village.adopt.bind(house))
-		else:
-			village_button("Comprar casa · %d moedas" % village.HOUSE_PRICE, village.buy.bind(house))
-	var economy = society.economy
-	if is_instance_valid(continent):
-		lines.append("Território: "+continent.label(continent.territory_at(player.position)))
-		var remote: Dictionary=continent.nearby(player.position)
-		if not remote.is_empty(): village_button("Conhecer "+str(remote.name),show_remote_region.bind(remote.id))
-	village_button("Economia da vila · preços e negócios",show_economy_report)
-	if economy.nearby(player.position,society.center,16.0):
-		lines.append("Conselho · " + society.council.report)
-		if society.council.vote_day>=0:
-			lines.append("Votação marcada para o dia %d." % (society.council.vote_day+1))
-		else:
-			village_button("Propor conservas ao conselho",society.council.propose.bind("food",day))
-			village_button("Propor prioridade às moradias",society.council.propose.bind("homes",day))
-	if economy.nearby(player.position,economy.field_position):
-		lines.append(economy.field_label())
-		for crop in FarmCycle.CROPS:
-			if economy.farm.suitability(crop,day):
-				village_button("Escolher plantio: " + crop,economy.farm.choose.bind(crop,day))
-	if salina.nearby(player.position):
-		village_button("Comprar sal · 3 moedas",salina.buy_salt.bind(bag,village,player.position))
-		village_button("Vender tora · 6 moedas",salina.sell_log.bind(bag,village,player.position))
-	if economy.nearby(player.position,economy.depot_position):
-		village_button("Entregar tora ao depósito", deliver_wood)
-	if economy.nearby(player.position,economy.granary_position):
-		lines.append("Sal no celeiro: %d · na mochila: %d" % [economy.farm.salt,bag.get("Sal",0)])
-		village_button("Conservar 4 porções com sal",economy.farm.conserve.bind(economy,bag))
-		if int(bag.get("Sal",0))>0:
-			village_button("Doar 1 sal ao celeiro",donate_salt)
-		if Flora.FRUITS.keys().any(func(crop): return int(bag.get(crop,0))>0):
-			village_button("Entregar frutas ao celeiro", deliver_fruit)
-		if FishEcology.SPECIES.any(func(fish): return int(bag.get(fish,0))>0):
-			village_button("Entregar peixes ao celeiro", donate_fish)
-	for style in Geo.HOUSE_STYLES.size():
-		village_button("Encomendar %s · %d tábuas" % [Geo.HOUSE_STYLES[style], village.BUILD_BOARDS], village.build.bind(player.position, style))
-	village_description.text = "
-".join(lines)
+func try_open_chest() -> bool:
+	if paused or camera_overview or interface_open() or not action.is_empty() or not body_actions.state.is_empty() or terrain.depth(player.position.x, player.position.z) > .45:
+		return false
+	var chest: Dictionary = furnishings.nearest_chest()
+	if chest.is_empty():
+		return false
+	close_hud_panels()
+	reset_movement_input()
+	expedition_ui.chest.open(chest)
+	return true
 
+func close_hud_panels() -> void:
+	expedition_ui.chest.close()
+	if campaign != null and is_instance_valid(campaign.panel):
+		campaign.panel.hide()
+	if expedition_ui.map_open():
+		expedition_ui.set_map(false)
+	expedition_ui.set_bag(false)
+	village_panel.hide()
+	menu_open = false
+	panel.hide()
+
+func reset_movement_input() -> void:
+	input_vector = Vector2.ZERO
+	touch_id = -1
+	knob.position = Vector2(60,60)
+
+func interface_open() -> bool:
+	return menu_open or gameplay_overlay_open()
+
+func gameplay_overlay_open() -> bool:
+	return (campaign != null and is_instance_valid(campaign.panel) and campaign.panel.visible) or expedition_ui.map_open() or expedition_ui.bag_open() or expedition_ui.chest.visible or village_panel.visible or (is_instance_valid(building_catalog) and building_catalog.visible) or (is_instance_valid(continent_dialog) and continent_dialog.visible)
 func donate_salt() -> String:
 	if int(bag.get("Sal",0))<1: return "Você ainda não tem sal."
 	if not society.economy.dry(society.economy.granary_position): return "O celeiro está alagado."
@@ -1054,47 +1320,55 @@ func add_item(item: String) -> void:
 	status.text="+1 "+item
 
 func update_hud() -> void:
+	expedition_ui.location.text = continent.label(continent.territory_at(player.position)) if is_instance_valid(continent) else "Living World"
+	if campaign != null:
+		var camp_id := campaign.near_camp(campaign.player_point(),20.0)
+		if camp_id >= 0:
+			expedition_ui.location.text = campaign.camps[camp_id].name
+		elif continent.territory_at(player.position) == "vila_inicial":
+			expedition_ui.location.text = "Terras livres"
 	var live=0
 	for p in society.people:
 		if p.alive: live+=1
-	hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,WeatherCycle.SEASON_NAMES[WeatherCycle.season(day)],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
-	if is_instance_valid(continent):
-		hud.text+="\n"+continent.label(continent.territory_at(player.position))+" · Continente: %d vivos" % (live+continent.scheduler.count(continent.regions))
-	var weather_label := "Sem precipitação"
-	if rain_amount > 0.12:
-		weather_label = "Neve" if landscape_effects.snowfall >= 0.5 else "Chuva"
-	hud.text += "\n" + weather_label + " · Solo %d%% úmido" % roundi(soil_wetness * 100.0)
-	hud.text+=" · Acúmulo %d%%" % roundi(puddle_storage*100.0)
-	hud.text+="\nJogador %d%% molhado" % roundi(player.wetness*100.0)
-	hud.text+=" · Maré %+.2f m · Água interior %+.2f m" % [terrain.tide_offset,terrain.water_offset]
-	hud.text+="\nCasas alagadas %d · Ruínas %d · Troncos %d" % [society.flooded_houses,society.ruined_houses,debris.records.size()]
-	hud.text+="\nPeixes ~%d · Capturas %d · Turbidez %d%%" % [fish_ecology.total_population,fish_ecology.total_caught,roundi(terrain.sediment_load*100.0)]
-	hud.text+="\nNeblina %d%% · Alcance %.0f m · Grama %d · Árvores %d" % [roundi(fog_strength*100.0),detail_radius,ground_cover.visible_blades(),forest.shown.size()]
-	hud.text+=" · Folhas %d · %d FPS" % [leaf_drift.visible_count,Engine.get_frames_per_second()]
-	hud.text+="\nSol %d%% · Lua %d%% · Sombras %s · Feixes %d" % [roundi(solar_energy*100.0),roundi(moon_energy*100.0),"ativas" if sun.shadow_enabled else "off",sun_shafts.visible_count]
-	hud.text+=" · Luzes locais %d" % local_lights.active_count
-	if not society.sites.is_empty():
-		var site: Dictionary = society.sites[0]
-		hud.text += "\nObra · " + site.marker.text
-		var workers: Array[String] = []
-		for i in site.crew.size():
-			if site.crew[i]>=0:
-				workers.append("%s: %s" % [society.BUILD_ROLES[i],society.people[site.crew[i]].name])
-		if not workers.is_empty(): hud.text += "\n" + " · ".join(workers)
-	if society.vat_enabled:
-		hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
-	var items=[]
-	for k in bag: items.append(str(k)+": "+str(bag[k]))
-	inventory_label.text="Mochila: "+(", ".join(items) if not items.is_empty() else "vazia")+"\nCeleiro %.0f · Água %.0f · Toras %d · Tábuas %d\nNascimentos %d · Falecimentos %d" % [society.food,society.water,society.timber,society.economy.planks,society.births,society.deaths]
-	inventory_label.text+="\nPesca da comunidade: %d · Oxigênio %.0f%%" % [society.community_fish,fish_ecology.oxygen_index*100.0]
+	if show_simulation_telemetry:
+		hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,WeatherCycle.SEASON_NAMES[WeatherCycle.season(day)],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
+		if is_instance_valid(continent):
+			hud.text+="\n"+continent.label(continent.territory_at(player.position))+" · Continente: %d vivos" % (live+continent.scheduler.count(continent.regions))
+		var weather_label := "Sem precipitação"
+		if rain_amount > 0.12:
+			weather_label = "Neve" if landscape_effects.snowfall >= 0.5 else "Chuva"
+		hud.text += "\n" + weather_label + " · Solo %d%% úmido" % roundi(soil_wetness * 100.0)
+		hud.text+=" · Acúmulo %d%%" % roundi(puddle_storage*100.0)
+		hud.text+="\nJogador %d%% molhado" % roundi(player.wetness*100.0)
+		hud.text+=" · Maré %+.2f m · Água interior %+.2f m" % [terrain.tide_offset,terrain.water_offset]
+		hud.text+="\nCasas alagadas %d · Ruínas %d · Troncos %d" % [society.flooded_houses,society.ruined_houses,debris.records.size()]
+		hud.text+="\nPeixes ~%d · Capturas %d · Turbidez %d%%" % [fish_ecology.total_population,fish_ecology.total_caught,roundi(terrain.sediment_load*100.0)]
+		hud.text+="\nNeblina %d%% · Alcance %.0f m · Grama %d · Árvores %d" % [roundi(fog_strength*100.0),detail_radius,ground_cover.visible_blades(),forest.shown.size()]
+		hud.text+=" · Folhas %d · %d FPS" % [leaf_drift.visible_count,Engine.get_frames_per_second()]
+		hud.text+="\nSol %d%% · Lua %d%% · Sombras %s · Feixes %d" % [roundi(solar_energy*100.0),roundi(moon_energy*100.0),"ativas" if sun.shadow_enabled else "off",sun_shafts.visible_count]
+		hud.text+=" · Luzes locais %d" % local_lights.active_count
+		if not society.sites.is_empty():
+			var site: Dictionary = society.sites[0]
+			hud.text += "\nObra · " + site.marker.text
+			var workers: Array[String] = []
+			for i in site.crew.size():
+				if site.crew[i]>=0:
+					workers.append("%s: %s" % [society.BUILD_ROLES[i],society.people[site.crew[i]].name])
+			if not workers.is_empty(): hud.text += "\n" + " · ".join(workers)
+		if society.vat_enabled:
+			hud.text+=" · VAT %d/%d lotes" % [society.vat.visible_count,society.vat.draw_batches]
+	else:
+		hud.text = ""
 
 func save_game() -> void:
-	var result := WorldSave.SaveFile.write(WorldSave.snapshot(self))
+	var result := WorldSave.SaveFile.write(WorldSave.snapshot(self), WorldSave.SaveFile.FRONTIER if campaign != null else WorldSave.SaveFile.PATH)
 	toggle_menu()
 	status.text = "Partida salva." if result==OK else "Falha ao salvar: " + error_string(result)
 
 func load_game() -> void:
-	var saved := WorldSave.read()
+	var saved := WorldSave.read(WorldSave.SaveFile.FRONTIER if campaign != null else WorldSave.SaveFile.PATH)
+	if saved.is_empty():
+		saved = WorldSave.read(WorldSave.SaveFile.FRONTIER_AUTOSAVE if campaign != null else WorldSave.SaveFile.AUTOSAVE)
 	if saved.is_empty():
 		toggle_menu()
 		status.text = "Nenhuma partida válida para carregar."
@@ -1105,6 +1379,70 @@ func load_game() -> void:
 		WorldSave.pending = {}
 		toggle_menu()
 		status.text = "Falha ao carregar: " + error_string(result)
+
+func _process(dt: float) -> void:
+	if is_instance_valid(expedition_ui):
+		expedition_ui.tick()
+		expedition_ui.compass.update_heading(player.facing, dt)
+	if get_tree().current_scene != self or not is_node_ready():
+		return
+	autosave_clock += dt
+	if autosave_clock >= AUTOSAVE_SECONDS:
+		persist_progress()
+
+func persist_progress() -> Error:
+	autosave_clock = 0.0
+	exploration.explore(player.position)
+	return WorldSave.SaveFile.write(WorldSave.snapshot(self), WorldSave.SaveFile.FRONTIER_AUTOSAVE if campaign != null else WorldSave.SaveFile.AUTOSAVE)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready() and get_tree().current_scene == self:
+		save_and_quit()
+
+func save_and_quit() -> void:
+	if closing_game:
+		return
+	var result := persist_progress()
+	if result == OK:
+		closing_game = true
+		get_tree().quit()
+		return
+	var alert := AcceptDialog.new()
+	alert.title = "Falha ao salvar"
+	alert.dialog_text = "O progresso continua aberto. " + error_string(result)
+	alert.add_button("Sair sem salvar", false, "leave")
+	alert.custom_action.connect(func(_action: StringName): get_tree().quit())
+	add_child(alert)
+	alert.popup_centered()
+
+func save_and_return_to_title() -> void:
+	var saved := persist_progress()
+	if saved != OK:
+		status.text = "Não foi possível guardar a partida atual."
+		return
+	var result := get_tree().change_scene_to_file("res://TitleMenu.tscn")
+	if result != OK:
+		status.text = "Não foi possível abrir o menu principal."
+
+func toggle_exploration() -> void:
+	var open := not expedition_ui.map_open()
+	close_hud_panels()
+	reset_movement_input()
+	if open:
+		exploration.explore(player.position)
+		expedition_ui.set_map(true)
+	expedition_ui.tick()
+
+
+func settings_section(tabs: TabContainer, title: String) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = title
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(scroll)
+	var options := VBoxContainer.new()
+	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(options)
+	return options
 
 func button(parent: Control,title: String,callback: Callable) -> Button:
 	var b=Button.new()
@@ -1131,72 +1469,53 @@ func create_ui() -> void:
 	var canvas=CanvasLayer.new()
 	canvas.layer=1
 	add_child(canvas)
-	var root=Control.new()
+	var root := ExpeditionUI.new()
 	canvas.add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	hud=Label.new()
-	root.add_child(hud)
-	hud.position=Vector2(18,14)
-	hud.add_theme_font_size_override("font_size",20)
-	hud.add_theme_color_override("font_shadow_color",Color.BLACK)
-	hud.add_theme_constant_override("shadow_offset_x",2)
-	hud.add_theme_constant_override("shadow_offset_y",2)
-	var right=VBoxContainer.new()
-	root.add_child(right)
-	right.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	right.offset_left=-124
-	right.offset_right=-12
-	right.offset_top=12
-	button(right,"⚙ Menu",toggle_menu)
-	button(right,"Correr",func(): running=not running)
-	button(right,"Cortar",func(): begin_action("chop"))
-	button(right,"Coletar",func(): begin_action("gather"))
-	button(right,"Pescar",func(): begin_action("fish"))
-	button(right,"Pular [Espaço]",func(): begin_body_action("jump"))
-	button(right,"Mergulhar [Q]",func(): begin_body_action("dive"))
-	button(right,"Brigar [R]",func(): begin_body_action("fight"))
-	button(right,"Vila [V]",toggle_village)
-	joystick=ColorRect.new()
-	root.add_child(joystick)
-	joystick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	joystick.offset_left=24
-	joystick.offset_top=-190
-	joystick.offset_right=194
-	joystick.offset_bottom=-20
-	joystick.color=Color(.08,.14,.12,.55)
-	joystick.mouse_filter=Control.MOUSE_FILTER_STOP
-	joystick.gui_input.connect(joystick_event)
-	knob=ColorRect.new()
-	joystick.add_child(knob)
-	knob.size=Vector2(50,50)
-	knob.position=Vector2(60,60)
-	knob.color=Color(.76,.85,.73,.85)
-	knob.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	status=Label.new()
-	root.add_child(status)
-	status.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	status.offset_left=-220
-	status.offset_right=220
-	status.offset_top=-60
-	status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	root.setup(self)
+	expedition_ui = root
+	if campaign != null:
+		campaign.panel = CampaignPanel.new()
+		root.add_child(campaign.panel)
+		campaign.panel.setup(self,root)
+	hud = root.information
+	status = root.status
+	joystick = root.joystick
+	knob = root.knob
 	panel=PanelContainer.new()
 	root.add_child(panel)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	panel.offset_left=-385
-	panel.offset_right=-130
-	panel.offset_top=-250
-	panel.offset_bottom=250
-	var scroll=ScrollContainer.new()
-	panel.add_child(scroll)
-	var box=VBoxContainer.new()
-	scroll.add_child(box)
-	button(box,"Fechar",toggle_menu)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.offset_left = -261
+	panel.offset_right = 261
+	panel.set_anchor_and_offset(SIDE_TOP, .10, 0)
+	panel.set_anchor_and_offset(SIDE_BOTTOM, .90, 0)
+	var menu_body := VBoxContainer.new()
+	panel.add_child(menu_body)
+	var menu_head := HBoxContainer.new()
+	menu_body.add_child(menu_head)
+	var title := root.text_label("Menu da partida", 27, ExpeditionUI.PAPER, true)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_head.add_child(title)
+	button(menu_head, "Voltar", toggle_menu)
+	var tabs := TabContainer.new()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	menu_body.add_child(tabs)
+	var box := settings_section(tabs, "Partida")
+	button(box,"Começar do zero",start_new_campaign)
+	button(box,"Retomar campanha",switch_campaign_saved.bind(true))
+	button(box,"Retomar Vila inicial",switch_campaign_saved.bind(false))
 	button(box,"Salvar partida",save_game)
 	button(box,"Carregar partida",load_game)
-	button(box,"Pausar / retomar",func(): paused=not paused)
+	button(box,"Salvar e voltar ao menu principal",save_and_return_to_title)
+	button(box,"Salvar e sair",save_and_quit)
+	button(box, "Pausar / retomar", func():
+		paused = not paused
+		status.text = "Simulação em pausa." if paused else "Simulação retomada."
+	)
 	button(box,"Tempo 1× / 2× / 4× / 8×",func(): rate=1. if rate>=8. else rate*2.)
-	button(box,"Explorar / mapa",func(): camera_overview=not camera_overview; terrain.refresh_sectors(player.position,camera_overview))
+	button(box, "Abrir mochila · B", toggle_backpack)
+	box = settings_section(tabs, "Mundo")
+	button(box,"Mapa de exploração",toggle_exploration)
 	button(box,"Mapa político do continente",show_continent_map)
 	button(box,"Ecossistema · fauna e criação",show_ecosystem)
 	button(box,"Crônicas do mundo · história e famílias",show_world_chronicles)
@@ -1207,6 +1526,15 @@ func create_ui() -> void:
 	button(box,"Seca",func(): climate=1)
 	button(box,"Chuva",func(): climate=2)
 	button(box,"Tempestade",func(): climate=3)
+	var diagnostics := CheckButton.new()
+	diagnostics.text = "Dados de simulação"
+	diagnostics.button_pressed = show_simulation_telemetry
+	diagnostics.toggled.connect(func(enabled: bool):
+		show_simulation_telemetry = enabled
+		update_hud()
+	)
+	box.add_child(diagnostics)
+	box = settings_section(tabs, "Visual")
 	var landscape_toggle := CheckButton.new()
 	landscape_toggle.text = "Clima e fauna visuais"
 	landscape_toggle.button_pressed = landscape_effects.enabled
@@ -1279,15 +1607,6 @@ func create_ui() -> void:
 		pixel_material.set_shader_parameter("virtual_height",pixel_resolution)
 	)
 	box.add_child(pixel_option)
-	var house_option:=OptionButton.new()
-	house_option.add_item("Casas: volume pixel-art",0)
-	house_option.add_item("Casas: ilustrações originais",1)
-	house_option.select(0)
-	house_option.item_selected.connect(func(index: int):
-		Geo.geometry_houses=index==0
-		for home in society.houses: Geo.show_house_phase(home,int(home.get_meta("phase",3)))
-	)
-	box.add_child(house_option)
 	var shadow_option=OptionButton.new()
 	shadow_option.add_item("Sombras solares: desligadas",0)
 	shadow_option.add_item("Sombras solares: leves",1)
@@ -1323,10 +1642,10 @@ func create_ui() -> void:
 		if index==0: local_lights.disable()
 	)
 	box.add_child(local_option)
-	var torch_toggle=CheckButton.new()
+	torch_toggle=CheckButton.new()
 	torch_toggle.text="Tocha do jogador"
 	torch_toggle.button_pressed=torch_enabled
-	torch_toggle.toggled.connect(func(enabled: bool): torch_enabled=enabled)
+	torch_toggle.toggled.connect(set_player_torch)
 	box.add_child(torch_toggle)
 	var ao_toggle=CheckButton.new()
 	ao_toggle.text="Sombras de contato"
@@ -1429,6 +1748,7 @@ func create_ui() -> void:
 	erosion_toggle.button_pressed=erosion_enabled
 	erosion_toggle.toggled.connect(func(enabled: bool): erosion_enabled=enabled)
 	box.add_child(erosion_toggle)
+	box = settings_section(tabs, "Locais")
 	button(box,"Doar peixes no celeiro",func(): status.text = donate_fish())
 	button(box,"Catálogo de construções",func(): building_catalog.popup_centered())
 	button(box,"Visitar cachoeira",visit_cascade)
@@ -1436,10 +1756,7 @@ func create_ui() -> void:
 	button(box,"Recolher tronco",collect_log)
 	button(box,"Visitar costa",visit_coast)
 	button(box,"Visitar lago",func(): player.position=Vector3(terrain.lake.x+60,base_height(terrain.lake.x+60,terrain.lake.y),terrain.lake.y))
-	inventory_label=Label.new()
-	box.add_child(inventory_label)
-	inventory_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	inventory_label.custom_minimum_size.x=210
+
 	panel.hide()
 	create_village_panel(root)
 	var catalog := BuildingCatalog.new()
@@ -1458,6 +1775,7 @@ func create_ui() -> void:
 	msg.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	msg.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	msg.add_theme_font_size_override("font_size",24)
+	root.move_child(root.atlas_overlay, root.get_child_count() - 2)
 	rotate_prompt.hide()
 	update_hud()
 
@@ -1554,14 +1872,14 @@ func visit_coast() -> void:
 		status.text="Nenhuma margem oceânica acessível encontrada."
 
 func toggle_menu() -> void:
-	if village_panel.visible:
-		toggle_village()
-		return
-	menu_open=not menu_open
-	panel.visible=menu_open
-	input_vector=Vector2.ZERO
-	knob.position=Vector2(60,60)
+	var open := not (menu_open or expedition_ui.map_open() or expedition_ui.bag_open() or village_panel.visible)
+	close_hud_panels()
+	menu_open = open
+	panel.visible = open
+	reset_movement_input()
 	update_hud()
+	expedition_ui.tick()
+
 
 func joystick_event(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -1578,17 +1896,96 @@ func set_joystick(pos: Vector2) -> void:
 	input_vector=d/60.
 	knob.position=Vector2(60,60)+d
 
+func set_player_torch(enabled: bool) -> void:
+	torch_enabled = enabled
+	if is_instance_valid(torch_toggle):
+		torch_toggle.set_pressed_no_signal(enabled)
+
+func start_new_campaign() -> void:
+	if get_tree().current_scene != self:
+		return
+	if persist_progress() != OK:
+		status.text = "Não foi possível guardar a partida atual."
+		return
+	WorldSave.pending = {}
+	WorldSave.next_campaign_seed = randi_range(1,999999)
+	if get_tree().reload_current_scene() != OK:
+		WorldSave.next_campaign_seed = -1
+		status.text = "Falha ao iniciar a campanha."
+
+func switch_campaign_saved(frontier_slot: bool) -> void:
+	var manual: String = WorldSave.SaveFile.FRONTIER if frontier_slot else WorldSave.SaveFile.PATH
+	var automatic: String = WorldSave.SaveFile.FRONTIER_AUTOSAVE if frontier_slot else WorldSave.SaveFile.AUTOSAVE
+	var saved := WorldSave.latest(manual,automatic)
+	if saved.is_empty():
+		status.text = "Ainda não há uma partida salva nesse modo."
+		if menu_open: toggle_menu()
+		return
+	if get_tree().current_scene == self and persist_progress() != OK:
+		status.text = "Não foi possível guardar a partida atual."
+		return
+	WorldSave.pending = saved
+	if get_tree().reload_current_scene()!=OK:
+		WorldSave.pending = {}
+		status.text = "Falha ao carregar a partida."
+
+func show_campaign(tab: int = 0) -> void:
+	if campaign == null:
+		return
+	var already: bool = campaign.panel.visible and campaign.panel.tabs.current_tab == tab
+	close_hud_panels()
+	reset_movement_input()
+	if not already:
+		campaign.cancel_placement()
+		campaign.panel.open(tab)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if campaign == null or campaign.placement.is_empty() or interface_open():
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		status.text = campaign.mark(campaign.aiming_point(true))
+		get_viewport().set_input_as_handled()
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		if expedition_ui.chest.visible and event.physical_keycode in [KEY_ESCAPE, KEY_E]:
+			expedition_ui.chest.close()
+			get_viewport().set_input_as_handled()
+			return
+		if event.physical_keycode == KEY_ESCAPE and not furnishings.pending.is_empty():
+			furnishings.pending = ""
+			status.text = "Posicionamento cancelado."
+			get_viewport().set_input_as_handled()
+			return
+		if event.physical_keycode == KEY_E and event.ctrl_pressed and not interface_open() and not paused:
+			status.text = furnishings.reclaim()
+			get_viewport().set_input_as_handled()
+			return
+		if campaign != null and (event.physical_keycode in [KEY_P,KEY_J] or (event.physical_keycode==KEY_ESCAPE and (campaign.panel.visible or not campaign.placement.is_empty()))):
+			if event.physical_keycode==KEY_ESCAPE:
+				campaign.panel.hide()
+				campaign.cancel_placement()
+				status.text = "Modo de marcação encerrado."
+			else:
+				show_campaign(0 if event.physical_keycode==KEY_P else 2)
+			get_viewport().set_input_as_handled()
+			return
+		if expedition_ui.handle_hud_key(event.physical_keycode):
+			get_viewport().set_input_as_handled()
+			return
 		match event.physical_keycode:
+			KEY_G: eat_carried_food()
+			KEY_H: drink_water()
 			KEY_C: begin_action("chop")
 			KEY_E: begin_action("gather")
 			KEY_F: begin_action("fish")
 			KEY_SPACE: begin_body_action("jump")
 			KEY_Q: begin_body_action("dive")
 			KEY_R: begin_body_action("fight")
+			KEY_M: toggle_exploration()
 			KEY_I,KEY_ESCAPE: toggle_menu()
 			KEY_V: toggle_village()
+			KEY_B: toggle_backpack()
 
 func show_life_profile(person: Dictionary) -> String:
 	var dialog:=AcceptDialog.new()
@@ -1636,12 +2033,14 @@ func show_continent_map() -> void:
 	var map:=ContinentMap.new()
 	map.engine=continent
 	map.observer=player.position
+	map.exploration=exploration
 	map.main_population=society.people.filter(func(p): return p.alive).size()
 	box.add_child(map)
 	var note:=Label.new()
 	note.text="Ponto branco: jogador · rotas vermelhas: embargo\nConfederações compartilham cor; limites são geográficos."
 	box.add_child(note)
 	for r in continent.regions.values():
+		if not exploration.contains(r.center): continue
 		var b:=Button.new()
 		b.text="%s · %d habitantes" % [r.name,continent.population(r)]
 		b.pressed.connect(func(): show_remote_region(r.id))

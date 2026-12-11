@@ -2,6 +2,37 @@ extends RefCounted
 const Profile=preload("res://scripts/life/profile.gd")
 const Chronicle=preload("res://scripts/life/chronicle.gd")
 const JOBS := ["agricultor","lenhador","pescador","artesão"]
+static func choose_ambition(person: Dictionary) -> String:
+	var life: Dictionary = person.life
+	if not life.has("drive"):
+		var traits: Dictionary = life.traits
+		var drive := ["family","enterprise","leadership"][posmod(int(person.id),3)] as String
+		if float(traits.get("empathy",.5)) > .77:
+			drive = "family"
+		elif float(traits.get("ambition",.5)) > .75:
+			drive = "enterprise" if float(traits.get("social",.5)) < .65 else "leadership"
+		life["drive"] = drive
+	return life.drive
+
+static func ambition_name(person: Dictionary) -> String:
+	return {"family":"Criar raízes com minha família","enterprise":"Viver da minha própria oficina",
+		"leadership":"Conquistar a confiança para liderar"}.get(choose_ambition(person),"")
+
+static func advance_ambition(person: Dictionary, amount: float, day: int) -> void:
+	var drive := choose_ambition(person)
+	var id := "dream_" + drive
+	if person.life.goals.is_empty():
+		review(person,day)
+	add(person,id,ambition_name(person),3.0 if drive=="enterprise" else 1.0,day)
+	for goal in person.life.goals:
+		if goal.id != id or goal.state != "active":
+			continue
+		goal.progress = minf(goal.target,goal.progress+amount)
+		if goal.progress >= goal.target:
+			goal.state = "complete"
+			Chronicle.record(person,day,"ambição","Realizou um sonho: "+goal.label)
+		return
+
 static func add(person: Dictionary,id: String,label: String,target: float,day: int) -> void:
 	var goals: Array=person.life.goals
 	if goals.any(func(g): return g.id==id): return
@@ -66,6 +97,8 @@ static func career_review(person: Dictionary,village,day: int,counts: Dictionary
 	Chronicle.record(person,day,"escolha","Escolheu trabalhar como %s." % best)
 static func summary(person: Dictionary) -> String:
 	var lines: Array[String]=[]
+	if person.life.has("drive"):
+		lines.append("Sonho · " + ambition_name(person))
 	for g in person.get("life",{}).get("goals",[]):
 		lines.append("%s — %s" % [g.label,"concluído" if g.state=="complete" else "%d%%" % roundi(clampf(float(g.progress)/maxf(1.0,float(g.target)),0,1)*100)])
 	return "\n".join(lines)

@@ -3,14 +3,27 @@ const Geo = preload("res://scripts/geometry.gd")
 const WorldScale=preload("res://scripts/world_scale.gd")
 const CelStyle=preload("res://scripts/cel_style.gd")
 const PixelCharacter=preload("res://scripts/pixel_character.gd")
+const SurfaceSupport = preload("res://scripts/surface_support.gd")
+const RpgActorVisual = preload("res://scripts/animation/rpg_actor_visual.gd")
+const FootIK = preload("res://scripts/animation/foot_ik.gd")
+var ground_sampler
+var foot_floor: Callable
+var adaptive_feet := false
+var foot_ik := FootIK.new()
+var foot_pose := Vector3i.ZERO
+var reach_target := Vector3.INF
+var work_progress := -1.0
+var work_total := 0.0
 var pixel_sprite: Sprite3D
 var pixel_style_id := 0
 var pixel_sex := 0
 var pixel_age := 2
 var pixel_hair := Color("#382923")
+const WorldArt = preload("res://scripts/pixel_style.gd")
 var pixel_tint := Color.WHITE
 var pixel_frame_key := ""
 var pixel_enabled := false
+var skinned: RpgActorVisual
 var rig: Node3D
 var torso: Node3D
 var legs: Array[Node3D] = []
@@ -18,6 +31,7 @@ var arms: Array[Node3D] = []
 var shins: Array[Node3D] = []
 var phase = 0.0
 var size_factor = 1.0
+var body_collider: CollisionShape3D
 var is_player = false
 var facing = Vector3(0,0,1)
 var activity = "idle"
@@ -33,6 +47,11 @@ func react(kind: String, duration: float) -> void:
 	reaction=kind
 	reaction_left=duration
 	reaction_duration=duration
+
+func set_work_pose(point: Vector3, elapsed: float, duration: float) -> void:
+	reach_target = point
+	work_total = duration
+	work_progress = clampf(elapsed / duration, 0.0, 1.0) if duration > 0.0 else -1.0
 
 func advance_reaction(dt: float) -> bool:
 	if reaction_left<=0.0: return false
@@ -79,21 +98,30 @@ static func age_group(age: float) -> int:
 func setup(player_flag: bool, age: float, color: Color, build_visual: bool = true) -> void:
 	is_player = player_flag
 	shirt = color
-	size_factor = clampf(.35+age/22.0,.35,1.0)
-	if age>=65: size_factor = .92
-	var col = CollisionShape3D.new()
-	var cap = CapsuleShape3D.new()
-	cap.radius = WorldScale.ADULT_RADIUS*size_factor
-	cap.height = WorldScale.ADULT_HEIGHT*size_factor
-	col.shape = cap
-	add_child(col)
-	col.position.y = WorldScale.ADULT_HEIGHT*.5*size_factor
+	body_collider = CollisionShape3D.new()
+	body_collider.shape = CapsuleShape3D.new()
+	add_child(body_collider)
+	resize_body(age)
 	collision_layer = 2
 	collision_mask = 3 if is_player else 1
 	if is_player: collision_layer = 4
 	# A batched NPC retains its character body, but has no individual mesh rig.
 	if not build_visual: return
 	build_rig(age)
+
+func resize_body(age: float) -> void:
+	size_factor = .92 if age >= 65.0 else clampf(.35 + age / 22.0, .35, 1.0)
+	if is_instance_valid(skinned):
+		skinned.set_body_size(size_factor)
+	if body_collider == null:
+		return
+	var shape := body_collider.shape as CapsuleShape3D
+	var radius: float = WorldScale.ADULT_RADIUS * size_factor
+	if absf(shape.radius - radius) < .002:
+		return
+	shape.radius = radius
+	shape.height = WorldScale.ADULT_HEIGHT * size_factor
+	body_collider.position.y = shape.height * .5
 
 func build_rig(age: float, style: int = -1, sex: int = 0) -> void:
 	if is_instance_valid(rig):
@@ -177,6 +205,7 @@ func orient(direction: Vector3) -> void:
 	facing = Vector3(sin(ang),0,cos(ang))
 	if is_instance_valid(cargo_mesh): cargo_mesh.rotation.y = ang
 	if is_instance_valid(rig): rig.rotation.y = ang
+	if is_instance_valid(skinned): skinned.orient(facing)
 
 func animate(dt: float,distance: float,running: bool) -> void:
 	moving = distance>.0001
@@ -188,7 +217,16 @@ func animate(dt: float,distance: float,running: bool) -> void:
 	if not is_player:
 		update_vat_state(dt,running)
 	if pixel_enabled:
-		refresh_pixel(running)
+		refresh_pixel(running, dt)
+		return
+	if is_instance_valid(skinned):
+		if skinned.visible:
+			var carrying := is_instance_valid(cargo_mesh) and cargo_mesh.visible
+			var progress := work_progress
+			if activity in ["jump", "fall", "land", "hurt", "fight", "trip", "dive"]:
+				progress = pose_progress
+			skinned.animate(dt, distance, running, activity, carrying, is_player, progress, reach_target, work_total)
+			skinned.adjust_floor(ground_sampler, foot_floor, activity in ["jump", "fall", "swim", "dive"], dt)
 		return
 	if not is_instance_valid(rig) or not rig.visible:
 		return
@@ -298,9 +336,11 @@ func update_wetness(dt: float,rain: float,temp: float,sheltered: bool,depth: flo
 	wetness=clampf(wetness+dt*(soak*(1.0-wetness)+water_contact*.65*(target-wetness)-drying*(1.0-rain*rain_exposure)*wetness*(1.0-water_contact)),0.0,1.0)
 
 func apply_wet_visual(rain: float,t: float,detail: float,daylight: float) -> void:
+	if is_instance_valid(skinned) and skinned.visible:
+		skinned.apply_weather(wetness, rain_exposure, rain, t, detail, daylight, global_position)
 	if pixel_enabled:
 		var light:=clampf(daylight,.20,1.0)
-		pixel_tint=Color(.62,.75,1.0).lerp(Color(1.0,.97,.88),light)*lerpf(.43,1.0,light)*lerpf(1.0,.80,wetness)
+		pixel_tint = WorldArt.sprite_light(light, rain) * lerpf(1.0, .88, wetness)
 		pixel_tint.a=1.0
 		if is_instance_valid(pixel_sprite): pixel_sprite.modulate=pixel_tint
 	for mat in wet_materials:
@@ -336,7 +376,26 @@ func set_carrying(active: bool, kind: String = "log") -> void:
 	cargo_mesh.set_meta("pixel_carrying",active)
 	cargo_mesh.visible = active and not pixel_enabled
 
+func enable_skinned(age: float, style: int = 0, sex: int = 0) -> void:
+	if is_instance_valid(skinned):
+		remove_child(skinned)
+		skinned.queue_free()
+	pixel_enabled = false
+	pixel_style_id = style
+	pixel_sex = sex
+	pixel_age = age_group(age)
+	if not is_player:
+		skin = PixelCharacter.SKIN[posmod(style, PixelCharacter.SKIN.size())]
+	pixel_hair = Color("#b7b0a3") if pixel_age == 3 else PixelCharacter.HAIR[posmod(style + sex, PixelCharacter.HAIR.size())]
+	if is_instance_valid(pixel_sprite): pixel_sprite.hide()
+	if is_instance_valid(rig): rig.hide()
+	skinned = RpgActorVisual.new()
+	add_child(skinned)
+	skinned.setup(shirt, skin, pixel_hair, style, sex, pixel_age, size_factor)
+	skinned.orient(facing, true)
+
 func enable_pixel(age: float,style: int=0,sex: int=0) -> void:
+	if is_instance_valid(skinned): skinned.hide()
 	pixel_enabled=true
 	pixel_style_id=style
 	pixel_sex=sex
@@ -355,36 +414,77 @@ func enable_pixel(age: float,style: int=0,sex: int=0) -> void:
 	pixel_frame_key=""
 	refresh_pixel(false)
 
-func refresh_pixel(running: bool) -> void:
-	if not is_instance_valid(pixel_sprite) or not pixel_sprite.visible: return
-	var dir:=PixelCharacter.direction(facing)
-	var clip: String=activity
-	if clip=="idle" or clip=="":
-		clip=("run" if running else "walk") if moving else "idle"
-	var f:=0
-	if clip in ["walk","run"]: f=posmod(floori(phase/TAU*4.0),4)
-	elif clip in ["jump","fall","trip","dive","fight","land","hurt"]: f=mini(3,floori(clampf(pose_progress,0.0,1.0)*4.0))
-	elif clip in ["chop","build","fish","gather","swim"]: f=posmod(floori(action_phase*6.0),4)
-	var cargo:=cargo_kind if is_instance_valid(cargo_mesh) and cargo_mesh.has_meta("pixel_carrying") and cargo_mesh.get_meta("pixel_carrying") else ""
-	var key:=str(dir)+clip+str(f)+cargo
-	if pixel_frame_key!=key or pixel_sprite.texture==null:
-		pixel_frame_key=key
-		pixel_sprite.texture=PixelCharacter.get_frame(shirt,skin,pixel_hair,pixel_style_id,pixel_sex,pixel_age,dir,clip,f,cargo)
-	# Ground anchoring follows actual camera projection; no screen-space overlay.
-	var h: float=1.46*size_factor
-	pixel_sprite.pixel_size=h/float(PixelCharacter.H)
-	var tilt:=0.0
-	var anchor:=1.0
-	var sign_dir: float=-1.0 if dir in [5,6,7] else 1.0
+func refresh_pixel(running: bool, dt: float = 0.0) -> void:
+	if not is_instance_valid(pixel_sprite) or not pixel_sprite.visible:
+		return
+	var dir := PixelCharacter.direction(facing)
+	var clip: String = activity
+	var steps := PixelCharacter.STEPS
+	var motion := 1.0
+	var pace := 0.0
+	var progress := fposmod(action_phase / 2.5, 1.0)
+	if clip == "idle" or clip == "":
+		clip = "idle"
+		if walk_blend > .06:
+			clip = "run" if running else "walk"
+			progress = fposmod(phase / TAU, 1.0)
+			motion = snappedf(walk_blend, .25)
+			pace = snappedf(run_blend, .25)
+	elif clip in ["jump", "fall", "trip", "dive", "fight", "land", "hurt"]:
+		progress = clampf(pose_progress, 0.0, 1.0)
+	elif clip in ["chop", "build", "fish", "gather", "swim"]:
+		var period: float = {"chop": 1.5, "build": .64, "fish": 2.4, "gather": 1.1, "swim": 1.05}[clip]
+		progress = fposmod(action_phase / period, 1.0)
+	if clip in ["idle", "sit"]:
+		progress = floorf(progress * 8.0) / 8.0
+	var frame := mini(steps - 1, floori(progress * steps))
+	var cargo := cargo_kind if is_instance_valid(cargo_mesh) and cargo_mesh.get_meta("pixel_carrying", false) else ""
+	var height: float = 1.46 * size_factor
+	var metre := PixelCharacter.design_metre(height)
+	if (is_player or adaptive_feet) and is_instance_valid(ground_sampler) and clip in FootIK.SUPPORTED:
+		if dt > 0.0:
+			var walking := motion if clip in ["walk", "run"] else 0.0
+			var cycle := float(frame) / steps
+			var rig_pose := PixelCharacter.RpgMotion.sample(clip, frame, pace)
+			var feet := PixelCharacter.feet_for(dir, cycle, walking, pace, clip, rig_pose)
+			var leads := PixelCharacter.RpgMotion.foot_leads(rig_pose, dir)
+			var elapsed := minf(dt, .05)
+			foot_pose = foot_ik.adapt(self, ground_sampler, foot_floor, facing, walking, leads, feet, metre, elapsed, .035 if is_player else .083)
+	elif foot_pose != Vector3i.ZERO or foot_ik.sample_left != 0.0:
+		foot_ik.reset()
+		foot_pose = Vector3i.ZERO
+	var target := Vector2i.ZERO
+	if clip == "gather" and reach_target.is_finite():
+		var delta := reach_target - global_position
+		var design := Vector2(
+			PixelCharacter.WIDTH * .5 + delta.dot(PixelCharacter.FRAME.x) / metre,
+			PixelCharacter.GROUND - delta.dot(PixelCharacter.FRAME.y) / metre
+		)
+		target = Vector2i(design.clamp(Vector2(-12, 4), Vector2(60, 65)).snapped(Vector2(2, 2)))
+	var key := "%d/%s/%d/%s/%.2f/%.2f/%s/%s" % [dir, clip, frame, cargo, motion, pace, foot_pose, target]
+	if pixel_frame_key != key or pixel_sprite.texture == null:
+		pixel_frame_key = key
+		pixel_sprite.texture = PixelCharacter.get_frame(shirt, skin, pixel_hair, pixel_style_id, pixel_sex, pixel_age, dir, clip, frame, cargo, motion, pace, foot_pose, target)
+	pixel_sprite.pixel_size = PixelCharacter.art_pixel_size(height)
+	var tilt := 0.0
+	var anchor := 1.0
+	var sign_dir := -1.0 if dir in [5, 6, 7] else 1.0
+	var envelope := sin(clampf(pose_progress, 0.0, 1.0) * PI)
 	match clip:
 		"trip":
-			tilt=sign_dir*.88*sin(pose_progress*PI)
-			anchor=1.0-.45*sin(pose_progress*PI)
+			tilt = sign_dir * .80 * envelope
+			anchor = 1.0 - .38 * envelope
 		"dive":
-			tilt=sign_dir*1.15*sin(pose_progress*PI)
-			anchor=1.0-.42*sin(pose_progress*PI)
-		"hurt": tilt=-sign_dir*.32*sin(pose_progress*PI)
-		"fall": tilt=sign_dir*.20
-	pixel_sprite.basis=PixelCharacter.FRAME*Basis(Vector3(0,0,1),tilt)
-	pixel_sprite.position=PixelCharacter.FRAME.y*h*.5*anchor+Vector3(0,.025,0)
-	pixel_sprite.modulate=pixel_tint
+			tilt = sign_dir * 1.06 * envelope
+			anchor = 1.0 - .38 * envelope
+		"hurt":
+			tilt = -sign_dir * .27 * envelope
+		"fall":
+			tilt = sign_dir * .16
+	pixel_sprite.basis = PixelCharacter.upright_basis(tilt)
+	pixel_sprite.position = PixelCharacter.upright_offset(height, anchor)
+	if is_instance_valid(ground_sampler) and pixel_sprite.is_inside_tree():
+		var dimensions := Vector2(PixelCharacter.W, PixelCharacter.H) * pixel_sprite.pixel_size
+		var lift := SurfaceSupport.sprite_lift(ground_sampler, pixel_sprite.texture, pixel_sprite.global_transform, dimensions)
+		pixel_sprite.global_position.y += lift
+	pixel_sprite.modulate = pixel_tint

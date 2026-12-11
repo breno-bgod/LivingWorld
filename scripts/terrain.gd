@@ -1,11 +1,17 @@
 extends Node3D
-# Native heightfield, terrain and depth-clipped water. No external assets.
+# Native heightfield, terrain and depth-clipped water.
 const WaterMotion = preload("res://scripts/water_motion.gd")
 const SIZE = 1024.0
+const GroundTraffic = preload("res://scripts/ground_traffic.gd")
+const DENSE_GRASS = preload("res://assets/ground/meadow-dense.jpg")
+const PAVING_GRASS = preload("res://assets/ground/grass-old-paving.jpg")
+const DUSTY_PAVING = preload("res://assets/ground/grass-dusty-paving.jpg")
 const GRID = 96
 const STEP = SIZE / GRID
 const VILLAGE = Vector2(512.0, 533.0)
 var world_seed = 7241
+var from_zero := false
+var campaign_routes: Array[Dictionary] = []
 var water_offset = 0.0
 var tide_offset = 0.0
 var water_revision = 0
@@ -25,6 +31,7 @@ var sector_loads:=0
 var sector_unloads:=0
 var water_material: ShaderMaterial
 var terrain_material: ShaderMaterial
+var traffic := GroundTraffic.new()
 var heights = PackedFloat32Array()
 var levels = PackedFloat32Array()
 var factors = PackedFloat32Array()
@@ -77,6 +84,8 @@ func idx(x: int, z: int) -> int:
 	return z*(GRID+1)+x
 
 func generate(seed_value: int) -> void:
+	traffic.clear()
+	campaign_routes.clear()
 	lot_pads.clear()
 	lot_cells.clear()
 	lot_dirty=false
@@ -131,7 +140,8 @@ func generate(seed_value: int) -> void:
 			var village_distance := (p - VILLAGE).length()
 			var terrace := (1.0-smoothstep(27.0, 60.0, village_distance)) * (1.0 - smoothstep(0.0, 0.45, factor))
 			var grade: float = village_grade + (p.y - VILLAGE.y) * 0.018
-			h = lerpf(h, grade, terrace)
+			if not from_zero:
+				h = lerpf(h, grade, terrace)
 			var k = idx(i,j)
 			heights[k] = h
 			levels[k] = level
@@ -193,7 +203,7 @@ func pad_height(x: float,z: float) -> float:
 		var outside := maxf(absf(q.x)-half.x,absf(q.y)-half.y)
 		if outside>=float(pad.margin): continue
 		var weight := 1.0-smoothstep(0.0,float(pad.margin),outside)
-		h=lerpf(h,float(pad.level),weight)
+		h=lerpf(h,float(pad.level)+q.x*float(pad.get("grade",0.0)),weight)
 	return h
 
 func rebuild_lot_cells() -> void:
@@ -255,13 +265,81 @@ func cell_points(i: int,j: int,sub_x: int,sub_z: int,divisions: int) -> Array[Ve
 	var z := float(j)*STEP+float(sub_z)*step
 	return [Vector3(x,height(x,z),z),Vector3(x+step,height(x+step,z),z),Vector3(x,height(x,z+step),z+step),Vector3(x+step,height(x+step,z+step),z+step)]
 
-func village_path(x: float, z: float) -> float:
+func grade_road(a: Vector2, b: Vector2) -> bool:
+	var length := a.distance_to(b)
+	if length < 3.0 or length > 18.0:
+		return false
+	var start := height(a.x,a.y)
+	var finish := height(b.x,b.y)
+	var rise := (finish-start)/length
+	if absf(rise) > .20:
+		return false
+	for i in range(13):
+		var p := a.lerp(b,float(i)/12.0)
+		if depth(p.x,p.y) > .09:
+			return false
+	var count := ceili(length/6.0)
+	if lot_pads.size() + count > 64:
+		return false
+	for i in range(count):
+		var offset := (float(i)+.5)/count
+		lot_pads.append({"center":a.lerp(b,offset), "yaw":-(b-a).angle(),
+			"half":Vector2(length/(2.0*count)+.12,1.02), "margin":1.35,
+			"level":lerpf(start,finish,offset), "grade":rise})
+	rebuild_lot_cells()
+	lot_dirty = true
+	if not defer_lot_rebuild:
+		flush_lots()
+	return true
+
+func bridge_height(x: float, z: float) -> float:
+	var point := Vector2(x,z)
+	for route in campaign_routes:
+		if route.kind != "bridge":
+			continue
+		var a: Vector2 = route.a
+		var b: Vector2 = route.b
+		var axis := b-a
+		var fraction := (point-a).dot(axis)/axis.length_squared()
+		if fraction < -.011 or fraction > 1.011:
+			continue
+		if point.distance_squared_to(a.lerp(b,fraction)) > .90*.90:
+			continue
+		var deck := lerpf(route.low,route.high,clampf(fraction,0,1))
+		if deck >= water_level(x,z)+.018:
+			return deck
+	return -INF
+
+func walking_depth(x: float, z: float) -> float:
+	return 0.0 if bridge_height(x,z) > -INF else depth(x,z)
+
+func survey_path(x: float, z: float, verge_extra: float) -> float:
+	var result := 0.0
+	var point := Vector2(x,z)
+	for route in campaign_routes:
+		var a: Vector2 = route.a
+		var b: Vector2 = route.b
+		var nearest := Geometry2D.get_closest_point_to_segment(point,a,b)
+		result = maxf(result, 1.0-smoothstep(.80+verge_extra,1.42+verge_extra,point.distance_to(nearest)))
+	return result
+
+func village_path(x: float, z: float, verge_extra: float = 0.0) -> float:
+	var route := survey_path(x,z,verge_extra) if not campaign_routes.is_empty() else 0.0
+	if from_zero:
+		return route
 	var local := Vector2(x,z) - VILLAGE
-	var avenue := (1.0 - smoothstep(1.25,2.1,absf(local.x))) * (1.0 - smoothstep(19.0,27.0,absf(local.y)))
-	var side_lanes := 1.0 - smoothstep(0.85,1.65,absf(fposmod(local.y+5.0,10.0)-5.0))
-	side_lanes *= (1.0 - smoothstep(7.5,12.5,absf(local.x))) * (1.0 - smoothstep(12.0,14.0,absf(local.y)))
-	var square := 1.0 - smoothstep(3.2,4.5,local.length())
-	return maxf(square, maxf(avenue, side_lanes))
+	var avenue := (1.0 - smoothstep(1.25+verge_extra,2.1+verge_extra,absf(local.x))) * (1.0 - smoothstep(19.0,27.0+verge_extra,absf(local.y)))
+	var side_lanes := 1.0 - smoothstep(0.85+verge_extra,1.65+verge_extra,absf(fposmod(local.y+5.0,10.0)-5.0))
+	side_lanes *= (1.0 - smoothstep(7.5,12.5+verge_extra,absf(local.x))) * (1.0 - smoothstep(12.0,14.0+verge_extra,absf(local.y)))
+	var square := 1.0 - smoothstep(3.2+verge_extra,4.5+verge_extra,local.length())
+	return maxf(route, maxf(square, maxf(avenue, side_lanes)))
+
+func record_foot_traffic(previous: Vector3, current: Vector3) -> void:
+	if previous.distance_squared_to(current) > 6.25:
+		return
+	var level := height(current.x, current.z)
+	if water_level(current.x, current.z) <= level + .04:
+		traffic.record(previous, current, level)
 
 func water_level(x: float,z: float) -> float:
 	var factor = sample(factors,x,z)
@@ -299,9 +377,9 @@ func ground_cover(x: float,z: float) -> float:
 func ground_dry_color(x: float,z: float) -> Color:
 	var y = height(x,z)
 	var n = noise_at(x/19,z/19,world_seed+49)
-	var grass = Color("#526c43").lerp(Color("#9ba563"),1.0-smoothstep(.27,.48,wet(x,z)))
-	grass = grass.lerp(Color("#858474"),smoothstep(95.,116.,y))
-	return grass * (0.87+n*.23)
+	var grass = Color("#557650").lerp(Color("#889761"),1.0-smoothstep(.27,.48,wet(x,z)))
+	grass = grass.lerp(Color("#85897a"),smoothstep(95.,116.,y))
+	return grass * (0.94 + n * .12)
 
 func ground_color(x: float,z: float) -> Color:
 	var sand = Color(.66,.65,.47).lerp(Color(.45,.49,.35),smoothstep(0.,3.,depth(x,z)))
@@ -379,6 +457,11 @@ func ensure_render_roots() -> void:
 	if not terrain_material:
 		terrain_material=ShaderMaterial.new()
 		terrain_material.shader=preload("res://shaders/terrain_cover.gdshader")
+		terrain_material.set_shader_parameter("grass_dense", DENSE_GRASS)
+		terrain_material.set_shader_parameter("grass_old_paving", PAVING_GRASS)
+		terrain_material.set_shader_parameter("grass_dusty_paving", DUSTY_PAVING)
+		terrain_material.set_shader_parameter("ground_traffic", traffic.texture)
+		terrain_material.set_shader_parameter("ground_extent", SIZE)
 	if not water_material:
 		water_material=ShaderMaterial.new()
 		water_material.shader=preload("res://shaders/water.gdshader")
@@ -387,6 +470,7 @@ func ensure_render_roots() -> void:
 	terrain_material.set_shader_parameter("water_offset",water_offset)
 	terrain_material.set_shader_parameter("tide_offset",tide_offset)
 	terrain_material.set_shader_parameter("village_center",VILLAGE)
+	terrain_material.set_shader_parameter("inherited_village_lanes",not from_zero)
 
 func release_sector(table: Dictionary,key: Vector2i) -> void:
 	if not table.has(key): return

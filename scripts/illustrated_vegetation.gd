@@ -10,7 +10,8 @@ static var moving_materials: Array[ShaderMaterial] = []
 static var wind := Vector2.ZERO
 static var player := Vector3(-10000.0,0.0,-10000.0)
 static var clock := 0.0
-static var scene_tint := Color(.84,.86,.82)
+const PixelStyle = preload("res://scripts/pixel_style.gd")
+static var scene_tint := PixelStyle.DAY_SPRITE
 static var light_key := Vector3i(-1,-1,-1)
 
 static func art(name: String) -> Texture2D:
@@ -87,6 +88,6 @@ static func update_lighting(daylight: float, storm: float, rain: float) -> void:
 	light_key=k
 	var day_factor := float(k.x)/24.0
 	var weather_factor := maxf(float(k.y)/8.0,float(k.z)/8.0*.6)
-	scene_tint=Color(.20,.27,.40).lerp(Color(.87,.89,.85),day_factor).lerp(Color(.57,.63,.69)*lerpf(.48,1.0,day_factor),weather_factor*.35)
+	scene_tint = PixelStyle.sprite_light(day_factor, weather_factor)
 	for mat in materials.values():
 		mat.set_shader_parameter("scene_tint",Vector3(scene_tint.r,scene_tint.g,scene_tint.b))

@@ -31,28 +31,15 @@ static func piece(parent: Node3D, pos: Vector3, size: Vector3, color: Color, pha
 	if solid: Geo.solid(mesh)
 	return mesh
 
-static func prop(parent: Node3D, kit: String, part: String, pos: Vector3, h: float, phase: int=4, width: float=1.0) -> void:
-	var height := WorldScale.prop_height(part,h)
-	var card := Parts.add_prop(parent,kit,part,pos,height,width)
-	if card != null:
-		card.set_meta("modular_phase",phase)
-		# Large props get physical depth and shadows separate from the sprite.
-		if height>=.45 and part not in ["banner","sign","net","lantern","rope","window","door","chandelier"]:
-			var quad := card.mesh as QuadMesh
-			var ratio := quad.size.x if quad!=null else .8
-			var physical_width := clampf(ratio*height*width*.65,.25,2.2)
-			var depth := clampf(height*.45,.28,1.2)
-			var proxy := piece(parent,pos+Vector3(0,height*.39,-depth*.18),Vector3(physical_width,height*.78,depth),WOOD,phase,true)
-			proxy.set_meta("modular_proxy",true)
-			proxy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	else:
-		piece(parent,pos+Vector3.UP*height*.26,Vector3(height*.55*width,height*.52,height*.45),WOOD,phase,height>=.45)
+static func prop(parent: Node3D, _kit: String, part: String, pos: Vector3, height: float, phase: int = 4, width: float = 1.0) -> void:
+	var object := Parts.add_prop(parent, part, pos, height, width)
+	object.set_meta("modular_phase", phase)
 
-static func gabled_roof(parent: Node3D, center: Vector3, width: float, length: float, pitch: float, phase: int=3) -> void:
+static func gabled_roof(parent: Node3D, center: Vector3, width: float, length: float, pitch: float, phase: int=3, tile: Color = TILE) -> void:
 	var half := width*.5+.18
 	for sign_value in [-1.0,1.0]:
 		var side: float=sign_value
-		piece(parent,center+Vector3(side*half*.5,tan(pitch)*half*.5,0),Vector3(half/cos(pitch),.18,length+.55),TILE,phase,true,-side*pitch)
+		piece(parent,center+Vector3(side*half*.5,tan(pitch)*half*.5,0),Vector3(half/cos(pitch),.18,length+.55),tile,phase,true,-side*pitch)
 	var gable := PrismMesh.new()
 	gable.size=Vector3(width,tan(pitch)*half,length)
 	var mesh := Geo.mesh(parent,gable,center+Vector3.UP*tan(pitch)*half*.5,PLASTER)
@@ -133,8 +120,13 @@ static func set_phase(parent: Node3D, phase: int) -> void:
 		if child is MeshInstance3D and child.has_meta("modular_phase"):
 			var visible_now: bool=int(child.get_meta("modular_phase"))<=phase
 			child.visible=visible_now
-			if child.get_meta("modular_proxy",false): child.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			for sub in child.get_children():
 				if sub is StaticBody3D: sub.set_deferred("collision_layer",1 if visible_now else 0)
 		elif child is Node3D and not child is CollisionShape3D:
-			set_phase(child,phase)
+			if child.has_meta("modular_phase"):
+				var visible_now: bool = int(child.get_meta("modular_phase")) <= phase
+				child.visible = visible_now
+				for body in child.find_children("*", "StaticBody3D", true, false):
+					body.set_deferred("collision_layer", Geo.STRUCTURE_LAYER if visible_now else 0)
+			else:
+				set_phase(child,phase)

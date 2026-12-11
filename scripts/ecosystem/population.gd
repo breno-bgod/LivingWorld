@@ -9,14 +9,16 @@ func add(h: Dictionary,kind: String,age: int,sex: int,domestic: bool,rng: Random
 	next_id+=1
 	h.animals.append(a)
 	return a
-func seed(h: Dictionary,day: int) -> void:
+func seed(h: Dictionary,day: int,domesticated: bool = true,density: float = 1.0) -> void:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=int(h.seed)
 	for kind in Species.WILD:
 		var count: int={"rabbit":16,"deer":10,"wolf":3,"goat":8,"hen":10}[kind]
-		for i in range(count):
+		for i in range(maxi(1,roundi(count*density))):
 			var info: Dictionary=Species.DATA[kind]
 			add(h,kind,rng.randi_range(info.adult,info.adult*2),i%2,false,rng,day)
+	if not domesticated:
+		return
 	# Initial domestic animals are taken from the wild stock, not cloned.
 	for kind in ["goat","hen"]:
 		for a in h.animals:

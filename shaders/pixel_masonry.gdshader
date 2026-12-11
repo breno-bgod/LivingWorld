@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_toon, specular_disabled;
 #include "res://shaders/pixel_palette.gdshaderinc"
+#include "res://shaders/livingworld_surface_patterns.gdshaderinc"
 uniform vec4 stone_color : source_color=vec4(.51,.45,.37,1.0);
 uniform vec4 mortar_color : source_color=vec4(.32,.30,.26,1.0);
 uniform int surface_kind=0;
@@ -18,30 +19,35 @@ void fragment(){
 	vec2 row=plane/size;
 	row.x+=mod(floor(row.y),2.0)*.5;
 	vec2 id=floor(row),f=fract(row);
-	float joint=step(.10,min(f.y,1.0-f.y));
-	joint*=step(surface_kind==1?.025:.055,min(f.x,1.0-f.x));
-	float shade=.79+floor(stone_hash(id)*5.0)*.085;
-	float top=step(.76,f.y)*.085;
-	vec3 color=mix(mortar_color.rgb,stone_color.rgb*(shade+top),joint);
+	float age = stone_hash(id);
+	float joint = lw_rounded_block(f,vec2(.31,.28 + age * .04),.15,.025);
+	float shade = .87 + age * .19;
+	float bevel = lw_rounded_block(f-vec2(.012,-.028),vec2(.27,.265),.125,.024);
+	vec3 color = mix(mortar_color.rgb, stone_color.rgb * shade * mix(.85,1.02,bevel), joint);
+	if (surface_kind == 1) {
+		float seam = smoothstep(.014,.051,min(f.y,1.0-f.y)) * smoothstep(.013,.044,min(f.x,1.0-f.x));
+		float fibres = sin(f.y*63.0 + sin(f.x*7.0 + age*6.0)*1.3);
+		float grain = smoothstep(.60,.96,fibres)*.09;
+		color = mix(mortar_color.rgb,stone_color.rgb * (shade - grain),seam);
+	}
 	if (surface_kind==2) {
 		vec2 uv=(floor(mesh_pos.xz*32.0)+.5)/32.0;
-		vec2 row=uv/vec2(.24,.31);
+		vec2 row=uv/vec2(.29,.36);
 		row.x+=mod(floor(row.y),2.0)*.5;
 		vec2 tile=fract(row);
-		float edge=step(.08,tile.y)*step(.045,min(tile.x,1.0-tile.x));
-		float shade=.78+floor(stone_hash(floor(row))*5.0)*.085+step(.76,tile.y)*.13;
+		float edge = lw_rounded_block(tile, vec2(.37,.30), .112,.022);
+		float shade=.88+stone_hash(floor(row))*.15+smoothstep(.68,.90,tile.y)*.055;
 		color=mix(mortar_color.rgb,stone_color.rgb*shade,edge);
 	} else if (surface_kind==3) {
 		vec3 n2=abs(mesh_normal);
 		vec2 uv=n2.x>n2.z?mesh_pos.zy:mesh_pos.xy;
 		uv=(floor(uv*28.0)+.5)/28.0;
-		vec2 tile=fract(uv/vec2(.90,1.12));
-		float timber=1.0-step(.065,min(tile.x,1.0-tile.x))*step(.055,min(tile.y,1.0-tile.y));
-		float brace=1.0-step(.075,abs(tile.x-tile.y));
-		timber=max(timber,brace*.85);
-		float fleck=stone_hash(floor(uv*13.0));
-		vec3 plaster=stone_color.rgb*(.90+floor(fleck*4.0)*.043);
-		color=mix(plaster,vec3(.24,.16,.115)*( .85+.15*step(.6,fleck)),timber);
+		vec2 tile=fract(uv/vec2(1.25,1.55));
+		float timber = 1.0 - smoothstep(.028,.058,min(tile.x,1.0-tile.x)) * smoothstep(.035,.063,min(tile.y,1.0-tile.y));
+		float fleck=stone_hash(floor(uv*6.2));
+		vec3 plaster=stone_color.rgb*(.94+fleck*.10);
+		vec3 beam=vec3(.42,.29,.205)*(.94+.09*fleck);
+		color=mix(plaster,beam,timber*.88);
 	}
 	ALBEDO=lw_pixel_palette(color);
 	ROUGHNESS=.98;

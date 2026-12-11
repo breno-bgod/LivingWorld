@@ -10,6 +10,8 @@ var grass_radius := 25
 var grass_budget := CAPACITY
 var grass_cell := Vector2i(-999,-999)
 var season := -1
+var scattering_revision := -1
+var last_scatter_update := 0
 var offsets_by_radius: Dictionary = {}
 var grass_trails: Array[Vector4] = []
 var last_grass_step := Vector3(-10000.0,0.0,-10000.0)
@@ -71,7 +73,12 @@ func refresh(position: Vector3, overview: bool, current_season: int) -> void:
 	grass.visible=not overview
 	if not grass.visible: return
 	var c=Vector2i(floori(position.x/7),floori(position.z/7))
-	if c==grass_cell and current_season==season: return
+	var now := Time.get_ticks_msec()
+	var revision: int = terrain.traffic.cover_revision
+	if c == grass_cell and current_season == season and (revision == scattering_revision or now - last_scatter_update < 2200):
+		return
+	scattering_revision = revision
+	last_scatter_update = now
 	grass_cell=c
 	season=current_season
 	var mm=grass.multimesh
@@ -94,22 +101,29 @@ func refresh(position: Vector3, overview: bool, current_season: int) -> void:
 		var x=i+terrain.rand_at(i,j,seed_value+601)
 		var z=j+terrain.rand_at(i,j,seed_value+602)
 		if x<1 or z<1 or x>1023 or z>1023 or terrain.depth(x,z)>.05: continue
-		if terrain.village_path(x,z) > 0.24: continue
+		var lane: float = terrain.village_path(x, z)
+		if lane > .58: continue
+		var verge: float = terrain.village_path(x, z, .89)
+		var traffic: float = terrain.traffic.sample(x, z)
 		var cover: float = terrain.ground_cover(x,z)*(1.0-smoothstep(-2.6,-.2,terrain.signed_depth(x,z)))
-		if terrain.rand_at(i,j,seed_value+603)>lerpf(.02,.82,cover): continue
+		var density := lerpf(.08, .94, smoothstep(.01, .58, cover))
+		density *= (1.0 - smoothstep(.13, .77, traffic)) * (1.0 - smoothstep(.04, .61, lane))
+		if terrain.rand_at(i,j,seed_value+603) > density: continue
 		var r=terrain.rand_at(i,j,seed_value+604)
 		var moisture: float = smoothstep(-5.0, -0.2, terrain.signed_depth(x,z))
 		var biome: String = terrain.biome(x,z)
 		var row := 2 if moisture > 0.55 or biome=="shore" else (1 if biome=="forest" else 0)
 		if biome=="mountain" or (moisture < 0.28 and terrain.rand_at(i,j,seed_value+606) > 0.76): row = 3
 		var height: float = (0.60+r*.60) * [1.0,0.68,1.55,1.15][row]
+		height *= lerpf(.73, 1.08, cover) * lerpf(1.0, .66, verge)
 		var width: float = 0.46+r*.57
 		var basis=Basis(Vector3.UP,r*TAU).scaled(Vector3(width,height,width))
 		mm.set_instance_transform(count,Transform3D(basis,Vector3(x,terrain.height(x,z),z)))
 		var tint: Color = [Color("#719f46"),Color("#3d774a"),Color("#507d63"),Color("#a79153")][row]
 		if season==2: tint=tint.lerp(Color("#b18d47"),.34)
 		elif season==3: tint=tint.lerp(Color("#a49b79"),.52)
-		mm.set_instance_color(count,tint * lerpf(.78,1.18,r))
+		tint = tint.lerp(Color("#566b40"), .25)
+		mm.set_instance_color(count,tint * lerpf(.83,1.13,r))
 		var col = mini(3,floori(terrain.rand_at(i,j,seed_value+605)*4.0))
 		mm.set_instance_custom_data(count,Color((col+.5)/4.0,(row+.5)/4.0,r,1.0))
 		count+=1

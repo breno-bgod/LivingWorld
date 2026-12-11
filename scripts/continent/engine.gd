@@ -19,7 +19,7 @@ var regions: Dictionary={}
 var home:=Vector2.ZERO
 var terrain
 var last_day:=0
-func setup(t,forest,district,center: Vector3,salina,seed_value: int,day: int) -> void:
+func setup(t,forest,district,center: Vector3,salina,seed_value: int,day: int,frontier: bool = false) -> void:
 	terrain=t
 	home=Vector2(center.x,center.z)
 	add_child(visuals)
@@ -27,13 +27,17 @@ func setup(t,forest,district,center: Vector3,salina,seed_value: int,day: int) ->
 	for definition in geography.generate(t,forest,district,center,salina):
 		var r: Dictionary=definition.duplicate(true)
 		r.merge({"seed":seed_value+int(str(r.id).hash()),"people":[],"food":80,"water":80,"wood":14,"stone":10,"goods":8,"treasury":160,"food_price":2,"births":0,"deaths":0,"last_production":0,"last_day":day},true)
-		Residents.seed_people(r,day)
+		if frontier:
+			r.merge({"frontier":true,"built_lots":0,"food":2,"water":3,"wood":0,"stone":0,"goods":0,"treasury":11},true)
+			Residents.seed_frontier(r,t,day,4+regions.size()%3)
+		else:
+			Residents.seed_people(r,day)
 		regions[r.id]=r
 	last_day=day
 	geography.rebuild(terrain,regions,home)
 	civilization.setup(terrain,forest,district,regions)
 	add_child(ecosystem)
-	ecosystem.setup(terrain,regions,home,seed_value,day)
+	ecosystem.setup(terrain,regions,home,seed_value,day,frontier)
 	politics.ensure(regions,day)
 	chronicles.initialize(regions,day)
 	chronicles.import_retained(politics.history,civilization.expansion.history)
@@ -64,7 +68,11 @@ func advance_day(day: int,rain: float,temp: float,main: Dictionary={},all_region
 			var local_rain:=clampf(rain+rng.randf_range(-.18,.18),0,1)
 			var local_temp: float=temp+rng.randf_range(-3.0,3.0)
 			Residents.daily(r,d,rng)
-			Economy.daily(r,d,local_rain,local_temp,rng)
+			if r.get("frontier",false):
+				for event in Economy.frontier(r,d,local_rain):
+					politics.record(d,r.id,"povoado",event)
+			else:
+				Economy.daily(r,d,local_rain,local_temp,rng)
 			r.last_day=d
 		ecosystem.daily(regions,civilization.routes,d,rain,temp,main,scope)
 		if not selected.is_empty():

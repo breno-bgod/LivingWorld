@@ -24,15 +24,21 @@ var life_seed:=0
 var sandbox = preload("res://scripts/village_sandbox.gd").new(self)
 var vat: NPCVAT
 var vat_enabled = false
+var skinned_residents := false
 var pixel_residents := true
 var terrain
 var forest
+var ground_flora
 var fish_ecology
+var frontier
 var community_fish=0
 var people: Array = []
 var relations: Dictionary = {}
 var events: Array[String] = []
 var rng = RandomNumberGenerator.new()
+const TrailRoutes = preload("res://scripts/trail_routes.gd")
+const SurfaceSupport = preload("res://scripts/surface_support.gd")
+var walking_routes := TrailRoutes.new()
 var center := Vector3.ZERO
 var food = 104.0
 var water = 78.0
@@ -69,7 +75,7 @@ func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int,enable_vat: bool = tru
 	center=p
 	life_seed=seed_value
 	rng.seed=seed_value+162
-	if enable_vat and not pixel_residents:
+	if enable_vat and not pixel_residents and not skinned_residents:
 		vat=NPCVAT.new()
 		add_child(vat)
 		vat_enabled=vat.bake()
@@ -77,6 +83,18 @@ func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int,enable_vat: bool = tru
 			push_warning("VAT bake failed; using original NPC rigs.")
 			vat.queue_free()
 			vat=null
+	if frontier != null:
+		food = 0.0
+		water = 0.0
+		medicine = 0.0
+		goods = 0.0
+		treasury = 0.0
+		sandbox.coins = 0
+		add_child(economy)
+		economy.setup(self,true)
+		frontier.seed_residents(self)
+		family.daily(self,day)
+		return
 	var ages=[25,33,41,49,32,35,70,73,22,23,8,15,1]
 	var roles = ["lenhador", "lenhador", "lenhador", "desempregado", "agricultor", "agricultor", "morador", "morador", "artesão", "pescador", "morador", "morador", "morador"]
 	for i in range(ages.size()):
@@ -117,6 +135,8 @@ func safe_position(x: float,z: float) -> Vector3:
 func add_person(age: float,sex: int,career: String,parents: Array = []) -> void:
 	var id=people.size()
 	var a=Actor.new()
+	a.ground_sampler = terrain
+	a.foot_floor = foot_height
 	add_child(a)
 	for attempt in range(20):
 		var spot := safe_position(center.x+rng.randf_range(-13,13),center.z+rng.randf_range(-13,13))
@@ -125,6 +145,8 @@ func add_person(age: float,sex: int,career: String,parents: Array = []) -> void:
 		if not crowded: break
 	a.setup(false,age,Color.from_hsv(rng.randf(),.43,.65),false)
 	var p={"id":id,"name":names[id%names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"alive":true,"partner":-1,"parents":parents,"due":-1,"last_birth":-600,"personality":rng.randf(),"vigor":rng.randf(),"education":0.,"hunger":0.,"thirst":0.,"energy":100.,"health":100.,"happiness":65.,"money":20.,"ill":false,"home":a.position,"actor":a,"target":{},"timer":0.,"task":"idle","memory":[],"goal":a.position}
+	if frontier != null:
+		p["camp"] = people[parents[0]].get("camp",0) if not parents.is_empty() else 0
 	life.register(p,life_seed,day)
 	family.register(p)
 	commerce.register(p)
@@ -236,7 +258,8 @@ func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool 
 	var footprint := Vector2(Geo.HOUSE_WIDTHS[variant],Geo.HOUSE_DEPTHS[variant])
 	var graded: bool=terrain.prepare_lot(pos,yaw,footprint)
 	var grade := plot(pos,yaw,variant) if graded or saved_grade.is_empty() else saved_grade
-	pos.y = grade.level
+	var level := SurfaceSupport.area(terrain, Vector2(pos.x, pos.z), footprint * .5, yaw) + .035
+	pos.y = maxf(grade.level, level)
 	if not terrain.defer_lot_rebuild: terrain.flush_lots()
 	var house=Geo.house(self,pos,variant)
 	house.rotation.y = yaw
@@ -258,8 +281,9 @@ func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool 
 func daily(new_day: int,rain: float,temp: float) -> void:
 	day=new_day
 	LifeRelationships.decay(self,day)
-	economy.harvest_day(rain)
-	commerce.start_day(self,day)
+	if frontier == null:
+		economy.harvest_day(rain)
+		commerce.start_day(self,day)
 	var live=people.filter(func(p): return p.alive)
 	var babies=[]
 	for p in live:
@@ -276,6 +300,7 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 					relative.life.stress=minf(100.0,float(relative.life.stress)+20.0)
 			HouseholdTrades.inherit(self,p)
 			p.alive=false
+			walking_routes.forget(p.id)
 			p.erase("lease")
 			p.actor.queue_free()
 			if p.partner>=0:
@@ -292,12 +317,14 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 			p.due=-1
 			p.last_birth=day
 		Household.consider_pregnancy(p,self,day)
-		if p.age>=18 and p.age<65 and p.career=="artesão":
+		if frontier == null and p.age>=18 and p.age<65 and p.career=="artesão":
 			goods+=.8
 			commerce.claim(p,1)
 		LifeNeeds.daily(p,self,day)
-		commerce.discretionary(self,p,day)
-	water+=rain*maxf(1.,live.size())*2.0
+		if frontier == null:
+			commerce.discretionary(self,p,day)
+	if frontier == null:
+		water+=rain*maxf(1.,live.size())*2.0
 	for b in babies:
 		add_person(0.,rng.randi_range(0,1),"morador",b)
 		births+=1
@@ -310,7 +337,7 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 	if day%90==0: events.append(["Festa das Sementes","Feira do Sol","Festa da Colheita","Encontro de Inverno"][floori(day/90.)%4])
 	council.daily(self)
 	var reserve := 9 if council.policy=="homes" and houses.any(func(house): return house.get_meta("integrity",100.0)<100.0) else 6
-	if economy.planks>=reserve and houses.size()<14 and sites.is_empty():
+	if frontier == null and economy.planks>=reserve and houses.size()<14 and sites.is_empty():
 		var i := houses.size()
 		var x := center.x + (-16.0 if i % 2 == 0 else 16.0)
 		var z := center.z - 10.0 + floorf(i/2.0-3.0)*10.0
@@ -331,7 +358,12 @@ func plot_clear(at: Vector3) -> bool:
 		if delta.length_squared() < 38.0: return false
 	return true
 
-func walk_height(x: float,z: float, ground: float) -> float:
+func foot_height(x: float, z: float, ground: float) -> float:
+	return walk_height(x, z, ground, true)
+
+func walk_height(x: float,z: float, ground: float, show_tread: bool = false) -> float:
+	if terrain.has_method("bridge_height"):
+		ground = maxf(ground,float(terrain.bridge_height(x,z)))
 	for house in houses:
 		if house.get_meta("phase",-1) < 0 or house.get_meta("ruined",false): continue
 		var q: Vector3 = house.to_local(Vector3(x,house.position.y,z))
@@ -342,16 +374,31 @@ func walk_height(x: float,z: float, ground: float) -> float:
 			var length: float = house.get_meta("entry_length")
 			var t := clampf((q.z-size.y*.5-.28)/maxf(.1,length-.28),0,1)
 			if q.z<size.y*.5+length:
-				return maxf(ground,lerpf(house.position.y+.025,house.get_meta("entry_ground"),t))
+				var entry: float = house.get_meta("entry_ground")
+				if show_tread:
+					var steps := maxi(1, ceili((house.position.y - entry) / .19))
+					var tread := mini(steps - 1, floori((q.z - size.y * .5) / length * steps))
+					return maxf(ground, lerpf(house.position.y, entry, float(tread) / steps))
+				return maxf(ground,lerpf(house.position.y+.025, entry, t))
 	return ground
 
 func clear_step(p: Dictionary, q: Vector3) -> bool:
-	if terrain.depth(q.x,q.z)>.35: return false
-	# Near residents use swept physics as well as the logical occupancy map.
-	if not virtual_execution and p.actor.is_inside_tree():
-		var motion: Vector3=q-p.actor.position
-		motion.y=0.0
-		if motion.length_squared()>.000001 and p.actor.test_move(p.actor.global_transform,motion): return false
+	var depth: float = terrain.walking_depth(q.x,q.z) if terrain.has_method("walking_depth") else terrain.depth(q.x,q.z)
+	if depth>.35: return false
+	var actor: Actor = p.actor
+	if actor.is_inside_tree():
+		var y := walk_height(q.x, q.z, terrain.height(q.x, q.z))
+		var motion := Vector3(q.x, y, q.z) - actor.position
+		if motion.length_squared() > .000001 and actor.test_move(actor.global_transform, motion):
+			return false
+	if virtual_execution:
+		var previous := Vector2(actor.position.x, actor.position.z)
+		var next := Vector2(q.x, q.z)
+		var padding: float = Actor.WorldScale.ADULT_RADIUS * actor.size_factor
+		if is_instance_valid(forest) and forest.blocks_unloaded_trunk(previous, next, padding):
+			return false
+		if is_instance_valid(ground_flora) and ground_flora.blocks_unloaded_rock(previous, next, padding):
+			return false
 	for house in houses:
 		if house.get_meta("phase",-1) < 0 or house.get_meta("ruined",false): continue
 		var local: Vector3 = house.to_local(q)
@@ -371,14 +418,21 @@ func clear_step(p: Dictionary, q: Vector3) -> bool:
 		return false
 	return true
 
+func fleeing(person: Dictionary) -> bool:
+	return person.task == "avoid_player" and person.age >= 8 and person.energy > 12.0
+
 func move(p: Dictionary,target: Vector3,dt: float, stop: float = .85) -> float:
 	var a: Actor=p.actor
 	var v := target-a.position
 	v.y=0
 	var distance := v.length()
 	if distance<=stop: return 0.
-	var step := minf(distance-stop,dt*(.85 if p.age>=65 else 1.55))
-	var direction := v/distance
+	var pace := .85 if p.age >= 65 else 1.55
+	if fleeing(p): pace *= 1.85
+	var step := minf(distance - stop, dt * pace)
+	var waypoint := walking_routes.steering(p.id, Vector2(a.position.x, a.position.z), Vector2(target.x, target.z), terrain, houses)
+	var step_direction := waypoint - Vector2(a.position.x, a.position.z)
+	var direction := Vector3(step_direction.x, 0, step_direction.y).normalized() if step_direction.length_squared() > .01 else v / distance
 	var limit := minf(step,.80 if virtual_execution else .24)
 	var preferred: float = p.get("detour",1.0 if p.id%2==0 else -1.0)
 	for turn in [0.0,preferred*.60,preferred*1.15,preferred*1.70,preferred*2.25,-preferred*.65,-preferred*1.35,-preferred*2.20]:
@@ -397,6 +451,7 @@ func move(p: Dictionary,target: Vector3,dt: float, stop: float = .85) -> float:
 			a.position=Vector3(q.x,walk_height(q.x,q.z,terrain.height(q.x,q.z)),q.z)
 			a.orient(heading)
 			return limit
+	walking_routes.forget(p.id)
 	return 0.0
 
 # Emergency movement to shallower ground when rising water reaches a resident.
@@ -421,7 +476,7 @@ func escape_flood(a: Actor,dt: float) -> float:
 		return 0.0
 	var step=minf(1.0,dt*1.15)
 	var q=pos+dir*step
-	if not virtual_execution and a.is_inside_tree() and a.test_move(a.global_transform,dir*step):
+	if a.is_inside_tree() and a.test_move(a.global_transform,dir*step):
 		a.activity="swim" if depth_here>1.1 else "idle"
 		return 0.0
 	var d: float=terrain.depth(q.x,q.z)
@@ -432,6 +487,7 @@ func escape_flood(a: Actor,dt: float) -> float:
 
 func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), storm: float = 0.0, physical_radius: float=60.0, overview: bool=false) -> void:
 	player_obstacle = observer
+	walking_routes.begin_frame()
 	life.tick(self,dt)
 	assign_crew()
 	var sawyer: int = economy.sawmill_worker() if hour>=6 and hour<21 else -1
@@ -443,11 +499,15 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 		var elapsed: float=step.dt
 		virtual_execution=not step.physical
 		var actor: Actor = person.actor
+		actor.adaptive_feet = step.physical and actor.position.distance_squared_to(observer) <= 18.0 * 18.0
 		actor.activity = "idle"
+		actor.set_work_pose(Vector3.INF, 0.0, 0.0)
+		if person.task != "farm": person.erase("farm_pick_time")
 		if actor.advance_reaction(elapsed):
 			if step.physical: actor.animate(elapsed,0.0,false)
 			continue
-		if terrain.depth(actor.position.x,actor.position.z)>.35:
+		var water_depth: float = terrain.walking_depth(actor.position.x,actor.position.z) if frontier != null else terrain.depth(actor.position.x,actor.position.z)
+		if water_depth>.35:
 			if person.task!="escape":
 				SocialMemory.remember_flood(person,day,actor.position)
 				Chronicle.record(person,day,"enchente","Precisou fugir da enchente.")
@@ -464,11 +524,14 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 			person.decision_wait=0.0
 		if person.get("recovery_left",0.0)>0.0:
 			person.recovery_left = maxf(0.0,person.recovery_left-elapsed)
+		var previous := actor.position
 		var moved := act(person,elapsed,observer,sawyer)
+		if moved > .003:
+			terrain.record_foot_traffic(previous, actor.position)
 		if moved>.001 or actor.activity!="idle":
 			person.energy = maxf(0.0,person.energy-elapsed*.068)
 		if person.task in ["wood","farm","fish","saw","site"] and actor.activity!="idle": LifeGoals.practice(person,elapsed)
-		if step.physical: actor.animate(elapsed,moved,false)
+		if step.physical: actor.animate(elapsed,moved,fleeing(person))
 	virtual_execution=false
 	finish_site()
 	economy.sync_visuals()
@@ -476,6 +539,8 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 func act(person: Dictionary, dt: float, observer: Vector3, sawyer: int) -> float:
 	var actor: Actor = person.actor
 	match person.task:
+		"frontier_rest", "frontier_meal", "frontier_food", "frontier_water", "frontier_build":
+			return frontier.task(self,person,dt) if frontier != null else reconsider(person)
 		"haul_logs":
 			return haul_timber(person,dt) if person.get("cargo",0)>0 else reconsider(person)
 		"haul_food":
@@ -602,20 +667,29 @@ func sync_visuals(observer: Vector3,radius: float,overview: bool) -> void:
 		if not p.alive or not is_instance_valid(p.actor): continue
 		var actor: Actor = p.actor
 		var delta := Vector2(actor.position.x-observer.x, actor.position.z-observer.z)
+		if skinned_residents:
+			var nearby := not overview and delta.length_squared() < radius * radius
+			if nearby:
+				actor.resize_body(p.age)
+				if not is_instance_valid(actor.skinned) or actor.pixel_age != Actor.age_group(p.age):
+					actor.enable_skinned(p.age, p.id, p.sex)
+			if is_instance_valid(actor.skinned):
+				actor.skinned.visible = nearby
+			continue
 		if pixel_residents:
 			var visible_now:=not overview and delta.length_squared()<radius*radius
-			actor.size_factor=.92 if p.age>=65.0 else clampf(.35+p.age/22.0,.35,1.0)
+			actor.resize_body(p.age)
 			if visible_now and (not actor.pixel_enabled or actor.pixel_age!=Actor.age_group(p.age)):
 				actor.enable_pixel(p.age,p.id,p.sex)
 			if is_instance_valid(actor.pixel_sprite):
 				actor.pixel_sprite.visible=visible_now
-				if visible_now: actor.refresh_pixel(false)
+				if visible_now: actor.refresh_pixel(actor.run_blend > .5)
 			continue
 		var using_rig := is_instance_valid(actor.rig) and actor.rig.visible
 		var near_radius := minf(radius, 24.0 if using_rig else 21.0) if vat_enabled else radius
 		var detailed := not overview and delta.length_squared() < near_radius * near_radius
 		if detailed:
-			actor.size_factor = .92 if p.age >= 65.0 else clampf(.35 + p.age / 22.0, .35, 1.0)
+			actor.resize_body(p.age)
 			if actor.visual_age_group != Actor.age_group(p.age):
 				actor.build_rig(p.age, p.id, p.sex)
 				actor.enable_wet_visual()
@@ -645,7 +719,7 @@ func update_character_weather(dt: float,rain: float,temp: float,t: float,observe
 		var pos: Vector3=a.global_position
 		var height_factor: float=.92 if p.age>=65.0 else clampf(.35+p.age/22.0,.35,1.0)
 		a.update_wetness(step.dt,rain,temp,sheltered_at(pos,height_factor*1.8),terrain.depth(pos.x,pos.z))
-		if step.physical and (a.pixel_enabled or (is_instance_valid(a.rig) and a.rig.visible)):
+		if step.physical and (a.pixel_enabled or (is_instance_valid(a.rig) and a.rig.visible) or (is_instance_valid(a.skinned) and a.skinned.visible)):
 			var detail=1.0 if detail_enabled and pos.distance_to(observer)<18.0 else 0.0
 			a.apply_wet_visual(rain,t,detail,daylight)
 	if vat_enabled and is_instance_valid(vat):
@@ -731,6 +805,7 @@ func fish_work(p: Dictionary,dt: float) -> float:
 	a.orient(Vector3(spot.water.x-a.position.x,0,spot.water.y-a.position.z))
 	a.activity="fish"
 	p.timer+=dt
+	a.set_work_pose(Vector3(spot.water.x, terrain.water_level(spot.water.x, spot.water.y) + .015, spot.water.y), p.timer, 32.0)
 	if p.timer>=32.0:
 		p.timer=0.0
 		var species: String=fish_ecology.catch_at(spot.water,true)
@@ -760,8 +835,14 @@ func wood_work(p: Dictionary, dt: float) -> float:
 	if Vector2(actor.position.x-point.x,actor.position.z-point.z).length()>1.65:
 		return move(p,point,dt,1.5)
 	actor.orient(point-actor.position)
-	actor.activity = "chop"
+	var standing: bool = target.state == "alive"
+	actor.activity = "chop" if standing else "gather"
 	p.timer += dt
+	if standing:
+		point.y = terrain.height(point.x, point.z) + .88
+	else:
+		point.y += .12
+	actor.set_work_pose(point, p.timer, 20.0 if standing else 4.0)
 	if target.state=="alive" and p.timer>=20.0:
 		forest.cut(target,actor.position)
 		p.timer = 0.0
@@ -774,11 +855,14 @@ func wood_work(p: Dictionary, dt: float) -> float:
 
 func haul_timber(p: Dictionary, dt: float) -> float:
 	var actor: Actor = p.actor
-	var destination := depot() + Vector3(float(p.id%3-1)*1.35,0,0)
+	var destination: Vector3 = frontier.timber_deposit(p) if frontier != null else depot() + Vector3(float(p.id%3-1)*1.35,0,0)
 	if Vector2(actor.position.x-destination.x,actor.position.z-destination.z).length()>1.4:
 		return move(p,destination,dt,1.25)
-	timber += int(p.cargo)
-	commerce.claim(p,int(p.cargo)*2)
+	if frontier != null:
+		frontier.receive_wood(p,int(p.cargo))
+	else:
+		timber += int(p.cargo)
+		commerce.claim(p,int(p.cargo)*2)
 	events.append("%s entregou %d madeira(s) no depósito." % [p.name,p.cargo])
 	p.cargo = 0
 	actor.set_carrying(false)
@@ -805,7 +889,9 @@ func register_site(house: Node3D, site: Dictionary) -> void:
 	stack.position = Vector3(footprint.x*.5+1.05,-.05,1.85)
 	stack.position.y = terrain.height(stack.global_position.x,stack.global_position.z)-house.position.y
 	for i in site.wood:
-		Geo.box(stack,Vector3(0,.08+float(i)*.07,0),Vector3(.34,.065,1.12),Color("#c68b52")).hide()
+		var board := Geo.box(stack,Vector3(0,.08+float(i)*.07,0),Vector3(.34,.065,1.12),Color("#c68b52"))
+		Geo.solid(board).collision_layer = 0
+		board.hide()
 	sites.append(site)
 
 func assign_crew() -> void:
@@ -909,7 +995,11 @@ func finish_site() -> void:
 	var stack: Node3D = site.house.get_node("DeliveredBoards")
 	var used := 3 if phase>=2 else (2 if phase>=1 else 0)
 	for i in stack.get_child_count():
-		stack.get_child(i).visible = i < site.delivered-used
+		var board: MeshInstance3D = stack.get_child(i)
+		var occupied: bool = i < site.delivered - used and phase < 3
+		if board.visible != occupied:
+			board.visible = occupied
+			board.get_child(0).set_deferred("collision_layer", Geo.STRUCTURE_LAYER if occupied else 0)
 	if phase==3:
 		site.house.set_meta("under_construction",false)
 		site.house.set_meta("player_owned",site.owned)
@@ -918,6 +1008,7 @@ func finish_site() -> void:
 			if worker>=0 and worker<people.size() and people[worker].alive: commerce.claim(people[worker],4)
 		site.marker.queue_free()
 		stack.hide()
+		Geo.disable_solids(stack)
 		stack.queue_free()
 		events.append("A equipe concluiu: " + str(site.house.get_meta("style")))
 		sites.pop_front()
@@ -926,8 +1017,11 @@ func finish_site() -> void:
 func restore_resident(person: Dictionary, appearance: Dictionary) -> void:
 	if person.alive:
 		var actor := Actor.new()
+		actor.ground_sampler = terrain
+		actor.foot_floor = foot_height
 		add_child(actor)
 		actor.position = appearance.position
+		actor.position.y = maxf(actor.position.y, terrain.height(actor.position.x, actor.position.z))
 		actor.setup(false,person.age,appearance.shirt,false)
 		actor.orient(appearance.facing)
 		actor.wetness = appearance.wetness

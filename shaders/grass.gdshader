@@ -50,9 +50,13 @@ void vertex() {
 	float wind_speed = length(vegetation_wind);
 	vec2 wd = vegetation_wind / max(wind_speed,0.001);
 	float phase = INSTANCE_CUSTOM.z * 6.283185;
-	gust = noise2(root.xz*0.1-wd*world_time*1.25);
-	float sway = ((0.12+gust*0.42)*wind_strength*wind_speed*1.8
-		+ sin(world_time*4.4+phase)*0.045*wind_strength);
+	// Use the ambient wind to carry gust fronts across neighboring clumps.
+	vec2 front = root.xz * 0.13 - vegetation_wind * world_time * 0.48;
+	gust = smoothstep(0.24, 0.82, noise2(front));
+	float flutter = sin(world_time * 3.6 + phase + gust * 2.8);
+	float sway = (0.12 + gust * 0.50) * wind_strength * wind_speed;
+	vec2 crosswind = vec2(-wd.y, wd.x);
+	vec2 bend = wd * sway + crosswind * flutter * wind_strength * wind_speed * (0.025 + gust * 0.08);
 	vec3 push = pressure_at(root,vec4(player_position.xz,player_position.y,player_active));
 	vec3 p0 = pressure_at(root,trail_0);
 	vec3 p1 = pressure_at(root,trail_1);
@@ -64,7 +68,7 @@ void vertex() {
 	if (p3.z > push.z) { push = p3; }
 	float press = clamp(push.z,0.0,1.0);
 	vec2 away = push.xy + wd*0.12*press;
-	vec2 off = (wd*sway*(1.0-press*0.72)+away*0.47)*h*h;
+	vec2 off = (bend*(1.0-press*0.72)+away*0.47)*h*h;
 	VERTEX.y *= 1.0-press*0.72*h;
 	VERTEX += inverse(mat3(MODEL_MATRIX))*vec3(off.x,0.0,off.y);
 	// Instance custom channels select cells independently of vegetation tint.
@@ -77,11 +81,11 @@ void vertex() {
 void fragment() {
 	vec4 texel = texture(main_texture,atlas_uv);
 	if (texel.a < 0.5) { discard; }
-	vec3 tint = mix(vec3(0.64,0.72,0.55),blade_color*1.6,0.70);
-	ALBEDO = clamp(texel.rgb*tint*(0.87+blade_h*0.20)+vec3(0.035,0.05,0.015)*gust*blade_h,vec3(0.0),vec3(1.0));
+	vec3 tint = mix(vec3(.67,.77,.60),blade_color*1.24,.66);
+	ALBEDO = clamp(texel.rgb*tint*(0.87+blade_h*0.20)+vec3(.012,.022,.008)*gust*blade_h,vec3(0.0),vec3(1.0));
 	vec3 world_n=normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.0)).xyz);
 	float transmit=pow(max(0.0,dot(-world_n,leaf_light_direction)),2.0)*blade_h;
-	EMISSION=ALBEDO*leaf_light_color*transmit*leaf_light_energy*.28;
+	EMISSION=ALBEDO*leaf_light_color*transmit*leaf_light_energy*.16;
 	ALBEDO=lw_pixel_palette(ALBEDO);
 	ROUGHNESS = 0.95;
 }

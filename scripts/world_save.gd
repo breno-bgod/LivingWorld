@@ -3,6 +3,9 @@ extends RefCounted
 const SaveFile = preload("res://scripts/save_file.gd")
 const Geo = preload("res://scripts/geometry.gd")
 const WeatherCycle = preload("res://scripts/weather_cycle.gd")
+const GroundTraffic = preload("res://scripts/ground_traffic.gd")
+const PlayerSurvival = preload("res://scripts/player_survival.gd")
+const Exploration = preload("res://scripts/exploration.gd")
 
 const WORLD_FIELDS = ["day","clock","world_time","bag","discoveries","rate","zoom","inland_target","tide_target","hydro_clock","erosion_elapsed","erosion_real_clock","tides_enabled","water_motion_enabled","erosion_enabled","torch_enabled"]
 const WEATHER_FIELDS = ["climate","storm","rain_amount","soil_wetness","puddle_storage"]
@@ -13,10 +16,13 @@ const FISH_FIELDS = ["stocks","last_day","total_caught","total_births","total_de
 const HOUSE_FIELDS = ["building_art","grade","under_construction","phase","integrity","ruined","player_owned","tenant","player_home","owner_id","rent_rate","build_quality"]
 
 static var pending: Dictionary = {}
+static var next_campaign_seed := -1
 
 static func snapshot(world) -> Dictionary:
 	var village = world.society
 	var player := properties(world.player,["position","facing","wetness"])
+	player["survival"] = world.survival.snapshot()
+	player["loadout"] = world.loadout.snapshot()
 	player["action"] = world.action
 	player["time_left"] = world.action_timer
 	player["target"] = {"id":world.action_target.get("id",-1)} if world.action=="chop" else world.action_target.duplicate(true)
@@ -50,12 +56,15 @@ static func snapshot(world) -> Dictionary:
 		record["position"] = log_entry.node.position
 		record.erase("node")
 		floating.append(record)
-	return {
+	var result := {
 		"seed":world.seed_value,
 		"world":properties(world,WORLD_FIELDS),
 		"player":player,
 		"weather":properties(world.weather,WEATHER_FIELDS),
 		"terrain":properties(world.terrain,TERRAIN_FIELDS),
+		"traffic": world.terrain.traffic.snapshot(),
+		"furniture": world.furnishings.snapshot(),
+		"explored": world.exploration.known.duplicate(),
 		"trees":world.forest.records.duplicate(true),
 		"harvested":world.forest.harvested,
 		"depleted_plants":world.flora.depleted_until.duplicate(),
@@ -72,6 +81,10 @@ static func snapshot(world) -> Dictionary:
 		"random": [world.rng.state, village.rng.state, world.forest.rng.state, world.fish_ecology.rng.state],
 	}
 
+	if world.get("campaign") != null:
+		result["frontier"] = world.campaign.snapshot()
+	return result
+
 static func properties(object: Object, fields: Array) -> Dictionary:
 	var values := {}
 	for key in fields:
@@ -82,20 +95,35 @@ static func set_properties(object: Object, values: Dictionary, fields: Array) ->
 	for key in fields:
 		if values.has(key): object.set(key,values[key])
 
-static func read() -> Dictionary:
-	for path in [SaveFile.PATH, SaveFile.PATH+".bak"]:
+static func read(slot: String = SaveFile.PATH) -> Dictionary:
+	for path in [slot, slot + ".bak"]:
 		var data := SaveFile.read_file(path)
 		if valid(data):
 			return {"data":data,"backup":path.ends_with(".bak")}
 	return {}
 
+static func latest(a: String,b: String) -> Dictionary:
+	if FileAccess.get_modified_time(a) < FileAccess.get_modified_time(b):
+		var saved := read(b)
+		return read(a) if saved.is_empty() else saved
+	var saved := read(a)
+	return read(b) if saved.is_empty() else saved
+
 static func valid(data: Dictionary) -> bool:
+	if data.has("frontier") and not preload("res://scripts/frontier/campaign.gd").valid(data.frontier):
+		return false
+	if data.has("traffic") and not GroundTraffic.valid_snapshot(data.traffic):
+		return false
+	if data.has("explored") and not Exploration.valid(data.explored):
+		return false
 	if not data.get("seed") is int or not data.get("harvested") is int:
 		return false
 	for key in ["player","weather","terrain","village","sandbox","fish","world","depleted_plants"]:
 		if not data.get(key) is Dictionary: return false
 	for key in ["trees","people","houses","sites","floating","random"]:
 		if not data.get(key) is Array: return false
+	if data.player.has("survival") and not PlayerSurvival.valid(data.player.survival):
+		return false
 	if not data.player.get("position") is Vector3 or data.random.size()!=4 or data.people.is_empty():
 		return false
 	if not data.player.get("action") in ["","chop","fish","gather"] or not data.player.get("target") is Dictionary:
@@ -111,6 +139,7 @@ static func valid(data: Dictionary) -> bool:
 		if not pad.get("yaw") is float or not pad.get("level") is float or not pad.get("margin") is float: return false
 		if not pad.center.is_finite() or not pad.half.is_finite() or not is_finite(pad.level) or not is_finite(pad.yaw): return false
 		if pad.half.x<.5 or pad.half.y<.5 or pad.half.x>10.0 or pad.half.y>10.0 or pad.margin<.1 or pad.margin>5.0: return false
+		if pad.has("grade") and (not pad.grade is float or not is_finite(pad.grade) or absf(pad.grade) > .20): return false
 	for key in WORLD_FIELDS:
 		if not data.world.has(key): return false
 	var local_uids: Dictionary={}
@@ -119,6 +148,7 @@ static func valid(data: Dictionary) -> bool:
 		if not person is Dictionary or person.get("id",-1)!=index: return false
 		var uid: String="vila_inicial:"+str(index)
 		if person.has("uid") and (not person.uid is String or person.uid!=uid): return false
+		if data.has("frontier") and (not person.get("camp") is int or person.camp<0 or person.camp>=data.frontier.camps.size()): return false
 		local_uids[uid]=true
 		if person.get("alive",false) and not person.get("appearance") is Dictionary: return false
 		if not valid_index(person.get("lease_index",-1),data.houses.size()): return false
@@ -145,12 +175,19 @@ static func valid_index(index, count: int) -> bool:
 
 static func restore(world, data: Dictionary) -> void:
 	set_properties(world,data.world,WORLD_FIELDS)
+	var loadout: Variant = data.player.get("loadout", {})
+	world.loadout.restore(loadout if loadout is Dictionary else {}, world.bag)
+	world.refresh_inventory_gear()
 	set_properties(world.weather,data.weather,WEATHER_FIELDS)
 	world.terrain.lot_pads.clear()
 	world.terrain.lot_cells.clear()
 	set_properties(world.terrain,data.terrain,TERRAIN_FIELDS)
+	world.terrain.traffic.restore(data.get("traffic", PackedInt32Array()))
 	world.terrain.build_terrain()
 	world.terrain.build_water()
+	var furniture: Variant = data.get("furniture", [])
+	world.furnishings.restore(furniture if furniture is Array else [])
+	world.exploration.restore(world.terrain, data.get("explored", PackedByteArray()))
 
 	var forest = world.forest
 	forest.records = data.trees
@@ -227,8 +264,10 @@ static func restore(world, data: Dictionary) -> void:
 	forest.rng.state=data.random[2]
 	world.fish_ecology.rng.state=data.random[3]
 	world.player.position=data.player.position
+	world.player.position.y = maxf(world.player.position.y, world.terrain.height(world.player.position.x, world.player.position.z))
 	world.player.orient(data.player.facing)
 	world.player.wetness=data.player.wetness
+	world.survival.restore(data.player.get("survival", {}))
 	world.action = data.player.action
 	world.action_timer = data.player.time_left
 	var target: Dictionary = data.player.target

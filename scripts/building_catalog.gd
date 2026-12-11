@@ -63,7 +63,7 @@ func update_preview() -> void:
 		info.text="Receita 3D a 45° · prévia de uma peça, não da montagem. "+("Visita disponível." if district.plots.has(id) else "Sem terreno reservado.")
 		return
 	preview.texture=Illustrated.art(id)
-	var availability := "Posição no mapa disponível." if district.plots.has(id) else "Sem local seco reservado para este modelo."
+	var availability := "Modelo 3D disponível para visitar." if district.plots.has(id) else "Sem local seco reservado para este modelo 3D."
 	if id.begins_with("mod_"): availability="Peça de kit · consulte as receitas para visitar uma montagem."
 	if preview.texture==null: availability="Textura ausente. Instale o pacote local correspondente."
 	info.text="%d de %d · %s" % [options.selected+1,ids.size(),availability]

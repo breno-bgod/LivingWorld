@@ -1,10 +1,12 @@
 extends Node3D
 
+const Birds = preload("res://scripts/ecosystem/wild_birds.gd")
 const Fireflies = preload("res://shaders/fireflies.gdshader")
 const Mist = preload("res://shaders/ground_mist.gdshader")
 const Precipitation = preload("res://shaders/precipitation.gdshader")
 
 var enabled := true
+var birds := Birds.new()
 var insects: MultiMeshInstance3D
 var mist: MeshInstance3D
 var precipitation: ColorRect
@@ -15,8 +17,10 @@ var terrain_material: ShaderMaterial
 var snow_cover := 0.0
 var snowfall := 0.0
 
-func setup(terrain, village: Vector3, world_seed: int) -> void:
+func setup(terrain, village: Vector3, world_seed: int, forest = null) -> void:
 	terrain_material = terrain.terrain_material
+	add_child(birds)
+	birds.setup(terrain, world_seed, forest)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world_seed + 701
 	var spots: Array[Vector3] = []
@@ -83,6 +87,7 @@ func sync(dt: float, time: float, observer: Vector3, daylight: float, rain: floa
 	terrain_material.set_shader_parameter("snow_cover", snow_cover if enabled else 0.0)
 
 	var nearby := enabled and not overview
+	birds.sync(dt, observer, hour, rain, storm, nearby)
 	precipitation.visible = nearby and rain > 0.025
 	if precipitation.visible:
 		weather_material.set_shader_parameter("effect_time", time)

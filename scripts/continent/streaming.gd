@@ -2,7 +2,31 @@ extends Node3D
 const Geo=preload("res://scripts/geometry.gd")
 const Pixel=preload("res://scripts/pixel_character.gd")
 const Motion=preload("res://scripts/animation/sprite_motion.gd")
+const WorldArt=preload("res://scripts/pixel_style.gd")
+const GroundSprite = preload("res://scripts/animation/ground_sprite.gd")
+const RpgVisual = preload("res://scripts/animation/rpg_actor_visual.gd")
+const SurfaceSupport = preload("res://scripts/surface_support.gd")
 const CAP:=18
+const TARGET_INTERVAL := .35
+
+class Traveler extends GroundSprite:
+	var skin: Color
+	var shirt: Color
+	var hair: Color
+	var style: int
+	var sex: int
+	var age_group: int
+	var height := 1.46
+	var cargo := ""
+	var task := "idle"
+	var heading := 0
+	var phase := 0.0
+	var clock := 0.0
+	var frame_key := ""
+	var humanoid: RpgVisual
+	var model_age := -1
+	var model_facing := Vector3.BACK
+var skinned_residents := false
 var terrain
 var active: Dictionary={}
 var refresh_clock:=0.0
@@ -23,9 +47,9 @@ func spawn(region: Dictionary) -> void:
 	root.name="Territorio_"+region.id
 	add_child(root)
 	var center: Vector2=region.center
-	for i in range(region.lots.size()): spawn_house(root,region,i)
+	for i in range(int(region.get("built_lots",region.lots.size()))): spawn_house(root,region,i)
 	var at:=Vector3(center.x,terrain.height(center.x,center.y),center.y)
-	Geo.box(root,at+Vector3(0,.6,0),Vector3(.18,1.2,.18),Color("#654934"))
+	Geo.solid(Geo.box(root,at+Vector3(0,.6,0),Vector3(.18,1.2,.18),Color("#654934")))
 	Geo.box(root,at+Vector3(.4,1.02,0),Vector3(.9,.52,.10),region.color)
 	var sign:=Label3D.new()
 	sign.text=region.name+"\n"+region.people_name
@@ -39,10 +63,11 @@ func spawn(region: Dictionary) -> void:
 func despawn(id: String) -> void:
 	var entry: Dictionary=active[id]
 	entry.root.hide()
+	Geo.disable_solids(entry.root)
 	entry.root.queue_free()
 	active.erase(id)
-func update(region: Dictionary,entry: Dictionary,hour: float,daylight: float) -> void:
-	while entry.houses.size()<region.lots.size():
+func update(region: Dictionary,entry: Dictionary,hour: float) -> void:
+	while entry.houses.size()<int(region.get("built_lots",region.lots.size())):
 		entry.houses.append(spawn_house(entry.root,region,entry.houses.size()))
 	for i in range(entry.houses.size()):
 		var house: Node3D=entry.houses[i]
@@ -63,55 +88,119 @@ func update(region: Dictionary,entry: Dictionary,hour: float,daylight: float) ->
 	for id in ids:
 		var p: Dictionary=region.people[id]
 		if not sprites.has(id):
-			var sprite:=Sprite3D.new()
+			var sprite:=Traveler.new()
 			Pixel.configure(sprite)
 			entry.root.add_child(sprite)
 			sprites[id]=sprite
-		var s: Sprite3D=sprites[id]
+		var s: Traveler=sprites[id]
 		var slot: int=int(p.home_slot)%region.lots.size()
 		var center: Vector2=region.center
 		var home: Vector2=center
-		if not region.get("damaged_lots",{}).has(slot):
+		if p.has("wild_home"):
+			home=p.wild_home
+		elif slot < int(region.get("built_lots",region.lots.size())) and not region.get("damaged_lots",{}).has(slot):
 			home=region.lots[slot]+Vector2(0,4.5)
 		else:
 			# Keep the original ownership; use an intact shelter if present.
-			for i in range(region.lots.size()):
+			for i in range(int(region.get("built_lots",region.lots.size()))):
 				if not region.get("damaged_lots",{}).has(i):
 					home=region.lots[i]+Vector2(0,4.5)
 					break
 		var offset:=Vector2(cos(float(id)*2.399),sin(float(id)*2.399))*(3.0+float(id%4))
 		var phase:=clampf((hour-6.0)/2.0,0,1)*clampf((20.0-hour)/2.0,0,1)
-		var dest:=home.lerp(center+offset,phase)
+		var dest:=home.lerp(center+offset,phase) if not p.has("wild_home") else home+offset*.59*phase
 		if terrain.depth(dest.x,dest.y)>.10: dest=home
 		if terrain.depth(dest.x,dest.y)>.10: dest=center
-		var age_group:=0 if p.age<6 else (1 if p.age<18 else (3 if p.age>=65 else 2))
-		var h: float=1.46*clampf(float(p.age)/22.0+.35,.35,1.0)
-		var facing:=Vector3(center.x-home.x,0,center.y-home.y)
-		var action: String="walk" if hour>=6 and hour<8 or hour>=18 and hour<20 else ("gather" if p.task in ["agricultor","coletor"] and hour>=8 and hour<18 else "idle")
-		var frame:=floori(hour*20.0)%4
-		var skin: Color=Pixel.SKIN[id%Pixel.SKIN.size()]
-		var hair: Color=Color("#b7b0a3") if age_group==3 else Pixel.HAIR[id%Pixel.HAIR.size()]
-		dest=Motion.resolve(s,terrain,dest,.22,h)
-		s.visible=dest.is_finite()
-		if not s.visible: continue
-		s.texture=Pixel.get_frame(region.color,skin,hair,id,p.sex,age_group,Pixel.direction(facing),action,frame,"")
-		s.pixel_size=h/float(Pixel.H)
-		s.position=Vector3(dest.x,terrain.height(dest.x,dest.y),dest.y)+Pixel.FRAME.y*h*.5+Vector3(0,.025,0)
-		s.modulate=Color(.62,.75,1.0).lerp(Color(1.0,.97,.88),daylight)*lerpf(.42,1.0,daylight)
-		s.modulate.a=1.0
+		s.age_group = 0 if p.age < 6 else (1 if p.age < 18 else (3 if p.age >= 65 else 2))
+		s.height = 1.46 * clampf(float(p.age) / 22.0 + .35, .35, 1.0)
+		s.task = "gather" if p.task in ["agricultor", "coletor"] and hour >= 8 and hour < 18 else "idle"
+		s.skin = Pixel.SKIN[id % Pixel.SKIN.size()]
+		s.hair = Color("#b7b0a3") if s.age_group == 3 else Pixel.HAIR[id % Pixel.HAIR.size()]
+		s.shirt = region.color
+		s.style = id
+		s.sex = p.sex
+		if not s.tracking:
+			s.model_facing = Vector3(center.x - home.x, 0, center.y - home.y).normalized()
+			s.heading = Pixel.direction(s.model_facing)
+			s.clock = float(id % 121) * .29
+		s.track(Motion.resolve(s, terrain, dest, .22, s.height), TARGET_INTERVAL)
+
+func animate_traveler(sprite: Traveler, dt: float, tint: Color, observer: Vector3) -> void:
+	if not sprite.visible:
+		return
+	var move := sprite.advance(dt)
+	var distance := move.length()
+	var walking := distance > maxf(.00001, dt * .06)
+	sprite.clock += dt
+	if walking:
+		sprite.phase = fposmod(sprite.phase + distance / (1.1 * sprite.height / 1.46), 1.0)
+		sprite.model_facing = Vector3(move.x, 0, move.y).normalized()
+		sprite.heading = Pixel.direction(sprite.model_facing)
+	var point := sprite.point
+	var close := skinned_residents and point.distance_squared_to(Vector2(observer.x, observer.z)) < 26.0 * 26.0
+	if close:
+		if not is_instance_valid(sprite.humanoid) or sprite.model_age != sprite.age_group:
+			if is_instance_valid(sprite.humanoid):
+				sprite.humanoid.hide()
+				sprite.humanoid.queue_free()
+			sprite.humanoid = RpgVisual.new()
+			sprite.add_child(sprite.humanoid)
+			sprite.humanoid.top_level = true
+			sprite.humanoid.setup(sprite.shirt, sprite.skin, sprite.hair, sprite.style, sprite.sex, sprite.age_group, sprite.height / 1.46)
+			sprite.humanoid.orient(sprite.model_facing, true)
+			sprite.model_age = sprite.age_group
+		sprite.humanoid.show()
+		sprite.humanoid.set_body_size(sprite.height / 1.46)
+		var ground := walk_height(point.x, point.y, terrain.height(point.x, point.y))
+		sprite.humanoid.global_position = Vector3(point.x, ground, point.y)
+		sprite.humanoid.orient(sprite.model_facing)
+		sprite.humanoid.animate(dt, distance, false, "idle" if walking else sprite.task, not sprite.cargo.is_empty(), false)
+		if sprite.texture != null:
+			sprite.texture = null
+			sprite.frame_key = ""
+		return
+	if is_instance_valid(sprite.humanoid):
+		sprite.humanoid.hide()
+	var clip := "walk" if walking else sprite.task
+	var progress := sprite.phase if walking else fposmod(sprite.clock / (1.1 if clip == "gather" else 2.5), 1.0)
+	var frame := floori(progress * Pixel.STEPS)
+	var key := "%s/%d/%d/%s/%s/%d/%d" % [clip, frame, sprite.heading, sprite.shirt.to_html(false), sprite.hair.to_html(false), sprite.age_group, sprite.sex]
+	if sprite.frame_key != key:
+		sprite.texture = Pixel.get_frame(sprite.shirt, sprite.skin, sprite.hair, sprite.style, sprite.sex, sprite.age_group, sprite.heading, clip, frame, sprite.cargo)
+		sprite.frame_key = key
+	sprite.pixel_size = Pixel.art_pixel_size(sprite.height)
+	sprite.basis = Pixel.upright_basis()
+	sprite.position = Vector3(point.x, terrain.height(point.x, point.y), point.y) + Pixel.upright_offset(sprite.height)
+	var dimensions := Vector2(Pixel.W, Pixel.H) * sprite.pixel_size
+	sprite.position.y += SurfaceSupport.sprite_lift(terrain, sprite.texture, sprite.global_transform, dimensions)
+	sprite.modulate = tint
+
 func tick(regions: Dictionary,observer: Vector3,dt: float,overview: bool,hour: float,daylight: float) -> void:
-	refresh_clock+=dt
-	if refresh_clock<.35: return
-	refresh_clock=0.0
-	for id in regions:
-		var region: Dictionary=regions[id]
-		var d: float=Vector2(observer.x,observer.z).distance_to(region.center)
-		if not overview and d<72.0:
-			if not active.has(id): spawn(region)
-			update(region,active[id],hour,daylight)
-		elif active.has(id):
-			if overview or d>92.0: despawn(id)
-			else: update(region,active[id],hour,daylight)
+	refresh_clock += dt
+	if overview or refresh_clock >= TARGET_INTERVAL:
+		refresh_clock = 0.0
+		for id in regions:
+			var region: Dictionary = regions[id]
+			var vicinity := Vector2(observer.x, observer.z)
+			var distance: float = vicinity.distance_to(region.center)
+			if region.get("frontier",false):
+				for resident in region.people:
+					if resident.alive and resident.has("wild_home"):
+						distance = minf(distance,vicinity.distance_to(resident.wild_home))
+			if not overview and distance < 72.0:
+				if not active.has(id):
+					spawn(region)
+				update(region, active[id], hour)
+			elif active.has(id):
+				if overview or distance > 92.0:
+					despawn(id)
+				else:
+					update(region, active[id], hour)
+	var tint := WorldArt.sprite_light(daylight)
+	for entry in active.values():
+		for sprite: Traveler in entry.sprites.values():
+			animate_traveler(sprite, dt, tint, observer)
+
 func walk_height(x: float,z: float,ground: float) -> float:
 	var y:=ground
 	for entry in active.values():
@@ -123,6 +212,8 @@ func walk_height(x: float,z: float,ground: float) -> float:
 	return y
 
 func spawn_house(root: Node3D,region: Dictionary,i: int) -> Node3D:
+	if region.get("frontier",false):
+		return primitive_shelter(root,region,i)
 	var p: Vector2=region.lots[i]
 	var low: float=terrain.height(p.x,p.y)
 	var high:=low
@@ -131,6 +222,7 @@ func spawn_house(root: Node3D,region: Dictionary,i: int) -> Node3D:
 		var y: float=terrain.height(q.x,q.y)
 		low=minf(low,y)
 		high=maxf(high,y)
+	high = maxf(high, SurfaceSupport.area(terrain, p, Vector2(3.5,3.5)))
 	var house:=Geo.house(root,Vector3(p.x,high+.04,p.y),i%3)
 	house.set_meta("region_id",region.id)
 	Geo.foundation(house,low,terrain.height(p.x,p.y+4.0),1.2,terrain)
@@ -141,35 +233,66 @@ func spawn_house(root: Node3D,region: Dictionary,i: int) -> Node3D:
 	Geo.show_house_phase(house,1 if damaged else 3)
 	return house
 
-func tick_caravans(shipments: Array,observer: Vector3,dt: float,overview: bool,day: int,hour: float,daylight: float) -> void:
-	caravan_clock+=dt
-	if caravan_clock<.35: return
-	caravan_clock=0.0
-	var shown: Dictionary={}
+func primitive_shelter(root: Node3D, region: Dictionary, i: int) -> Node3D:
+	var house := Node3D.new()
+	root.add_child(house)
+	var point: Vector2 = region.lots[i]
+	var span := Vector2(1.15,1.05)
+	house.position = Vector3(point.x,SurfaceSupport.area(terrain,point,span)+.04,point.y)
+	house.set_meta("footprint",span*2.0)
+	house.set_meta("region_id",region.id)
+	var wood := Color("#896848")
+	var floor := Geo.box(house,Vector3(0,-.10,0),Vector3(span.x*2,.20,span.y*2),wood.darkened(.17))
+	Geo.pixel_surface(floor,wood.darkened(.17),1)
+	floor.set_meta("phase",0)
+	Geo.solid(floor)
+	for x in [-span.x,span.x]:
+		for z in [-span.y,span.y]:
+			var post := Geo.box(house,Vector3(x,.83,z),Vector3(.115,1.66,.115),wood)
+			post.set_meta("phase",1)
+			Geo.solid(post)
+	for side in [-1.0,1.0]:
+		var roof := Geo.box(house,Vector3(side*.63,1.74,0),Vector3(1.48,.14,2.37),region.color.darkened(.18))
+		roof.rotation.z = -side*.42
+		Geo.pixel_surface(roof,region.color.darkened(.18),1)
+		roof.set_meta("phase",3)
+	return house
+
+func tick_caravans(shipments: Array, observer: Vector3, dt: float, overview: bool, day: int, hour: float, daylight: float) -> void:
+	caravan_clock += dt
+	if overview or caravan_clock >= TARGET_INTERVAL:
+		caravan_clock = 0.0
+		refresh_caravans(shipments, observer, overview, day, hour)
+	var tint := WorldArt.sprite_light(daylight)
+	for sprite: Traveler in caravan_nodes.values():
+		animate_traveler(sprite, dt, tint, observer)
+
+func refresh_caravans(shipments: Array, observer: Vector3, overview: bool, day: int, hour: float) -> void:
+	var shown: Dictionary = {}
 	if not overview:
 		for shipment in shipments:
-			var progress:=clampf((float(day-int(shipment.depart))+hour/24.0)/maxf(1.0,float(shipment.arrive-shipment.depart)),0,1)
-			var q:=Routes.position_at(shipment.path,progress)
-			if q.distance_squared_to(Vector2(observer.x,observer.z))>65.0*65.0: continue
-			var id: int=shipment.id
-			shown[id]=true
+			var progress := clampf((float(day - int(shipment.depart)) + hour / 24.0) / maxf(1.0, float(shipment.arrive - shipment.depart)), 0, 1)
+			var point := Routes.position_at(shipment.path, progress)
+			if point.distance_squared_to(Vector2(observer.x, observer.z)) > 65.0 * 65.0:
+				continue
+			var id: int = shipment.id
+			shown[id] = true
 			if not caravan_nodes.has(id):
-				var sprite:=Sprite3D.new()
+				var sprite := Traveler.new()
+				sprite.shirt = Color("#94734e")
+				sprite.skin = Pixel.SKIN[2]
+				sprite.hair = Pixel.HAIR[0]
+				sprite.age_group = 2
+				sprite.cargo = "cargo"
 				Pixel.configure(sprite)
 				add_child(sprite)
-				caravan_nodes[id]=sprite
-			var s: Sprite3D=caravan_nodes[id]
-			var ahead:=Routes.position_at(shipment.path,minf(1.0,progress+.005))
-			var dir:=Pixel.direction(Vector3(ahead.x-q.x,0,ahead.y-q.y))
-			q=Motion.resolve(s,terrain,q,.22,1.46)
-			s.visible=q.is_finite()
-			if not s.visible: continue
-			s.texture=Pixel.get_frame(Color("#94734e"),Pixel.SKIN[2],Pixel.HAIR[0],0,0,2,dir,"walk",floori(hour*20.0)%4,"cargo")
-			s.pixel_size=1.46/float(Pixel.H)
-			s.position=Vector3(q.x,terrain.height(q.x,q.y),q.y)+Pixel.FRAME.y*.73
-			s.modulate=Color(.62,.75,1.0).lerp(Color(1.0,.97,.88),daylight)*lerpf(.42,1.0,daylight)
-			s.modulate.a=1.0
+				caravan_nodes[id] = sprite
+			var sprite: Traveler = caravan_nodes[id]
+			if not sprite.tracking:
+				var ahead := Routes.position_at(shipment.path, minf(1.0, progress + .005))
+				sprite.heading = Pixel.direction(Vector3(ahead.x - point.x, 0, ahead.y - point.y))
+			sprite.track(Motion.resolve(sprite, terrain, point, .22, sprite.height), TARGET_INTERVAL)
 	for id in caravan_nodes.keys():
-		if shown.has(id): continue
-		caravan_nodes[id].queue_free()
-		caravan_nodes.erase(id)
+		if not shown.has(id):
+			caravan_nodes[id].queue_free()
+			caravan_nodes.erase(id)

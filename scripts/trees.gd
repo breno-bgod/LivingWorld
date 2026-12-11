@@ -1,15 +1,25 @@
 extends Node3D
 const WeatherCycle = preload("res://scripts/weather_cycle.gd")
 const Geo = preload("res://scripts/geometry.gd")
-const Illustrated = preload("res://scripts/illustrated_vegetation.gd")
-const WoodArt = preload("res://scripts/illustrated_wood.gd")
+const BROADLEAF_VARIANTS := [
+	preload("res://assets/village/tree_0.scn"),
+	preload("res://assets/village/tree_1.scn"),
+	preload("res://assets/village/tree_2.scn"),
+	preload("res://assets/village/tree_3.scn"),
+	preload("res://assets/village/tree_4.scn"),
+	preload("res://assets/village/tree_5.scn"),
+]
+const Wood = preload("res://scripts/world_wood.gd")
 const WorldScale=preload("res://scripts/world_scale.gd")
 const BarkShader=preload("res://shaders/tree_bark.gdshader")
+const CrownShader = preload("res://shaders/tree_crown.gdshader")
 var bark_materials: Dictionary={}
-var last_shadow_cell := Vector2i(-999,-999)
+var leaf_materials: Dictionary={}
+const SurfaceSupport = preload("res://scripts/surface_support.gd")
 var terrain
 var records: Array = []
 var shown: Dictionary = {}
+var bird_branch_cache: Dictionary = {}
 var rng = RandomNumberGenerator.new()
 var harvested = 0
 var radius = 65.0
@@ -66,108 +76,141 @@ func setup(t: Node3D,seed_number: int) -> void:
 func tree_height(t: Dictionary) -> float:
 	return .45+9.2*(1.-exp(-t.age/17.))
 
-func build_tree(t: Dictionary) -> StaticBody3D:
-	var body = StaticBody3D.new()
-	body.collision_layer = 1
+func build_tree(t: Dictionary, previous_solids: Array[RID] = []) -> StaticBody3D:
+	var body: StaticBody3D
+	if t.state == "falling":
+		var moving := AnimatableBody3D.new()
+		moving.sync_to_physics = false
+		body = moving
+	else:
+		body = StaticBody3D.new()
+	body.collision_layer = Geo.STRUCTURE_LAYER
 	body.collision_mask = 0
 	add_child(body)
-	body.position = Vector3(t.x,terrain.height(t.x,t.z)+.05,t.z)
-	var h = tree_height(t)
-	var r = .16+h*.038
-	if t.state in ["falling","fallen","processed"]:
-		var stump = Node3D.new()
+	var h := tree_height(t)
+	var r := .16 + h * .038
+	var point := Vector2(t.x, t.z)
+	var base := SurfaceSupport.area(terrain, point, Vector2.ONE * r)
+	body.position = Vector3(t.x, base + .008, t.z)
+	var bark := Color("#937d62") if t.species == 1 else Color("#6f523e")
+	if t.state in ["falling", "fallen", "processed"]:
+		var stump := StaticBody3D.new()
+		stump.name = "Stump"
 		add_child(stump)
-		stump.position = body.position
-		var stump_height := clampf(r*1.15,WorldScale.STUMP_MIN,WorldScale.STUMP_MAX)
-		var stump_art := WoodArt.upright(stump,WoodArt.stump_name(int(t.id)),stump.global_position,stump_height,.88)
-		if stump_art == null:
-			Geo.limb(stump,Vector3.ZERO,Vector3(0,stump_height,0),r*1.1,r,Color(.43,.31,.20))
-		var stump_body := StaticBody3D.new()
-		stump_body.collision_mask=0
-		stump.add_child(stump_body)
-		var collider := CollisionShape3D.new()
-		var stump_shape := CylinderShape3D.new()
-		stump_shape.radius=r*1.06
-		stump_shape.height=stump_height
-		collider.shape=stump_shape
-		stump_body.add_child(collider)
-		collider.position.y=stump_height*.5
-		if t.state=="processed" or int(t.broken)>0:
-			add_branch_remnants(stump,t,h)
-		body.set_meta("stump",stump)
-	if t.state=="processed": return body
-	var bark = Color(.52,.44,.32) if t.species==1 else Color(.32,.23,.15)
-	var c = [Color(.29,.48,.22),Color(.48,.63,.28),Color(.19,.38,.26)][t.species]
-	if season==2 and t.species!=2: c=Color(.72,.43,.18)
-	c=c.lerp(Color(.53,.45,.24),1.-t.health/100.)
-	var art_tint := Color(1.0,1.0,1.0)
-	if season==2: art_tint = Color(1.0,.77,.48)
-	art_tint = art_tint.lerp(Color(.78,.71,.50),1.0-t.health/100.0)
-	var trunk := Geo.limb(body,Vector3.ZERO,Vector3(0,h*.80,0),r,r*.25,bark,true)
-	trunk.material_override=bark_material(bark)
+		stump.collision_layer = Geo.STRUCTURE_LAYER
+		stump.collision_mask = 0
+		var stump_radius := r * 1.04
+		stump.global_transform = SurfaceSupport.ground_pose(
+			terrain, point, Vector2.ONE * stump_radius, float(t.id) * 2.39996, deg_to_rad(26.0))
+		var stump_height := clampf(r * 1.15, WorldScale.STUMP_MIN, WorldScale.STUMP_MAX)
+		var center := Vector3.UP * stump_height * .5
+		Wood.cylinder(stump, center, stump_height, stump_radius, bark)
+		Wood.collider(stump, stump_height, stump_radius, Basis.IDENTITY, center)
+		body.set_meta("stump", stump)
+		if t.state == "processed" or int(t.broken) > 0:
+			add_branch_remnants(stump, t, h)
+	if t.state == "processed":
+		body.collision_layer = 0
+		return body
+	if t.state == "fallen":
+		var exclude := previous_solids.duplicate()
+		var stump: StaticBody3D = body.get_meta("stump")
+		exclude.append(stump.get_rid())
+		for child in stump.find_children("*", "StaticBody3D", true, false):
+			exclude.append(child.get_rid())
+		Wood.grounded_log(body, terrain, log_point(t), h * .86, r, t.direction, bark, exclude)
+		return body
+
+	var c: Color = [Color("#4a7047"), Color("#66824a"), Color("#3b6955")][t.species]
+	if season == 2 and t.species != 2:
+		c = Color(.72, .43, .18)
+	c = c.lerp(Color(.53,.45,.24), 1.0 - t.health / 100.0)
+	var trunk_height := h * (.69 if t.state == "dead" else .80)
+	var trunk := Geo.limb(body, Vector3.ZERO, Vector3.UP * trunk_height, r, r * .25, bark, true)
+	trunk.material_override = bark_material(bark)
 	var canopy := Node3D.new()
 	body.add_child(canopy)
 	canopy.position.y = h * .44
-	body.set_meta("canopy",canopy)
-	var green: bool = t.state not in ["dead","fallen","falling"] and (season!=3 or t.species==2)
-	# One coherent painted silhouette instead of five intersecting cards.
-	var painted := false
-	if green and t.species!=2:
-		var crown_center := Vector3(0,h*.31,0)
-		painted=Illustrated.crown(canopy,crown_center,h*.61,1.20 if t.species==0 else .91,int(t.id),art_tint.darkened(.10))
-		if painted:
-			var proxy := Geo.ball(canopy,crown_center,h*.27,c,6)
-			proxy.scale=Vector3(1.16,.78,1.06)
-			proxy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-			proxy.set_meta("bark_shadow_proxy",true)
-	for k in range(4 if t.species!=2 else 5):
-		if k<t.broken: continue
-		var angle: float = t.id*2.39996+k*2.39996
-		var y: float = h*(.50+k*.065)
-		var reach: float = h * (.15 if painted else (.22 if t.species==0 else .15))
-		var tip := Vector3(cos(angle)*reach,y+h*.09,sin(angle)*reach)
-		var branch := Geo.limb(body,Vector3(0,y-h*.11,0),tip,r*.49,r*.15,bark,true)
-		branch.material_override=bark_material(bark)
-		if green and t.species!=2 and not painted:
-			var leaf_pos := tip-Vector3.UP*canopy.position.y
-			var leaves := Geo.foliage(canopy,leaf_pos,h*.19,c.lightened(k*.042))
-			leaves.scale = Vector3(1.28,.70,1.12) if t.species==0 else Vector3(.84,1.30,.86)
-	if green:
-		if t.species==2:
-			for tier in range(3):
-				var breadth: float = h * (.29-tier*.061)
-				var base := Vector3(0,h*(.15+tier*.14),0)
-				var leaves := Geo.limb(canopy,base,base+Vector3.UP*h*.32,breadth,.025,c.lightened(tier*.095))
-				leaves.rotation.y = tier * .47
-		elif not painted:
-			var top := Geo.foliage(canopy,Vector3(0,h*.43,0),h*.23,c.lightened(.07))
-			top.scale = Vector3(1.24,.78,1.16) if t.species==0 else Vector3(.82,1.18,.80)
-	if t.state in ["fallen","falling"]: apply_fall(t,body)
-	if t.state=="fallen":
-		var point := log_point(t)
-		point.y = maxf(terrain.height(point.x,point.z)+r*.65,body.global_position.y)
-		var art := WoodArt.log_card(body,WoodArt.log_name(int(t.id),int(t.species)),point,h*.86,r*2.0,Vector2(t.direction))
-		if art != null:
-			WoodArt.hide_procedural_meshes(body,art)
-	elif t.state=="dead":
-		# Retain collision and simulation; tall split-trunk sprite is an optional visual.
-		var dead_art := WoodArt.upright(body,"dead_trunk_02",body.global_position,h*.69,.85)
-		if dead_art != null:
-			WoodArt.hide_procedural_meshes(body,dead_art)
-		add_branch_remnants(body,t,h)
+	body.set_meta("canopy", canopy)
+	var green: bool = t.state != "dead" and (season != 3 or t.species == 2)
+	if t.species != 2 and t.state != "dead" and int(t.broken) == 0:
+		trunk.hide()
+		add_broadleaf(body, canopy, t, h, r, bark, c, green)
+	else:
+		for k in range(int(t.broken), 4 if t.species != 2 else 5):
+			var angle: float = float(t.id) * 2.39996 + k * 2.39996
+			var y := h * (.46 + k * .059)
+			var reach := h * (.22 if t.species == 0 else .15)
+			var tip := Vector3(cos(angle) * reach, y + h * .09, sin(angle) * reach)
+			var branch := Geo.limb(body, Vector3(0, y - h * .11, 0), tip, r * .49, r * .15, bark, true)
+			branch.material_override = bark_material(bark)
+			if green and t.species != 2:
+				var leaf_pos := tip - Vector3.UP * canopy.position.y
+				var leaves := Geo.foliage(canopy, leaf_pos, h * .19, c.lightened(k * .042))
+				leaves.scale = Vector3(1.28,.70,1.12) if t.species == 0 else Vector3(.84,1.30,.86)
+		if green:
+			if t.species == 2:
+				add_pine_crown(canopy, h, int(t.id), int(t.broken), c)
+			else:
+				var top := Geo.foliage(canopy, Vector3(0,h*.43,0), h * .23, c.lightened(.07))
+				top.scale = Vector3(1.24,.78,1.16) if t.species == 0 else Vector3(.82,1.18,.80)
+	if t.state == "falling":
+		apply_fall(t, body)
+	else:
+		# A vertical trunk extends into the slope below its visible root collar.
+		var low := base
+		for axis in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			var edge: Vector2 = point + axis * r
+			low = minf(low, terrain.height(edge.x, edge.y))
+		var root := Geo.limb(body, Vector3.UP * (low - base - .03), Vector3.UP * minf(.24, h * .16),
+			r, r * .88, bark)
+		root.material_override = bark_material(bark)
+	if t.state == "dead":
+		add_branch_remnants(body, t, h)
 	return body
 
-func add_branch_remnants(parent: Node3D,t: Dictionary,h: float) -> void:
-	# Decorative remnants use existing tree state, not extra collectible inventory.
-	var count := clampi(int(t.broken),1,2)
-	for k in range(count):
-		var angle := float(t.id)*2.39996+float(k)*2.39996
+func add_branch_remnants(parent: Node3D, t: Dictionary, h: float) -> void:
+	for k in range(clampi(int(t.broken), 1, 2)):
+		var angle := float(t.id) * 2.39996 + float(k) * 2.39996
 		var direction := Vector2.from_angle(angle)
-		var distance := minf(1.2,h*.19)+float(k)*.35
-		var point := Vector3(t.x+direction.x*distance,0,t.z+direction.y*distance)
-		point.y=terrain.height(point.x,point.z)+.13
-		var name := "branch_dead_%02d" % (posmod(int(t.id)+k,7)+1)
-		WoodArt.log_card(parent,name,point,clampf(h*.18,.5,1.6),.16,direction)
+		var gap := minf(1.2, h * .19) + float(k) * .35
+		var point := Vector3(t.x + direction.x * gap, 0, t.z + direction.y * gap)
+		var branch := StaticBody3D.new()
+		branch.name = "FallenBranch"
+		parent.add_child(branch, true)
+		Wood.grounded_log(branch, terrain, point, clampf(h * .18, .5, 1.6), .08, direction, Color("#725542"))
+
+func add_broadleaf(body: Node3D, canopy: Node3D, tree: Dictionary, height: float, radius: float,
+		bark: Color, leaves: Color, with_leaves: bool) -> void:
+	var variant := int(tree.species) * 3 + posmod(int(tree.id), 3)
+	var model := (BROADLEAF_VARIANTS[variant] as PackedScene).instantiate() as Node3D
+	var wood := model.get_node("Trunk") as MeshInstance3D
+	var crown := model.get_node("Foliage") as MeshInstance3D
+	var yaw := Basis(Vector3.UP, float(tree.id) * 2.39996)
+	# The generator uses a six-meter trunk and a 37 cm radius at the root.
+	var width := radius / .37
+	var rise := height * .86 / 6.0
+	var shape := yaw.scaled_local(Vector3(width, rise, width))
+	wood.owner = null
+	wood.reparent(body, false)
+	wood.basis = shape
+	wood.material_override = bark_material(bark)
+	wood.set_layer_mask_value(2, true)
+	if with_leaves:
+		crown.owner = null
+		crown.reparent(canopy, false)
+		crown.basis = shape
+		crown.position.y = -canopy.position.y
+		# Use the same seasonal palette for every copy, including streamed trees.
+		if not leaf_materials.has(leaves):
+			var material := ShaderMaterial.new()
+			material.shader = CrownShader
+			material.set_shader_parameter("leaf_color", leaves)
+			leaf_materials[leaves] = material
+		crown.material_override = leaf_materials[leaves]
+		crown.set_layer_mask_value(2, true)
+	model.free()
+
 
 func bark_material(color: Color) -> ShaderMaterial:
 	if not bark_materials.has(color):
@@ -177,31 +220,76 @@ func bark_material(color: Color) -> ShaderMaterial:
 		bark_materials[color]=mat
 	return bark_materials[color] as ShaderMaterial
 
-func set_shadow_detail(center: Vector3) -> void:
-	var cell := Vector2i(floori(center.x/8.0),floori(center.z/8.0))
-	if cell==last_shadow_cell: return
-	last_shadow_cell=cell
-	for id in shown:
-		var body: Node3D=shown[id]
-		if not body.has_meta("canopy"): continue
-		var crown: Node3D=body.get_meta("canopy")
-		var near := Vector2(center.x-body.position.x,center.z-body.position.z).length_squared()<44.0*44.0
-		for child in crown.get_children():
-			if child is MeshInstance3D and child.get_meta("bark_shadow_proxy",false):
-				child.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				child.visible=near
+func add_pine_crown(parent: Node3D, height: float, seed_id: int, broken: int, tint: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for tier in range(mini(broken, 2), 4):
+		var width := height * (.274 - tier * .045)
+		var y := height * (.13 + tier * .145)
+		var origin := Vector3(sin(seed_id + tier) * width * .10, y, cos(seed_id - tier) * width * .11)
+		var tier_tint := tint.lerp(Color("#89a467"), tier * .13)
+		var leaves: Array[PackedVector3Array] = []
+		for band in 4:
+			var ring := PackedVector3Array()
+			for i in 13:
+				ring.append(pine_ring_point(height, seed_id, tier, band, i))
+			leaves.append(ring)
+		for j in 3:
+			for i in 13:
+				var k := (i + 1) % 13
+				var lower := leaves[j]
+				var upper := leaves[j+1]
+				var color := tier_tint.darkened((2 - j) * .095).lightened((.5 + .5 * sin(i * 4.7 + seed_id)) * .10)
+				add_pine_face(st, lower[i], lower[k], upper[i], origin, color)
+				add_pine_face(st, lower[k], upper[k], upper[i], origin, color)
+	st.index()
+	var crown := MeshInstance3D.new()
+	crown.mesh = st.commit()
+	crown.material_override = pine_material()
+	crown.set_layer_mask_value(2, true)
+	parent.add_child(crown)
+
+func pine_ring_point(height: float, seed_id: int, tier: int, band: int, i: int) -> Vector3:
+	var width := height*(.274-tier*.045)
+	var y := height*(.13+tier*.145)
+	var origin := Vector3(sin(seed_id+tier)*width*.10,y,cos(seed_id-tier)*width*.11)
+	var theta := TAU*i/13.0+tier*.37
+	var direction := Vector3(cos(theta),0.0,sin(theta))
+	var jitter := .97+sin(theta*5.0+seed_id*.82)*.16+cos(theta*3.0+tier)*.09
+	var spread: float = [.56,1.0,.55,.05][band]
+	var rise: float = [0.0,.048,.17,.28][band]
+	var droop := sin(theta*4.0+tier+seed_id)*spread*width*.17
+	return origin+direction*width*spread*jitter+Vector3.UP*(height*rise+droop)
+
+func add_pine_face(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, origin: Vector3, tint: Color) -> void:
+	var n := (c - a).cross(b - a).normalized()
+	var facing := n.dot((a + b + c) / 3.0 - origin)
+	st.set_color(tint)
+	st.set_normal(n if facing >= 0 else -n)
+	st.add_vertex(a)
+	st.add_vertex(b if facing >= 0 else c)
+	st.add_vertex(c if facing >= 0 else b)
+
+var pine_surface: StandardMaterial3D
+func pine_material() -> StandardMaterial3D:
+	if pine_surface == null:
+		pine_surface = StandardMaterial3D.new()
+		pine_surface.vertex_color_use_as_albedo = true
+		pine_surface.vertex_color_is_srgb = true
+		pine_surface.roughness = .96
+		pine_surface.metallic_specular = .12
+	return pine_surface
 
 func remove_visual(id: int) -> void:
 	if shown.has(id):
 		var n = shown[id]
 		n.hide()
-		n.set_deferred("collision_layer",0)
+		Geo.disable_solids(n)
 		if n.has_meta("stump"):
 			var stump: Node3D = n.get_meta("stump")
 			if is_instance_valid(stump):
 				stump.hide()
-				for child in stump.get_children():
-					if child is StaticBody3D: child.set_deferred("collision_layer",0)
+				Geo.disable_solids(stump)
 				stump.queue_free()
 		n.queue_free()
 		shown.erase(id)
@@ -218,7 +306,6 @@ func update_visible(center: Vector3) -> void:
 		for id in shown.keys(): remove_visual(id)
 	last_cell = cell
 	last_season = season
-	last_shadow_cell=Vector2i(-999,-999)
 	var point:=Vector2(center.x,center.z)
 	for id in shown.keys():
 		var tree: Dictionary=records[id]
@@ -227,7 +314,44 @@ func update_visible(center: Vector3) -> void:
 		var tree: Dictionary=records[id]
 		if tree.state!="decayed" and not shown.has(id) and point.distance_squared_to(Vector2(tree.x,tree.z))<radius*radius:
 			shown[id]=build_tree(tree)
-	set_shadow_detail(center)
+
+# Keep the trunk footprint reserved even while no geometry is streamed there.
+func blocks_unloaded_trunk(previous: Vector2, next: Vector2, padding: float) -> bool:
+	for id in nearby_ids(next, 12.0):
+		if shown.has(id):
+			continue
+		var tree: Dictionary = records[id]
+		if tree.state == "decayed":
+			continue
+		var origin := Vector2(tree.x, tree.z)
+		var height := tree_height(tree)
+		var radius := .16 + height * .038 + padding
+		if next.distance_squared_to(origin) < radius * radius and next.distance_squared_to(origin) < previous.distance_squared_to(origin):
+			return true
+		if tree.state == "fallen":
+			var end := origin + Vector2(tree.direction) * height * .86
+			var next_gap := next.distance_squared_to(Geometry2D.get_closest_point_to_segment(next, origin, end))
+			var prior_gap := previous.distance_squared_to(Geometry2D.get_closest_point_to_segment(previous, origin, end))
+			if next_gap < radius * radius and next_gap < prior_gap:
+				return true
+	return false
+
+func occupies_plant_spot(point: Vector2, clearance: float) -> bool:
+	for id in nearby_ids(point, 11.0 + clearance):
+		var tree: Dictionary = records[id]
+		if tree.state == "decayed":
+			continue
+		var base := Vector2(tree.x, tree.z)
+		var h := tree_height(tree)
+		var reach := .16 + h * .038 + clearance
+		if point.distance_squared_to(base) < reach * reach:
+			return true
+		if tree.state == "fallen":
+			var tip := base + Vector2(tree.direction) * h * .86
+			var near := Geometry2D.get_closest_point_to_segment(point, base, tip)
+			if point.distance_squared_to(near) < reach * reach:
+				return true
+	return false
 
 func nearest(pos: Vector3, max_distance: float, state: String = "alive") -> Dictionary:
 	var best: Dictionary = {}
@@ -270,11 +394,12 @@ func apply_fall(t: Dictionary, body: Node3D) -> void:
 	var axis = Vector3.UP.cross(dir).normalized()
 	body.quaternion=Quaternion(axis,t.angle)
 	var h = tree_height(t)
-	var base = terrain.height(t.x,t.z)+.05
+	var radius: float = .16 + h * .038
+	var base := SurfaceSupport.area(terrain, Vector2(t.x,t.z), Vector2.ONE * radius * .78) + .012
 	var lift = 0.0
-	for k in range(1,9):
-		var p = body.quaternion*Vector3(0,h*k/9.,0)
-		lift=maxf(lift,terrain.height(t.x+p.x,t.z+p.z)-base-p.y+.15)
+	for k in range(0,13):
+		var p = body.quaternion*Vector3(0,h*.83*k/12.0,0)
+		lift=maxf(lift,terrain.height(t.x+p.x,t.z+p.z)-base-p.y+radius*sin(t.angle))
 	body.position.y = base+lift
 
 func simulate(dt: float) -> void:
@@ -294,8 +419,15 @@ func simulate(dt: float) -> void:
 			t.state="fallen"
 			falling_ids.erase(id)
 			if shown.has(t.id):
+				var moving: StaticBody3D = shown[t.id]
+				var exclude: Array[RID] = [moving.get_rid()]
+				if moving.has_meta("stump"):
+					var stump: StaticBody3D = moving.get_meta("stump")
+					exclude.append(stump.get_rid())
+					for child in stump.find_children("*", "StaticBody3D", true, false):
+						exclude.append(child.get_rid())
 				remove_visual(t.id)
-				shown[t.id]=build_tree(t)
+				shown[t.id]=build_tree(t, exclude)
 
 func daily(new_day: int, rain: float, temp: float,scope: Variant=null) -> void:
 	if new_day<=day: return
@@ -387,3 +519,40 @@ func damage_fire(center: Vector2,limit: int,event_day: int) -> int:
 		damaged+=1
 	if damaged>0: last_cell=Vector2i(-999,-999)
 	return damaged
+
+
+func bird_perch(tree: Dictionary, variation: int) -> Vector3:
+	if tree.is_empty() or tree.state != "alive" or not shown.has(tree.id):
+		return Vector3.INF
+	var body: Node3D = shown[tree.id]
+	if not is_instance_valid(body):
+		return Vector3.INF
+	if tree.species==2:
+		var crown: Node3D = body.get_meta("canopy")
+		var point := pine_ring_point(tree_height(tree),tree.id,3,3,posmod(variation+12,13))
+		return crown.to_global(point)+Vector3.UP*.045
+	var wood := body.get_node_or_null("Trunk") as MeshInstance3D
+	if wood != null:
+		var mesh: Mesh = wood.mesh
+		if not bird_branch_cache.has(mesh):
+			var options: Array[Vector3] = []
+			var faces := mesh.get_faces()
+			for i in range(0, faces.size(), 3):
+				var a := faces[i]
+				var b := faces[i+1]
+				var c := faces[i+2]
+				var center := (a+b+c)/3.0
+				var normal := (b-a).cross(c-a).normalized()
+				if center.y > 2.1 and center.y < 5.3 and Vector2(center.x,center.z).length() > .95 and absf(normal.y) > .48:
+					options.append(center)
+			options.sort_custom(func(a, b): return Vector2(a.x,a.z).length_squared() > Vector2(b.x,b.z).length_squared())
+			bird_branch_cache[mesh] = options.slice(0, 8)
+		var points: Array = bird_branch_cache[mesh]
+		if not points.is_empty():
+			return wood.to_global(points[posmod(variation, points.size())]) + Vector3.UP*.08
+		return Vector3.INF
+	var limb := clampi(1+posmod(variation, 2), int(tree.broken), 3)
+	var height := tree_height(tree)
+	var angle := float(tree.id+limb)*2.39996
+	var reach := height*(.22 if tree.species==0 else .15)*.92
+	return body.to_global(Vector3(cos(angle)*reach, height*(.46+.059*limb+.084), sin(angle)*reach)) + Vector3.UP*.08

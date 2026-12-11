@@ -5,12 +5,18 @@ static func daily(person: Dictionary,village,day: int) -> void:
 	if life.last_daily==day: return
 	life.last_daily=day
 	# Existing food, water, medicine and health ledger is preserved.
-	if village.commerce.meal(village,person): person.hunger=maxf(0,person.hunger-20)
-	else: person.hunger=minf(100,person.hunger+18)
-	if village.water>1:
-		village.water-=1
-		person.thirst=maxf(0,person.thirst-20)
-	else: person.thirst=minf(100,person.thirst+23)
+	var frontier = village.get("frontier")
+	if frontier != null:
+		var ration: Vector2 = frontier.take_ration(person)
+		person.hunger = maxf(0,person.hunger-20) if ration.x>0 else minf(100,person.hunger+18)
+		person.thirst = maxf(0,person.thirst-24) if ration.y>0 else minf(100,person.thirst+23)
+	else:
+		if village.commerce.meal(village,person): person.hunger=maxf(0,person.hunger-20)
+		else: person.hunger=minf(100,person.hunger+18)
+		if village.water>1:
+			village.water-=1
+			person.thirst=maxf(0,person.thirst-20)
+		else: person.thirst=minf(100,person.thirst+23)
 	if village.rng.randf()<.002: person.ill=true
 	if person.ill and village.medicine>=1:
 		village.medicine-=1

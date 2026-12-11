@@ -4,6 +4,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_toon, specular_disabled;
 #include "res://shaders/pixel_palette.gdshaderinc"
+#include "res://shaders/livingworld_surface_patterns.gdshaderinc"
+#include "res://shaders/terrain_grass.gdshaderinc"
 
 // World-space moving cloud patches adapted from thatisuday (CC0 1.0).
 // Slope-based snow coverage adapted from rrh (CC0 1.0).
@@ -11,6 +13,7 @@ uniform float cloud_shadow_strength = 0.0;
 uniform float cloud_time = 0.0;
 uniform float snow_cover = 0.0;
 uniform vec2 village_center = vec2(512.0, 533.0);
+uniform bool inherited_village_lanes = true;
 uniform float pattern_scale : hint_range(0.2, 4.0) = 1.0;
 uniform float pixel_size : hint_range(0.03, 0.5) = 0.085;
 uniform float overlay_strength : hint_range(0.0, 1.0) = 0.78;
@@ -48,6 +51,7 @@ group_uniforms;
 
 varying vec2 ground_xz;
 varying vec3 ground_base;
+varying float ground_y;
 varying float vegetation_potential;
 varying float base_depth;
 varying float flood_factor;
@@ -148,7 +152,9 @@ vec3 rain_rings(vec2 position, float pixel_footprint) {
 }
 
 void vertex() {
-	ground_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	vec3 world_ground = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	ground_xz = world_ground.xz;
+	ground_y = world_ground.y;
 	ground_base = COLOR.rgb;
 	vegetation_potential = UV.x;
 	base_depth = UV.y;
@@ -156,12 +162,13 @@ void vertex() {
 	basin_potential = UV2.y;
 }
 
-float village_path(vec2 p) {
+float village_path(vec2 p, float verge_extra) {
+	if (!inherited_village_lanes) { return 0.0; }
 	vec2 q = p - village_center;
-	float street = (1.0-smoothstep(1.25, 2.1, abs(q.x))) * (1.0-smoothstep(19.0,27.0,abs(q.y)));
-	float lanes = 1.0-smoothstep(0.85,1.65,abs(mod(q.y+5.0,10.0)-5.0));
-	lanes *= (1.0-smoothstep(7.5,12.5,abs(q.x))) * (1.0-smoothstep(12.0,14.0,abs(q.y)));
-	float square = 1.0-smoothstep(3.2,4.5,length(q));
+	float street = (1.0-smoothstep(1.25 + verge_extra, 2.1 + verge_extra, abs(q.x))) * (1.0-smoothstep(19.0,27.0 + verge_extra,abs(q.y)));
+	float lanes = 1.0-smoothstep(0.85 + verge_extra,1.65 + verge_extra,abs(mod(q.y+5.0,10.0)-5.0));
+	lanes *= (1.0-smoothstep(7.5,12.5 + verge_extra,abs(q.x))) * (1.0-smoothstep(12.0,14.0 + verge_extra,abs(q.y)));
+	float square = 1.0-smoothstep(3.2 + verge_extra,4.5 + verge_extra,length(q));
 	return max(square, max(street, lanes));
 }
 
@@ -175,42 +182,59 @@ void fragment() {
 	vec2 p = ground_xz * pattern_scale + seed_offset;
 	float footprint = length(fwidth(p));
 	float detail = 1.0 - smoothstep(pixel_size * 0.65, pixel_size * 3.0, footprint);
-	vec2 pixel_p = (floor(p / pixel_size) + vec2(0.5)) * pixel_size;
-	vec2 sample_p = mix(p, pixel_p, detail);
-	float patch = floor(noise2(sample_p * 0.38)*5.0+.5)/5.0;
-	float clump = mix(0.5, floor(noise2(sample_p * 2.4)*4.0+.5)/4.0, detail);
-	float grain = mix(0.5, hash2(floor(pixel_p / pixel_size)), detail * 0.65);
-	float mask = smoothstep(0.28, 0.66,
-		vegetation_potential * 0.65 + patch * 0.30 + clump * 0.22);
-	mask *= land * overlay_strength;
-
-	vec3 leafy = ground_base * mix(0.78, 1.18, clump);
-	leafy = mix(leafy, ground_base * vec3(0.89, 1.10, 0.80), patch * 0.42);
-	leafy *= mix(0.93, 1.07, grain);
-	vec3 dry_ground = mix(ground_base, leafy, mask);
+	float patch = noise2(p * .38);
+	float clump = mix(.5, noise2(p * 1.85), detail);
+	vec3 n_world = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float flatness = smoothstep(.65, .97, abs(n_world.y));
+	vec2 dx = dFdx(ground_xz);
+	vec2 dy = dFdy(ground_xz);
+	float slope = abs(n_world.y);
+	float wear = texture(ground_traffic, ground_xz / ground_extent).r;
+	float lanes = village_path(ground_xz, 0.0);
+	float shoulders = village_path(ground_xz, .89);
+	float verge = max(0.0, shoulders - lanes * .72);
+	float natural_growth = smoothstep(.20, .70, vegetation_potential * .65 + patch * .36);
+	float fine_shade = noise2(ground_xz * 1.2 + seed_offset);
+	float meadow = smoothstep(.32, .79, slope) * (1.0 - smoothstep(95.0, 114.0, ground_y));
+	float traffic = smoothstep(.09, .74, wear);
+	float leaf_litter = noise2(p * .086 + vec2(14.2, 2.7));
+	vec3 leaves = dense_grass_art(ground_xz + seed_offset * .29, dx, dy, leaf_litter);
+	float dense = (.59 + .35 * natural_growth) * meadow * land * overlay_strength;
+	vec3 dry_ground = mix(ground_base, leaves * mix(1.03, .88, natural_growth), dense * (1.0 - traffic * .85));
+	dry_ground *= mix(.94, 1.05, (clump * .4 + patch * .6));
+	vec3 pressed_soil = mix(vec3(.53,.49,.32), vec3(.65,.56,.37), fine_shade);
+	dry_ground = mix(dry_ground, pressed_soil, traffic * .74 * meadow * land * (1.0 - lanes));
 
 	vec3 sand = mix(sand_color, bed_color, smoothstep(0.0, 3.0, depth));
-	sand *= mix(0.90, 1.10, mix(patch, clump, 0.45));
-	vec3 dry_color = clamp(mix(dry_ground,sand,shore),vec3(0.0),vec3(1.0));
-	float path = village_path(ground_xz) * (1.0-smoothstep(0.0,0.12,depth));
-	vec3 dusty_clay = vec3(0.58,0.46,0.32) * mix(0.89,1.10,clump);
-	dusty_clay *= mix(0.85,1.05,grain);
-	// Small world-aligned clusters, never an overlay pasted over grass.
-	vec2 tile=floor(ground_xz*12.0);
-	vec2 group=floor(tile/vec2(4.0,3.0));
-	float speck=hash2(group);
-	float tuft=step(.68,speck)*step(.35,hash2(tile))*land*(1.0-path)*detail;
-	dry_color*=1.0-tuft*.16;
-	dry_color=mix(dry_color, dusty_clay, floor(path*5.0+.5)/5.0*.92);
-	// Use the actual terrain normal, not the source shader's flat +Y floor.
-	vec3 n_world = normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.0)).xyz);
-	float flatness = smoothstep(0.65,0.97,abs(n_world.y));
+	sand *= mix(.94, 1.06, mix(patch, clump, .45));
+	vec3 dry_color = mix(dry_ground, sand, shore);
+	float dry_path = 1.0 - smoothstep(-.14, .12, depth);
+	float rough_edges = (fine_shade - .5) * .24;
+	float path = smoothstep(.11, .79, lanes + rough_edges * shoulders) * dry_path;
+	vec3 clay = mix(vec3(.55,.43,.30), vec3(.74,.64,.47), patch * .50 + fine_shade * .50);
+	dry_color = mix(dry_color, clay, path * mix(.63, .97, flatness));
+	// Expose aged paving along lower-traffic edges and patchy paved stretches.
+	float paving = smoothstep(.89, .989, slope) * dry_path;
+	float overgrown = smoothstep(.18, .76, verge + patch * .36 + rough_edges);
+	float sections = smoothstep(.41, .62, noise2(p * .23 + vec2(9.4, 1.3)) + fine_shade * .18);
+	float inherited = max(overgrown * shoulders * .83, lanes * sections * .85);
+	if (paving * inherited > .012) {
+		vec2 paved_at = ground_xz - village_center;
+		vec3 dusty = dusty_paving_art(paved_at, dx, dy);
+		vec3 green = old_paving_art(paved_at, dx, dy);
+		float creeping = smoothstep(.29, .76, verge + natural_growth * .36 + patch * .20) * (1.0 - traffic);
+		vec3 worn = mix(dusty, green, creeping);
+		float paving_detail = 1.0 - smoothstep(.05,.30,length(fwidth(ground_xz)));
+		vec3 open_stone = lw_weathered_paving(ground_xz, paving_detail);
+		worn = mix(worn, open_stone, smoothstep(.28, .92, traffic) * lanes * .67);
+		dry_color = mix(dry_color, worn, inherited * paving);
+	}
 	float exposed = 1.0-smoothstep(0.0,0.15,depth);
-	float bare = mix(0.95,0.32,clamp(vegetation_potential*land,0.0,1.0));
+	float bare = mix(0.95,0.32,clamp(vegetation_potential * land * (1.0-max(path, traffic)),0.0,1.0));
 	float damp = soil_wetness*exposed*mix(0.50,1.0,patch)*mix(0.65,1.0,flatness);
 	float wet_patch = damp*bare*flatness;
 	// Keep the wet film even if the optional puddle effect is turned off.
-	vec3 film_color = dry_color*mix(1.0,0.58,damp);
+	vec3 film_color = dry_color * mix(1.0, .74, damp);
 	float snow_mask = snow_cover * exposed * flatness * smoothstep(0.20, 0.68, patch);
 	film_color = mix(film_color, vec3(0.78, 0.86, 0.91), snow_mask);
 	if (cloud_shadow_strength > 0.001) {
@@ -241,8 +265,8 @@ void fragment() {
 	// local reflection normal, and use an inexpensive analytic sky reflection.
 	vec3 pool_color = mix(film_color,puddle_water_color,0.48);
 	ALBEDO = lw_pixel_palette(mix(film_color,pool_color,puddle));
-	ROUGHNESS = mix(mix(0.95,0.24,wet_patch),0.045,puddle);
-	SPECULAR = mix(mix(0.08,0.75,wet_patch),0.92,puddle);
+	ROUGHNESS = mix(mix(.96,.56,wet_patch),.19,puddle);
+	SPECULAR = mix(mix(.07,.31,wet_patch),.63,puddle);
 	vec3 surface_normal = normalize(mix(n_world,vec3(0.0,1.0,0.0),puddle*0.85));
 	NORMAL = normalize((VIEW_MATRIX*vec4(surface_normal,0.0)).xyz);
 	float fresnel = 0.0204+0.9796*pow(1.0-clamp(dot(NORMAL,normalize(VIEW)),0.0,1.0),3.0);

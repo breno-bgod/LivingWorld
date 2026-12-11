@@ -132,15 +132,16 @@ void fragment() {
 			vec2 uv=vec2(1.0-SCREEN_UV.x,SCREEN_UV.y)+slope*.009;
 			if (uv.x>0.0 && uv.x<1.0 && uv.y>0.0 && uv.y<1.0) {
 				vec4 objects=texture(reflection_texture,uv);
-				sky=mix(sky,objects.rgb,objects.a*plane_mask*.85*(1.0-storm*.4));
+				vec3 base_reflection = sky;
+				sky=mix(sky,mix(objects.rgb,base_reflection, .22),objects.a*plane_mask*.69*(1.0-storm*.4));
 			}
 		}
 	}
 	vec3 light=normalize(sun_direction);
 	float turbidity=clamp(sediment_load*mix(.90,.38,sea),0.0,1.0);
 	float absorption=1.0-exp(-d/(mix(2.6,4.0,sea)*water_clarity*mix(1.0,.42,turbidity)));
-	vec3 shallow=mix(vec3(.25,.51,.46),vec3(.24,.56,.56),sea);
-	vec3 deep=mix(vec3(0.035,0.22,0.25),vec3(0.018,0.10,0.22),sea);
+	vec3 shallow=mix(vec3(.30,.61,.54),vec3(.31,.59,.63),sea);
+	vec3 deep=mix(vec3(.09,.32,.38),vec3(.058,.22,.35),sea);
 	vec3 base=mix(shallow,deep,absorption)*mix(0.25,1.0,daylight);
 	base=mix(base,vec3(.26,.24,.13)*mix(.25,1.0,daylight),turbidity*.65);
 	base*=mix(1.0,0.72,storm);
@@ -155,9 +156,9 @@ void fragment() {
 	float caustic=pow(max(0.0,sin(a+sin(b))*sin(b+cos(a))),6.0)*exp(-d*0.9);
 	color+=vec3(0.10,0.16,0.10)*caustic*edge*detail*solar_visibility;
 	float glint=step(.94,dot(refl,light))*solar_visibility*.55;
-	color+=sun_color*glint*0.38*edge*(1.0-storm*0.65);
+	color+=sun_color*glint*.24*edge*(1.0-storm*0.65);
 	color+=vec3(.57,.72,1.0)*pow(max(dot(refl,normalize(moon_direction)),0.0),65.0)*moon_visibility*.65*edge;
-	color=mix(color,vec3(0.82,0.89,0.86)*mix(0.28,1.0,daylight),foam*0.65);
+	color=mix(color,vec3(.84,.92,.87)*mix(0.28,1.0,daylight),foam*0.65);
 	// Cheap rain-impact ripple on nearby water, separate from terrain ripples.
 	if (rain_amount>0.02 && nearby*detail>0.01) {
 		vec2 cell=p*2.2;

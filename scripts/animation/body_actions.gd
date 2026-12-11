@@ -1,6 +1,8 @@
 extends RefCounted
 const GRAVITY := 11.5
 const JUMP_SPEED := 4.6
+const FIGHT_DURATION := .48
+const FIGHT_CONTACT := .18
 var state := ""
 var elapsed := 0.0
 var duration := 0.0
