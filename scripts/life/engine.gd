@@ -3,6 +3,7 @@ const Profile=preload("res://scripts/life/profile.gd")
 const Needs=preload("res://scripts/life/needs.gd")
 const Goals=preload("res://scripts/life/goals.gd")
 const Chronicle=preload("res://scripts/life/chronicle.gd")
+const DecisionBridge=preload("res://scripts/life/decision_bridge.gd")
 const Relationships=preload("res://scripts/life/relationships.gd")
 const SpatialIndex=preload("res://scripts/life/spatial_index.gd")
 const Memory=preload("res://scripts/social_memory.gd")
@@ -121,10 +122,13 @@ func decide_batch(village,hour: float,observer: Vector3,storm: float,sawyer: int
 	for i in range(count):
 		var p: Dictionary=village.people[(decision_cursor+i)%count]
 		if not p.alive or p.age<2 or float(p.get("decision_wait",0.0))>0.0 or p.get("task","")=="escape": continue
-		var result: Dictionary=village.mind.decide(p,village,hour,observer,storm,sawyer)
+		var result: Dictionary=DecisionBridge.filtered_decide(village.mind,p,village,hour,observer,storm,sawyer)
 		p.task=result.task
 		p.decision_reason=result.reason
 		p.decision_target=result.target
+		# Fase 8 (Fase 4): a aula precisa da habilidade em
+		# person["teach_skill"]; sem ela o act() "teach" falha sem erro.
+		if p.task=="teach" and result.has("skill"): p["teach_skill"]=result["skill"]
 		p.decision_wait=decision_interval(p,observer)
 		last_decisions+=1
 		if processing_manager!=null: processing_manager.take("decisions")

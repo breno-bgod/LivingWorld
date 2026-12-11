@@ -4,6 +4,8 @@ const Memory = preload("res://scripts/social_memory.gd")
 const Profile=preload("res://scripts/life/profile.gd")
 const Goals=preload("res://scripts/life/goals.gd")
 const SpatialIndex=preload("res://scripts/life/spatial_index.gd")
+const DecisionBridge=preload("res://scripts/life/decision_bridge.gd")
+const Knowledge=preload("res://scripts/life/knowledge.gd")
 
 func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: float, sawyer: int) -> Dictionary:
 	if village.frontier != null:
@@ -101,6 +103,21 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 			offer(result,"avoid_player",68.0+attitude.x*1.5-Profile.trait_value(person,"courage")*8.0,"Ainda me lembro da ameaça. Vou manter distância do jogador.")
 		elif not night and attitude.y>=3.0 and attitude.x<2.0 and gap<11.0 and person.age>=6 and person.get("last_thanks",-10)<village.day:
 			offer(result,"thank_player",59.0+minf(10.0,attitude.y),"Lembro da ajuda que o jogador deu. Quero agradecer.")
+	# Fase 8 (Fase 4): oferta de ensinar. Só quem desbloqueou a
+	# biblioteca "ensinar" oferece aula; o aluno precisa estar vivo e
+	# perto (18 m). A habilidade vai em result["skill"] para o act()
+	# "teach" em society.gd — sem ela a aula falha sem erro.
+	if not night and person.has("life") and Knowledge.is_unlocked(person,"ensinar"):
+		for student_id in village.life.spatial.query(origin,18.0,10):
+			if student_id==person.id: continue
+			if student_id<0 or student_id>=village.people.size(): continue
+			var student: Dictionary=village.people[student_id]
+			if not student.alive: continue
+			var offer_teach: Dictionary=DecisionBridge.teach_offer(person,student,student_id)
+			if offer_teach.is_empty(): continue
+			offer(result,"teach",offer_teach.score,offer_teach.reason,student_id)
+			if result.task=="teach": result["skill"]=offer_teach["skill"]
+			break
 	return result
 
 func offer(result: Dictionary, task: String, score: float, reason: String, target: int = -1) -> void:
