@@ -3,12 +3,12 @@ const Goals=preload("res://scripts/life/goals.gd")
 const Profile=preload("res://scripts/life/profile.gd")
 # Regional reserves and treasuries are independent; no access to the main
 # village inventory. Production happens only once per simulated day.
-static func frontier(region: Dictionary, day: int, rain: float) -> Array[String]:
+static func frontier(region: Dictionary, day: int, rain: float, temperature: float = 22.0) -> Array[String]:
 	var news: Array[String] = []
 	var live: Array = region.people.filter(func(p): return p.alive)
 	var workers: Array = live.filter(func(p): return Profile.working_age(p) and p.health>30 and not p.has("wild_home"))
 	for survivor in live.filter(func(p): return p.has("wild_home")):
-		survive_alone(survivor, day, rain)
+		survive_alone(survivor, day, rain, temperature)
 	live = live.filter(func(p): return not p.has("wild_home"))
 	if workers.is_empty():
 		return news
@@ -24,7 +24,16 @@ static func frontier(region: Dictionary, day: int, rain: float) -> Array[String]
 	var collecting: bool = region.food < live.size()*2
 	for person in workers:
 		var drive := Goals.choose_ambition(person)
-		if person.id == cook_id:
+		var apparent := temperature-rain*6.0
+		var has_roof := int(person.home_slot) < building
+		var cold := maxf(0.0, 8.0-apparent)
+		if (not has_roof and rain > .63 and Profile.trait_value(person,"courage") < .52) or (cold > 3.0 and not region.get("hearth",false)):
+			person.task = "lenhador"
+			woodcutters += 1
+		elif apparent > 35.0 and person.get("thirst",0.0) > 35.0:
+			person.task = "água"
+			region.water = mini(600,region.water+2)
+		elif person.id == cook_id:
 			person.task = "cozinheiro"
 		elif (building*3 < live.size() or not region.get("hearth", false)) and person.id == workers[day%workers.size()].id:
 			person.task = "lenhador"
@@ -70,6 +79,8 @@ static func frontier(region: Dictionary, day: int, rain: float) -> Array[String]
 			p.money -= 1
 			region.treasury += 1
 		p.hunger = maxf(0.0,p.hunger-23.0) if food else minf(100.0,p.hunger+15.0)
+		var dry := int(p.home_slot) < int(region.built_lots)
+		frontier_vitals(p, dry, region.get("hearth",false), water, temperature, rain)
 		p.health = clampf(p.health+(1.0 if food and water else -2.3)-maxf(0.0,p.hunger-65.0)*.06,0.0,100.0)
 		if not p.has("wild_home"):
 			p.happiness = clampf(p.happiness+(0.8 if food and water and region.built_lots>0 else -.6),0.0,100.0)
@@ -78,7 +89,19 @@ static func frontier(region: Dictionary, day: int, rain: float) -> Array[String]
 	region.food_price = clampi(roundi(4.0-region.food/maxf(1.0,live.size()*2.0)),1,5)
 	return news
 
-static func survive_alone(person: Dictionary, day: int, rain: float) -> void:
+static func frontier_vitals(person: Dictionary, dry: bool, fire: bool, drank: bool, temperature: float, rain: float) -> void:
+	var apparent := temperature-(0.0 if dry else rain*8.0)
+	if fire and apparent < 20.0:
+		apparent = minf(20.0, apparent+10.0)
+	var thirst := clampf(float(person.get("thirst",0.0))+(-27.0 if drank else 24.0)+maxf(0.0,apparent-31.0),0.0,100.0)
+	var sleepiness := clampf(float(person.get("sleepiness",0.0))+(-24.0 if dry else rain*27.0-7.0),0.0,100.0)
+	person["thirst"] = thirst
+	person["sleepiness"] = sleepiness
+	var harm := maxf(0.0,7.0-apparent)*.26+maxf(0.0,apparent-36.0)*.28
+	harm += maxf(0.0,thirst-73.0)*.10+maxf(0.0,sleepiness-82.0)*.08
+	person.health = maxf(0.0,person.health-harm)
+
+static func survive_alone(person: Dictionary, day: int, rain: float, temperature: float) -> void:
 	var supplies: Dictionary = person.get("wilderness", {"wood":0,"fire":false,"shelter":false,"food":0,"water":1,"raw":0})
 	person["wilderness"] = supplies
 	if supplies.raw > 0 and supplies.fire:
@@ -104,6 +127,7 @@ static func survive_alone(person: Dictionary, day: int, rain: float) -> void:
 	else:
 		person.hunger = minf(100.0,person.hunger+15.0)
 	supplies.water -= 1
+	frontier_vitals(person, supplies.shelter, supplies.fire, true, temperature, rain)
 	person.health = clampf(person.health+(1.0 if person.hunger < 55.0 else -2.0), 0.0, 100.0)
 
 static func daily(region: Dictionary,day: int,rain: float,temperature: float,rng: RandomNumberGenerator) -> void:

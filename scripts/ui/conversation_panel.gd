@@ -54,7 +54,7 @@ func open(resident: Dictionary) -> void:
 func choose(topic: String) -> void:
 	if not visible or target.is_empty():
 		return
-	answer_label.text = Talk.answer(target.person, target.people, topic, game.day, target.community)
+	answer_label.text = Talk.answer(target.person, target.people, topic, game.day, target.community, game.character_profile)
 
 func close() -> void:
 	target = {}

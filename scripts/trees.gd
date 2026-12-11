@@ -489,7 +489,7 @@ func take_log(tree: Dictionary) -> int:
 	tree.death = day
 	remove_visual(tree.id)
 	last_cell = Vector2i(-999,-999)
-	return 2
+	return 10
 
 
 var canopy_wind_elapsed: float=0.0

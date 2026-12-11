@@ -70,7 +70,7 @@ func advance_day(day: int,rain: float,temp: float,main: Dictionary={},all_region
 			var local_temp: float=temp+rng.randf_range(-3.0,3.0)
 			Residents.daily(r,d,rng)
 			if r.get("frontier",false):
-				for event in Economy.frontier(r,d,local_rain):
+				for event in Economy.frontier(r,d,local_rain,local_temp):
 					politics.record(d,r.id,"povoado",event)
 			else:
 				Economy.daily(r,d,local_rain,local_temp,rng)

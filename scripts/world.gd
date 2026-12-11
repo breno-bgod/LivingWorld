@@ -21,6 +21,7 @@ const ContinentMap=preload("res://scripts/continent/map_view.gd")
 const Exploration = preload("res://scripts/exploration.gd")
 const ExpeditionUI = preload("res://scripts/ui/expedition_ui.gd")
 const VillagePanel = preload("res://scripts/ui/village_panel.gd")
+const PlayerProfile = preload("res://scripts/life/player_profile.gd")
 const PlayerSurvival = preload("res://scripts/player_survival.gd")
 const SurfaceSupport = preload("res://scripts/surface_support.gd")
 const AUTOSAVE_SECONDS := 75.0
@@ -62,6 +63,8 @@ var terrain
 var forest
 const InventoryItems = preload("res://scripts/inventory/item_catalog.gd")
 var survival := PlayerSurvival.new()
+var character_profile := PlayerProfile.blank()
+var character_practice: Dictionary = {}
 var player
 var society
 var building_district := BuildingDistrict.new()
@@ -181,6 +184,8 @@ var discoveries: Array[String] = []
 func _ready() -> void:
 	var resume: Dictionary = WorldSave.pending
 	var requested_seed: int = WorldSave.next_campaign_seed
+	var requested_profile: Dictionary = WorldSave.next_player_profile
+	WorldSave.next_player_profile = {}
 	WorldSave.pending = {}
 	WorldSave.next_campaign_seed = -1
 	var interactive := get_tree().current_scene == self
@@ -189,6 +194,11 @@ func _ready() -> void:
 	var frontier_start: bool = requested_seed >= 0 or (not resume.is_empty() and resume.data.has("frontier")) or (resume.is_empty() and interactive)
 	if not resume.is_empty():
 		seed_value = resume.data.seed
+		character_profile = resume.data.player.get("profile", PlayerProfile.blank())
+		character_practice = resume.data.player.get("practice", {}).duplicate()
+	elif PlayerProfile.valid(requested_profile):
+		character_profile = requested_profile
+		seed_value = requested_seed if requested_seed >= 0 else randi_range(1,999999)
 	elif frontier_start:
 		seed_value = requested_seed if requested_seed >= 0 else randi_range(1,999999)
 	CelStyle.mode=0
@@ -243,8 +253,10 @@ func _ready() -> void:
 	var start: Vector2 = Campaign.beginning(terrain) if frontier_start else Terrain.VILLAGE
 	frontier_spawn = start
 	player.position=Vector3(start.x,terrain.height(start.x,start.y),start.y)
-	player.setup(true,25.,Color(.20,.43,.72),not skinned_characters)
-	if skinned_characters: player.enable_skinned(25.0)
+	player.setup(true,25.,Color(PlayerProfile.SHIRTS[character_profile.shirt]),not skinned_characters)
+	player.skin = Color(PlayerProfile.SKIN[character_profile.skin])
+	if skinned_characters:
+		player.enable_skinned(25.0,PlayerProfile.clothing(character_profile),character_profile.body,Color(PlayerProfile.HAIR[character_profile.hair]))
 	elif pixel_characters: player.enable_pixel(25.0)
 	else: player.enable_wet_visual()
 	player.orient(Vector3(1,0,1))
@@ -490,7 +502,7 @@ func _physics_process(dt: float) -> void:
 		# Facing comes from the intended camera-relative direction, not slope correction.
 		player.orient(Vector3(precise.x+precise.y,0,-precise.x+precise.y))
 		var speed=(4.6 if run else 2.0)*minf(v.length(),1.)*(.65 if depth>1.1 else (.82 if depth>.12 else 1.))
-		desired=direction*speed
+		desired=direction*speed*survival.strength()
 	if water_motion_enabled:
 		desired+=terrain.water_current(old.x,old.z,world_time,storm)
 	if body_actions.state=="dive":
@@ -558,9 +570,9 @@ func _physics_process(dt: float) -> void:
 	if traveled > .003 and v.length() > .1:
 		effort = (1.12 if run else .72) if now_depth > 1.1 else (1.0 if run else 0.0)
 	var resting: bool = v.length() <= .1 and traveled < .003 and action == "" and body_actions.state == "" and now_depth < .35
-	survival.advance(sim_dt, effort, resting, temperature())
+	survival.advance(sim_dt, effort*(1.0-.07*skill_rank("vigor")), resting, temperature(), player.wetness, nearby_warmth())
 	if survival.health <= 0.0:
-		recover_player()
+		end_life()
 		return
 	if campaign != null:
 		campaign.update_player(sim_dt,traveled)
@@ -650,7 +662,7 @@ func update_character_weather(dt: float,daylight: float) -> void:
 	var detail=character_wet_detail and not camera_overview
 	player.update_wetness(dt,rain_amount,temp,society.sheltered_at(pos,1.8),terrain.depth(pos.x,pos.z))
 	player.apply_wet_visual(rain_amount,t,1.0 if detail else 0.0,daylight)
-	if continent.scheduler.home_active(): society.update_character_weather(dt,rain_amount,temp,t,pos,detail,daylight,npc_visual_radius()+12.0,camera_overview)
+	if campaign != null or continent.scheduler.home_active(): society.update_character_weather(dt,rain_amount,temp,t,pos,detail,daylight,npc_visual_radius()+12.0,camera_overview)
 
 # Approximate atmosphere shared by the background, light and water reflections.
 # No cubemap generation, no screen sampling and no optical-depth marching.
@@ -940,6 +952,9 @@ func try_conversation() -> bool:
 	return true
 
 func interact() -> void:
+	if campaign != null and furnishings.pending.is_empty() and campaign.placement.is_empty() and furnishings.prop_in_reach("Cama de madeira") and not interface_open():
+		begin_action("sleep")
+		return
 	if not furnishings.nearest_chest().is_empty() or not try_conversation():
 		begin_action("gather")
 
@@ -951,6 +966,8 @@ func interaction_hint() -> Dictionary:
 		return {"kind":"chest", "name":"Baú de madeira"}
 	if not furnishings.pending.is_empty() or (campaign != null and not campaign.placement.is_empty()):
 		return {"kind":"gather", "name":"Marcar neste local"}
+	if campaign != null and furnishings.prop_in_reach("Cama de madeira"):
+		return {"kind":"sleep", "name":"Cama de madeira"}
 	var speaker := nearest_speaker()
 	if not speaker.is_empty():
 		return {"kind":"talk", "name":speaker.person.name}
@@ -965,13 +982,19 @@ func interaction_hint() -> Dictionary:
 				closest = {"kind":kind, "name":candidate.name}
 	return closest
 
+func skill_rank(skill: String) -> int:
+	return mini(5,int(character_profile.skills.get(skill,0))+floori(float(character_practice.get(skill,0))/8.0))
+
+func record_practice(skill: String) -> void:
+	character_practice[skill] = mini(40,int(character_practice.get(skill,0))+1)
+
 func action_duration(kind: String, target: Dictionary) -> float:
 	match kind:
 		"chop":
 			var duration := clampf(forest.tree_height(target)*.9, 5., 22.) if not target.is_empty() else 5.0
-			return duration*.62 if loadout.has_equipped("Machado de lenhador", bag) else duration
-		"fish": return 5.2 if loadout.has_equipped("Vara de pesca", bag) else 8.0
-		_: return 1.1
+			return (duration*.62 if loadout.has_equipped("Machado de lenhador", bag) else duration)*(1.0-.08*skill_rank("craft"))
+		"fish": return (5.2 if loadout.has_equipped("Vara de pesca", bag) else 8.0)*(1.0-.09*skill_rank("field"))
+		_: return 1.1*(1.0-.08*skill_rank("field"))
 
 func begin_action(kind: String) -> void:
 	if kind == "interact":
@@ -979,6 +1002,10 @@ func begin_action(kind: String) -> void:
 		return
 	if kind == "talk":
 		try_conversation()
+		return
+	if kind == "sleep":
+		if campaign != null and furnishings.prop_in_reach("Cama de madeira") and not interface_open():
+			status.text = campaign.rest()
 		return
 	if kind == "chest":
 		try_open_chest()
@@ -1005,6 +1032,9 @@ func begin_action(kind: String) -> void:
 	if terrain.depth(player.position.x, player.position.z) > .45:
 		status.text = "Volte à terra firme."
 		return
+	if not has_action_tool(kind):
+		status.text = "Equipe um machado para cortar." if kind == "chop" else "Equipe uma vara para pescar."
+		return
 	var candidate := action_candidate(kind)
 	if candidate.is_empty():
 		match kind:
@@ -1024,6 +1054,8 @@ func begin_action(kind: String) -> void:
 		action = ""
 		player.activity = "idle"
 		bag["Madeira"] = int(bag.get("Madeira", 0)) + collected
+		if collected > 0:
+			record_practice("field")
 		status.text = "+%d Madeira" % collected
 		return
 	action_target = candidate.target
@@ -1032,6 +1064,12 @@ func begin_action(kind: String) -> void:
 	player.action_phase = 0.0
 	player.activity = kind
 	status.text = ACTION_PROGRESS[kind]
+func has_action_tool(kind: String) -> bool:
+	match kind:
+		"chop": return loadout.has_equipped("Machado de lenhador", bag)
+		"fish": return loadout.has_equipped("Vara de pesca", bag)
+	return true
+
 func spend_player_energy(kind: String) -> bool:
 	if survival.spend(kind):
 		return true
@@ -1044,24 +1082,29 @@ func land_player() -> void:
 	if damage > 0:
 		status.text = "Queda forte · −%d de vida" % damage
 
-func recover_player() -> void:
-	survival.recover_after_collapse()
-	var start: Vector2 = frontier_spawn if campaign != null else Terrain.VILLAGE
-	if campaign != null and campaign.player_camp>=0:
-		var camp: Dictionary = campaign.camps[campaign.player_camp]
-		var refuge := campaign.dry_position(camp.center,frontier_spawn)
-		start = Vector2(refuge.x,refuge.z)
-	player.position = Vector3(start.x, base_height(start.x, start.y), start.y)
-	player.velocity = Vector3.ZERO
-	player.activity = "idle"
-	player.reach_target = Vector3.INF
-	body_actions.reset()
-	action = ""
-	action_timer = 0.0
-	action_target = {}
-	running = false
+func end_life() -> void:
+	paused = true
+	close_hud_panels()
 	reset_movement_input()
-	status.text = "Você desmaiou e acordou em terra firme. Procure água e comida." if campaign != null else "Você desmaiou e acordou na vila. Procure água e comida."
+	persist_progress()
+	var defeat := AcceptDialog.new()
+	defeat.title = "Fim da jornada"
+	defeat.dialog_text = "Você morreu. Volte ao menu para começar outra campanha ou carregar um salvamento manual."
+	defeat.ok_button_text = "Voltar ao menu"
+	var leave := func(): get_tree().change_scene_to_file("res://TitleMenu.tscn")
+	defeat.confirmed.connect(leave)
+	defeat.canceled.connect(leave)
+	add_child(defeat)
+	defeat.popup_centered()
+
+func nearby_warmth() -> float:
+	if campaign == null:
+		return 0.0
+	var point := campaign.player_point()
+	for work in campaign.works.records:
+		if campaign.warm_fire(work, point):
+			return minf(14.0, maxf(0.0, 22.0-temperature()))
+	return 0.0
 
 func nearby_water(fresh_only: bool = false) -> Vector3:
 	for i in range(16):
@@ -1138,8 +1181,10 @@ func craft_inventory_item(item: String) -> String:
 		return "Receita indisponível."
 	if terrain.depth(player.position.x, player.position.z) > .15:
 		return "Volte à terra firme para fabricar."
-	if recipe.get("workshop", false) and not inventory_workshop_near():
-		return "Aproxime-se de uma oficina pronta."
+	if (item != "Sopa de hortaliças") and not inventory_workshop_near():
+		return "Aproxime-se de uma bancada pronta. A primeira pode ser construída pelo menu Obras."
+	if item == "Sopa de hortaliças" and campaign != null and nearby_warmth() <= 0.0:
+		return "Aproxime-se de uma fogueira acesa."
 	for material in recipe.needs:
 		if int(bag.get(material, 0)) < int(recipe.needs[material]):
 			return "Falta %s para fabricar %s." % [material.to_lower(), item.to_lower()]
@@ -1148,15 +1193,16 @@ func craft_inventory_item(item: String) -> String:
 		if bag[material] <= 0:
 			bag.erase(material)
 	add_item(item)
+	record_practice("craft")
 	return "Fabricado · %s" % item
 
 func inventory_workshop_near() -> bool:
 	if campaign != null:
 		var point := campaign.player_point()
 		return campaign.works.records.any(func(work):
-			return work.kind == "workshop" and work.complete and point.distance_to(work.a) < 4.0
+			return work.kind in ["bench", "workshop"] and work.complete and point.distance_to(work.a) < 4.0
 		)
-	return player.position.distance_to(society.depot()) < 7.0
+	return player.position.distance_to(society.depot()) < 4.0
 
 func can_trade_inventory() -> bool:
 	if campaign != null:
@@ -1238,6 +1284,11 @@ func update_player_work_pose(dt: float) -> void:
 
 func update_action(dt: float) -> void:
 	if action=="": return
+	if not has_action_tool(action):
+		action = ""
+		player.activity = "idle"
+		status.text = "Ação interrompida. A ferramenta precisa estar equipada."
+		return
 	if terrain.depth(player.position.x,player.position.z)>.45:
 		action=""
 		player.activity="idle"
@@ -1245,17 +1296,23 @@ func update_action(dt: float) -> void:
 		return
 	action_timer-=dt
 	if action_timer>0: return
-	if action=="chop": forest.cut(action_target,player.position); status.text="Árvore cortada."
+	if action=="chop":
+		if action_target.get("state","") == "alive":
+			forest.cut(action_target,player.position)
+			record_practice("craft")
+			status.text="Árvore cortada."
 	elif action=="fish":
 		var species: String=fish_ecology.catch_at(action_target.get("water",Vector2(player.position.x,player.position.z)))
 		if species!="":
 			add_item(species)
+			record_practice("field")
 		else:
 			status.text="Nenhum peixe fisgado. Tente outra margem."
 	elif action=="gather":
 		var crop: String = flora.collect(action_target)
 		if not crop.is_empty():
 			add_item(crop)
+			record_practice("field")
 			if crop == "Pedra" and loadout.has_equipped("Picareta", bag):
 				bag[crop] += 1
 				status.text = "+2 Pedra · Picareta"
@@ -1992,11 +2049,10 @@ func start_new_campaign() -> void:
 	if persist_progress() != OK:
 		status.text = "Não foi possível guardar a partida atual."
 		return
-	WorldSave.pending = {}
-	WorldSave.next_campaign_seed = randi_range(1,999999)
-	if get_tree().reload_current_scene() != OK:
-		WorldSave.next_campaign_seed = -1
-		status.text = "Falha ao iniciar a campanha."
+	WorldSave.open_creator_on_title = true
+	if get_tree().change_scene_to_file("res://TitleMenu.tscn") != OK:
+		WorldSave.open_creator_on_title = false
+		status.text = "Falha ao abrir o criador de personagem."
 
 func switch_campaign_saved(frontier_slot: bool) -> void:
 	var manual: String = WorldSave.SaveFile.FRONTIER if frontier_slot else WorldSave.SaveFile.PATH

@@ -68,7 +68,7 @@ func setup(shirt: Color, skin: Color, hair: Color, style: int, sex: int, age_gro
 	animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	animation.add_animation_library(&"universal", Universal)
 
-	var key := "%s/%s/%s/%d/%d/%d" % [shirt.to_html(), skin.to_html(), hair.to_html(), posmod(style, 12), sex, age_group]
+	var key := "%s/%s/%s/%d/%d/%d" % [shirt.to_html(), skin.to_html(), hair.to_html(), style, sex, age_group]
 	if not skins.has(key):
 		skins[key] = Clothing.new().build(skeleton, shirt, skin, hair, style, sex, age_group)
 		if skins.size() > 64:

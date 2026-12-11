@@ -24,7 +24,8 @@ func build(rig: Skeleton3D, shirt: Color, skin: Color, hair: Color, style: int, 
 	var chest := bone("B_Spine2")
 	var neck := bone("B_Neck")
 	var cut := .92 if sex == 1 else 1.0
-	var hem := 121.0 if style % 3 == 1 else 126.0
+	var wardrobe := floori((style-12)/4.0) if style >= 12 else -1
+	var hem := 106.0 if wardrobe == 1 else (138.0 if wardrobe == 2 else (121.0 if style % 3 == 1 else 126.0))
 	var body := [
 		ring(Vector3(0, hem - 2, -2), 22 * cut, 13, pelvis),
 		ring(Vector3(0, hem, -2), 26 * cut, 15, pelvis),
@@ -37,6 +38,10 @@ func build(rig: Skeleton3D, shirt: Color, skin: Color, hair: Color, style: int, 
 		ring(Vector3(0, 214, -1), .2, .2, neck),
 	]
 	sweep(body, Vector3.RIGHT, cloth)
+	if wardrobe == 1:
+		oval(Vector3(0, 197, 11), Vector3(29, 10, 5), chest, trim, 5)
+	elif wardrobe == 2:
+		oval(Vector3(0,166,-15), Vector3(15,23,3), spine, LEATHER.lightened(.19), 5)
 	sweep([
 		ring(Vector3(0, hem, -2), 26.1 * cut, 15.2, pelvis),
 		ring(Vector3(0, hem + 3.3, -2), 25.4 * cut, 15, pelvis),

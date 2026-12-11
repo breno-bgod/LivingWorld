@@ -1,5 +1,6 @@
 extends RefCounted
 
+const PlayerProfile = preload("res://scripts/life/player_profile.gd")
 const Memory = preload("res://scripts/social_memory.gd")
 const Goals = preload("res://scripts/life/goals.gd")
 
@@ -11,6 +12,7 @@ const BACKGROUNDS := [
 	["Viajei com minha família por algum tempo. A gente dividia a comida e guardava um pouco para o inverno.", 7],
 ]
 const OPTIONS := {
+	"introduce": "Contar de onde venho.",
 	"greet": "Prazer em conhecer você.",
 	"work": "Como você sobrevive por aqui?",
 	"past": "Como você chegou até aqui?",
@@ -31,16 +33,28 @@ static func opening(person: Dictionary) -> String:
 		return "Que bom ver você. Como vão as coisas?"
 	return "Oi. Tudo bem por aí?"
 
-static func answer(person: Dictionary, crowd: Array, topic: String, day: int, community: String) -> String:
+static func answer(person: Dictionary, crowd: Array, topic: String, day: int, community: String, player_profile: Dictionary = {}) -> String:
 	Memory.prune(person, day)
 	var trust := int(person.get("player_trust", 0))
 	var replies: Dictionary = person.get("dialogue_replies", {})
+	var presence := int(player_profile.get("skills",{}).get("presence",0))
+	if topic == "introduce" and PlayerProfile.valid(player_profile):
+		var reaction := PlayerProfile.first_impression(player_profile,person)
+		if not person.get("knows_player_origin", false):
+			person["knows_player_origin"] = true
+			change(person, reaction+presence, day)
+		var name_and_origin := "%s, %s" % [player_profile.name,PlayerProfile.ORIGINS[player_profile.origin].to_lower()]
+		if reaction < 0:
+			return "%s. Vou guardar o nome. O que me interessa é como você age por aqui." % name_and_origin
+		if reaction > 1:
+			return "%s. Conheço gente que teve uma vida parecida. Vai ser bom conversar." % name_and_origin
+		return "%s. Então é de lá que você vem. Prazer em conhecer." % name_and_origin
 	if topic == "pressure":
 		change(person, -9, day)
 		return "Minha vida é assunto meu. Se quiser conversar, mude o tom."
 	match topic:
 		"greet":
-			reward(person, replies, topic, day, 4)
+			reward(person, replies, topic, day, 4+presence)
 			return "Foi bom conversar." if trust > -10 else "Certo. Podemos começar de novo, aos poucos."
 		"work":
 			if trust < -12:

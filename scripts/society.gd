@@ -278,6 +278,26 @@ func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool 
 	houses.append(house)
 	return house
 
+func retire_resident(p: Dictionary, live: Array) -> void:
+	if p.get("mill_cargo",false):
+		timber += 1
+		p.mill_cargo = false
+	Chronicle.record(p,day,"morte","Faleceu.")
+	for relative in live:
+		if relative.id!=p.id and relative.alive and (relative.id==p.partner or relative.id in p.parents or p.id in relative.parents):
+			Chronicle.record(relative,day,"luto","Perdeu "+p.name,p.id)
+			relative.life.stress=minf(100.0,float(relative.life.stress)+20.0)
+	HouseholdTrades.inherit(self,p)
+	p.alive=false
+	walking_routes.forget(p.id)
+	p.erase("lease")
+	p.actor.queue_free()
+	if p.partner>=0:
+		people[p.partner].partner=-1
+	p.partner=-1
+	deaths+=1
+	events.append(p.name+" faleceu.")
+
 func daily(new_day: int,rain: float,temp: float) -> void:
 	day=new_day
 	LifeRelationships.decay(self,day)
@@ -290,24 +310,7 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 		SocialMemory.prune(p,day)
 		p.age+=1./360.
 		if p.age>105 or (p.age>65 and rng.randf()<.00003*exp((p.age-65)/12.)) or p.health<=0:
-			if p.get("mill_cargo",false):
-				timber += 1
-				p.mill_cargo = false
-			Chronicle.record(p,day,"morte","Faleceu.")
-			for relative in live:
-				if relative.id!=p.id and relative.alive and (relative.id==p.partner or relative.id in p.parents or p.id in relative.parents):
-					Chronicle.record(relative,day,"luto","Perdeu "+p.name,p.id)
-					relative.life.stress=minf(100.0,float(relative.life.stress)+20.0)
-			HouseholdTrades.inherit(self,p)
-			p.alive=false
-			walking_routes.forget(p.id)
-			p.erase("lease")
-			p.actor.queue_free()
-			if p.partner>=0:
-				people[p.partner].partner=-1
-			p.partner=-1
-			deaths+=1
-			events.append(p.name+" faleceu.")
+			retire_resident(p, live)
 			continue
 		if p.due>=0 and day>=p.due and live.size()+babies.size()<80:
 			var other: int=p.get("pregnancy_partner",p.partner)
@@ -510,6 +513,11 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 				continue
 			manager.take("virtual")
 		var person: Dictionary=people[step.id]
+		if not person.alive:
+			continue
+		if person.health <= 0.0:
+			retire_resident(person, people)
+			continue
 		var elapsed: float=step.dt
 		virtual_execution=not step.physical
 		var actor: Actor = person.actor
@@ -540,6 +548,11 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 			person.recovery_left = maxf(0.0,person.recovery_left-elapsed)
 		var previous := actor.position
 		var moved := act(person,elapsed,observer,sawyer)
+		if frontier != null:
+			frontier.update_needs(person, elapsed, moved)
+			if person.health <= 0.0:
+				retire_resident(person,people)
+				continue
 		if moved > .003:
 			terrain.record_foot_traffic(previous, actor.position)
 		if moved>.001 or actor.activity!="idle":
@@ -555,7 +568,7 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 func act(person: Dictionary, dt: float, observer: Vector3, sawyer: int) -> float:
 	var actor: Actor = person.actor
 	match person.task:
-		"frontier_rest", "frontier_meal", "frontier_food", "frontier_water", "frontier_hunt", "frontier_cook", "frontier_build":
+		"frontier_rest", "frontier_pause", "frontier_meal", "frontier_drink", "frontier_food", "frontier_water", "frontier_hunt", "frontier_cook", "frontier_build", "frontier_sticks", "frontier_warm", "frontier_cool", "frontier_fish", "frontier_axe", "frontier_rod":
 			return frontier.task(self,person,dt) if frontier != null else reconsider(person)
 		"haul_logs":
 			return haul_timber(person,dt) if person.get("cargo",0)>0 else reconsider(person)
@@ -718,6 +731,8 @@ func sync_visuals(observer: Vector3,radius: float,overview: bool) -> void:
 # Existing houses have simple solid geometry; roof footprint is an approximate
 # shelter test, not an interior navigation or occlusion system.
 func sheltered_at(pos: Vector3,body_height: float) -> bool:
+	if frontier != null and frontier.covered(Vector2(pos.x,pos.z)):
+		return true
 	for house in houses:
 		if not is_instance_valid(house) or house.get_meta("ruined",false) or house.get_meta("under_construction",false): continue
 		var q: Vector3=house.to_local(pos)
@@ -839,7 +854,7 @@ func wood_work(p: Dictionary, dt: float) -> float:
 	var target: Dictionary = p.target
 	if target.is_empty() or target.state not in ["alive","falling","fallen"]:
 		target = forest.nearest(actor.position,52.0,"fallen")
-		if target.is_empty():
+		if target.is_empty() and (frontier == null or p.get("axe",false)):
 			target = forest.nearest(actor.position,52.0)
 		p.target = target
 		p.timer = 0.0
@@ -852,6 +867,9 @@ func wood_work(p: Dictionary, dt: float) -> float:
 		return move(p,point,dt,1.5)
 	actor.orient(point-actor.position)
 	var standing: bool = target.state == "alive"
+	if standing and frontier != null and not p.get("axe",false):
+		p.target = {}
+		return reconsider(p)
 	actor.activity = "chop" if standing else "gather"
 	p.timer += dt
 	if standing:

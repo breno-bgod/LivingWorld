@@ -4,6 +4,9 @@ const Works = preload("res://scripts/frontier/works.gd")
 const Goals = preload("res://scripts/life/goals.gd")
 const Chronicle = preload("res://scripts/life/chronicle.gd")
 const Talk = preload("res://scripts/life/conversation.gd")
+const Items = preload("res://scripts/inventory/item_catalog.gd")
+const PlayerProfile = preload("res://scripts/life/player_profile.gd")
+const Profile = preload("res://scripts/life/profile.gd")
 const Survival = preload("res://scripts/player_survival.gd")
 const STARTING_NAMES := ["Grupo dos Salgueiros","Grupo das Pedras","Acampamento de viagem","Abrigo de passagem"]
 const MAX_EVENTS := 96
@@ -152,6 +155,14 @@ func diary() -> String:
 	var lines: Array[String] = []
 	for event in journal.slice(maxi(0,journal.size()-28)):
 		lines.push_front("Dia %d · %s\n%s" % [event.day+1,event.area,event.text])
+	var profile: Dictionary = world.character_profile
+	var ranks := PackedStringArray()
+	for skill in PlayerProfile.ATTRIBUTES:
+		ranks.append("%s %d" % [PlayerProfile.ATTRIBUTES[skill],world.skill_rank(skill)])
+	var identity := "%s · %s\nAmbição: %s\n%s" % [profile.name,PlayerProfile.ORIGINS[profile.origin],PlayerProfile.AMBITIONS[profile.ambition]," · ".join(ranks)]
+	if not String(profile.get("biography","")).is_empty():
+		identity += "\n"+profile.biography
+	lines.push_front(identity)
 	return "\n\n".join(lines)
 
 func near_camp(point: Vector2, limit: float = 9.0) -> int:
@@ -210,6 +221,8 @@ func day_start(village, day: int, rain: float) -> void:
 		elif rain > .52:
 			camp.water = mini(30,camp.water+maxi(1,floori(workers*rain)))
 		var food_access := via_route(camp.center,camp.forage_at,camp.detour)
+		if food_access:
+			camp["fiber"] = mini(16, int(camp.get("fiber",0))+maxi(1, workers))
 		var regeneration := 1.55+rain*.65
 		camp.forage = minf(16.0,camp.forage+regeneration)
 		if food_access and workers > 0:
@@ -236,6 +249,7 @@ func provision(camp: Dictionary, members: Array, day: int) -> void:
 		if not prey.is_empty():
 			var hunter: Dictionary = members.filter(func(p): return p.age >= 14 and p.health > 30.0)[0]
 			land_hunt(camp, hunter, prey, day)
+	advance_craft(camp, members, day)
 	var fire := fire_at(camp)
 	if fire.is_finite():
 		cook(camp, mini(members.size()+1, int(camp.get("raw_food", 0))))
@@ -246,6 +260,74 @@ func provision(camp: Dictionary, members: Array, day: int) -> void:
 		elif person.money >= 1 and camp.food <= members.size() and day%3 == person.id%3:
 			person.money -= 1
 			camp.coins += 1
+
+func craft_gear(person: Dictionary, camp: Dictionary, item: String, field: String) -> bool:
+	if person.get(field, false) or not bench_at(camp).is_finite():
+		return false
+	var cost: Dictionary = Items.RECIPES[item].needs
+	var wood := int(cost.get("Madeira", 0))
+	var stone := int(cost.get("Pedra", 0))
+	var fiber := int(cost.get("Erva", 0))
+	if camp.wood < wood or camp.stone < stone or int(camp.get("fiber",0)) < fiber:
+		return false
+	camp.wood -= wood
+	camp.stone -= stone
+	camp["fiber"] = int(camp.get("fiber",0))-fiber
+	person[field] = true
+	return true
+
+func wants_fish(person: Dictionary) -> bool:
+	return Profile.trait_value(person, "curiosity") > .62 or person.career == "pescador"
+
+func advance_craft(camp: Dictionary, members: Array, day: int) -> void:
+	if not bench_at(camp).is_finite():
+		return
+	var workers := members.filter(func(p): return p.age >= 14 and p.health > 30.0)
+	if workers.is_empty():
+		return
+	var worker: Dictionary = workers[day%workers.size()]
+	if camp.stone == 0 and camp.stone_left >= 1.0:
+		camp.stone += 1
+		camp.stone_left -= 1.0
+	craft_gear(worker, camp, "Machado de lenhador", "axe")
+	var homes := finished(camp.id, "shelter")
+	for home in homes:
+		if not home.get("bed",false) and craft_gear(worker, camp, "Cama de madeira", "made_bed"):
+			home["bed"] = true
+			worker.erase("made_bed")
+			works.refresh_model(home)
+			break
+	var fishers := workers.filter(wants_fish)
+	if fishers.is_empty() or not camp.water_bank.is_finite():
+		return
+	var fisher: Dictionary = fishers[day%fishers.size()]
+	craft_gear(fisher, camp, "Vara de pesca", "rod")
+	if not fisher.get("rod",false) or not finished(camp.id,"boat").is_empty() or not pending(camp.id).is_empty():
+		return
+	var bank: Vector2 = camp.water_bank
+	var recipe: Dictionary = Items.RECIPES["Barco de pesca"].needs
+	if camp.wood < recipe.Madeira or int(camp.get("fiber",0)) < recipe.Erva:
+		bring_timber(world.society, camp)
+	elif safe_work("boat",bank,bank).is_empty():
+		camp.wood -= recipe.Madeira
+		camp.fiber -= recipe.Erva
+		works.order("boat",bank,bank,camp.id,day,true)
+
+func warm_fire(work: Dictionary, point: Vector2) -> bool:
+	return work.kind == "fire" and work.complete and point.distance_to(work.a) <= 3.0 and terrain.depth(work.a.x,work.a.y) < .08
+
+func covered(point: Vector2) -> bool:
+	var shelter := shelter_near(point)
+	if shelter.is_empty():
+		return false
+	var offset: Vector2 = (point-Vector2(shelter.a)).abs()
+	return offset.x < 1.24 and offset.y < 1.12
+
+func bench_at(camp: Dictionary) -> Vector2:
+	for job in finished(camp.id, "bench") + finished(camp.id, "workshop"):
+		if terrain.depth(job.a.x,job.a.y) < .08:
+			return job.a
+	return Vector2.INF
 
 func fire_at(camp: Dictionary) -> Vector2:
 	for fire in finished(camp.id, "fire"):
@@ -311,6 +393,10 @@ func work_day(village, camp: Dictionary, members: Array, workers: int, day: int)
 
 func bring_timber(village,camp: Dictionary) -> void:
 	var origin := at(camp.center)
+	if not population(village,camp.id).any(func(p): return p.get("axe",false)):
+		# Offscreen gathering represents loose dry wood, never a felled tree.
+		camp.wood += 2
+		return
 	var forest = village.forest
 	var lumber: Array[Dictionary] = []
 	for id in forest.nearby_ids(camp.center, 51.0):
@@ -328,6 +414,7 @@ func bring_timber(village,camp: Dictionary) -> void:
 		else:
 			forest.cut(tree, origin)
 		return
+	camp.wood += 2
 
 func fund_project(project: Dictionary, camp: Dictionary) -> void:
 	if project.supplied or camp.wood < project.wood or camp.stone < project.stone:
@@ -342,7 +429,11 @@ func propose(camp: Dictionary, members: Array, day: int) -> void:
 	var shelters := finished(camp.id,"shelter")
 	var gardens := finished(camp.id,"garden")
 	var kind := ""
-	if shelters.size()*3 < members.size():
+	if finished(camp.id,"bench").is_empty():
+		kind = "bench"
+	elif finished(camp.id,"fire").is_empty() and world.temperature() < 14.0:
+		kind = "fire"
+	elif shelters.size()*2 < members.size():
 		kind = "shelter"
 	elif finished(camp.id,"fire").is_empty():
 		kind = "fire"
@@ -448,12 +539,12 @@ func complete_work(work: Dictionary, day: int) -> void:
 		var assigned := 0
 		for person in members:
 			var previous := shelter_near(Vector2(person.home.x, person.home.z))
-			if not previous.is_empty() and int(occupancy.get(previous.id, 0)) < 3:
+			if not previous.is_empty() and int(occupancy.get(previous.id, 0)) < 2:
 				occupancy[previous.id] = int(occupancy.get(previous.id, 0))+1
 				continue
-			if assigned >= 3:
+			if assigned >= 2:
 				continue
-			person.home = at(Vector2(work.a) + Vector2((assigned-1)*.82, 1.65))
+			person.home = at(Vector2(work.a) + Vector2(.45+assigned*.34, .63))
 			person.decision_wait = 0.0
 			assigned += 1
 			if Goals.choose_ambition(person) == "family":
@@ -599,31 +690,51 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 	var night := hour < 5.5 or hour >= 21.0
 	var mind = village.mind
 	var decision := {"task":"frontier_rest","target":-1,"score":20.0,"reason":"Quero ficar perto do meu acampamento."}
-	if night or storm > .83 or person.energy < 43.0:
+	var courage := Profile.trait_value(person,"courage")
+	var curiosity := Profile.trait_value(person,"curiosity")
+	var sleepiness := float(person.get("sleepiness", 0.0))
+	var apparent: float = world.temperature()-float(person.actor.wetness)*8.0
+	if night and sleepiness > 38.0 or storm > .83 or person.energy < 43.0 or sleepiness > 77.0:
 		mind.offer(decision,"frontier_rest",83.0,"Preciso descansar ou me abrigar.")
+	if apparent < 12.0 and fire_at(camp).is_finite():
+		mind.offer(decision, "frontier_warm", 79.0+(12.0-apparent)*1.2, "Preciso me secar perto da fogueira.")
+	if apparent > 34.0 and person.get("cooled",0.0) <= 0.0 and camp.water_bank.is_finite():
+		mind.offer(decision, "frontier_cool", 78.0+(apparent-34.0)*1.6, "Vou me refrescar à beira da água.")
 	if person.thirst > 36.0 and camp.water > 0:
-		mind.offer(decision,"frontier_meal",94.0,"Preciso usar a reserva de água do grupo.")
+		mind.offer(decision,"frontier_drink",94.0,"Preciso usar a reserva de água do grupo.")
 	if person.hunger > 44.0 and camp.food > 0:
 		mind.offer(decision,"frontier_meal",92.0,"Preciso me alimentar antes de continuar.")
 	if person.get("cargo",0)>0:
 		mind.offer(decision,"haul_logs",93.0,"Vou levar as toras ao meu grupo.")
 	if not night and person.age >= 14:
+		if storm > .48 and covered(Vector2(person.home.x,person.home.z)):
+			mind.offer(decision,"frontier_rest",64.0+float(person.actor.wetness)*26.0,"Quero me proteger da chuva.")
 		if camp.water_bank.is_finite() and camp.water < 5 and via_route(camp.center,camp.water_bank,camp.detour):
-			mind.offer(decision,"frontier_water",49.0+float(person.thirst)*.49,"Vou buscar água doce na margem.")
+			mind.offer(decision,"frontier_water",44.0+float(person.thirst)*.62+(1.0-curiosity)*8.0,"Vou buscar água doce na margem.")
 		if camp.food < 6 and camp.forage >= 1.0 and via_route(camp.center,camp.forage_at,camp.detour):
-			mind.offer(decision,"frontier_food",48.0+float(person.hunger)*.44,"Quero colher alimento para o acampamento.")
+			mind.offer(decision,"frontier_food",42.0+float(person.hunger)*.54+(1.0-courage)*16.0,"Quero colher alimento para o acampamento.")
 		if camp.food < 10 and camp.get("raw_food", 0) > 0 and fire_at(camp).is_finite():
 			mind.offer(decision, "frontier_cook", 66.0, "Vou preparar a caça na fogueira.")
 		if camp.food < 5 and camp.get("raw_food", 0) < 5 and camp.get("last_hunt", -10) < village.day and not available_prey(camp).is_empty():
-			mind.offer(decision, "frontier_hunt", 50.0+float(person.hunger)*.33, "Vou caçar para repor as reservas.")
+			mind.offer(decision, "frontier_hunt", 42.0+float(person.hunger)*.46+courage*19.0, "Vou caçar para repor as reservas.")
+		if person.get("rod",false) and camp.water_bank.is_finite() and not finished(camp.id,"boat").is_empty() and camp.food < 8:
+			mind.offer(decision, "frontier_fish", 48.0+float(person.hunger)*.48+curiosity*15.0, "Quero pescar com minha vara no barco do grupo.")
+		if bench_at(camp).is_finite():
+			if not person.get("axe",false) and camp.wood >= 2 and camp.stone >= 1:
+				mind.offer(decision,"frontier_axe",45.0+Profile.trait_value(person,"discipline")*17.0,"Vou fabricar meu machado na bancada.")
+			if wants_fish(person) and not person.get("rod",false) and camp.wood >= 1 and int(camp.get("fiber",0)) >= 1:
+				mind.offer(decision,"frontier_rod",47.0+curiosity*16.0,"Vou fazer uma vara para poder pescar.")
 		var work := pending(camp.id)
 		if not work.is_empty() and via_route(camp.center,work.a,camp.detour):
 			var drive := Goals.choose_ambition(person)
 			var boost := 10.0 if (drive == "enterprise" and work.kind == "workshop") or (drive == "family" and work.kind == "shelter") or drive == "leadership" else 0.0
-			if work.supplied:
+			var crew := population(village,camp.id).filter(func(p): return p.age >= 14 and p.health > 30.0)
+			var lead: int = crew[(int(work.id)+village.day)%crew.size()].id if not crew.is_empty() else -1
+			if work.supplied and lead == person.id:
 				mind.offer(decision,"frontier_build",53.0+boost,"Vou levar materiais ou trabalhar na obra de %s." % Works.TYPES[work.kind].name.to_lower(),work.id)
-			elif camp.wood < work.wood:
-				mind.offer(decision,"wood",49.0+boost,"Faltou madeira para o projeto do grupo.")
+			elif not work.supplied and camp.wood < work.wood:
+				var task_name := "wood" if person.get("axe",false) else "frontier_sticks"
+				mind.offer(decision,task_name,42.0+boost+Profile.trait_value(person,"discipline")*15.0,"Vou juntar a madeira que falta.")
 		var target := int(person.partner)
 		if Goals.choose_ambition(person) == "family" and target>=0 and target < village.people.size() and village.people[target].alive:
 			if person.get("last_family_visit",-1)!=village.day:
@@ -637,17 +748,54 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 		if person.life.last_social_day != village.day:
 			for other in population(village,camp.id):
 				if other.id!=person.id and other.actor.position.distance_squared_to(person.actor.position)<196.0:
-					mind.offer(decision,"socialize",32.0+(100.0-float(person.life.social))*.28,"Quero conversar com "+other.name+".",other.id)
+					mind.offer(decision,"socialize",30.0+(100.0-float(person.life.social))*.53+Profile.trait_value(person,"social")*9.0-absf(float(person.personality)*10.0-float(other.get("personality",.5))*10.0),"Quero conversar com "+other.name+".",other.id)
+	if decision.task == person.get("blocked_task","") and float(person.get("blocked_until",0.0)) > world.world_time:
+		decision = {"task":"frontier_pause","target":-1,"score":25.0,"reason":"A passagem está bloqueada. Vou esperar antes de tentar de novo."}
 	return decision
+
+func update_needs(person: Dictionary, dt: float, moved: float) -> void:
+	var actor: Node3D = person.actor
+	var point := Vector2(actor.position.x,actor.position.z)
+	var cooling := maxf(0.0,float(person.get("cooled",0.0))-dt)
+	person["cooled"] = cooling
+	if actor.get("activity") != "sit":
+		person["sleepiness"] = minf(100.0,float(person.get("sleepiness",0.0))+dt*(.067+(.015 if moved > .01 else 0.0)))
+	person.hunger = minf(100.0,person.hunger+dt*(.040+(.025 if moved>.01 else 0.0)))
+	person.thirst = minf(100.0,person.thirst+dt*(.066+(.048 if moved>.01 else 0.0)))
+	var camp := camps[int(person.camp)]
+	var near_fire := works.records.any(func(w): return w.camp == camp.id and warm_fire(w,point))
+	var apparent: float = world.temperature()-float(actor.get("wetness"))*8.0+(minf(14.0,maxf(0.0,22.0-world.temperature())) if near_fire else 0.0)-(5.0 if cooling > 0.0 else 0.0)
+	var harm := (1.0 if person.thirst >= 100.0 else 0.0)+(.4 if person.hunger >= 100.0 else 0.0)
+	harm += (.24 if person.get("sleepiness",0.0) >= 100.0 else 0.0)+(.18 if person.energy <= 0.0 else 0.0)
+	harm += maxf(0.0,7.0-apparent)*.030+maxf(0.0,apparent-36.0)*.046
+	person.health = maxf(0.0,person.health-harm*dt)
 
 func task_move(village, person: Dictionary, dest: Vector2, dt: float, limit: float = .80) -> float:
 	var actor: Vector3 = person.actor.position
 	var camp := camps[int(person.camp)]
 	var point := Vector2(actor.x,actor.z)
 	var bend: Vector2 = camp.detour
+	var waypoint := dest
 	if bend.is_finite() and point.distance_to(bend)>1.6 and not route_clear(point,dest) and route_clear(point,bend):
-		return village.move(person,at(bend),dt,.78)
-	return village.move(person,at(dest),dt,limit)
+		waypoint = bend
+		limit = .78
+	var moved: float = village.move(person,at(waypoint),dt,limit)
+	var next := Vector2(person.actor.position.x,person.actor.position.z)
+	var gap := next.distance_to(waypoint)
+	var best: float = person.get("route_best", INF) if person.get("route_waypoint",Vector2.INF).distance_to(waypoint) < 1.0 else INF
+	person["route_waypoint"] = waypoint
+	if gap < best-.12:
+		person["route_best"] = gap
+		person["route_idle"] = 0.0
+	else:
+		person["route_idle"] = float(person.get("route_idle",0.0))+dt
+		if person.route_idle > 6.0:
+			person["blocked_task"] = person.task
+			person["blocked_until"] = world.world_time+24.0
+			person["route_best"] = INF
+			person["route_idle"] = 0.0
+			village.reconsider(person)
+	return moved
 
 func task(village, person: Dictionary, dt: float) -> float:
 	var actor = person.actor
@@ -657,6 +805,57 @@ func task(village, person: Dictionary, dt: float) -> float:
 	var dest: Vector2 = camp.center
 	var activity: String = person.task
 	match activity:
+		"frontier_pause":
+			actor.activity = "idle"
+			return 0.0
+		"frontier_sticks":
+			dest = camp.forage_at
+			if point.distance_to(dest) > 1.25:
+				return task_move(village,person,dest,dt)
+			actor.activity = "gather"
+			if worked(person, activity, dt, 5.0):
+				camp.wood += 1
+				return village.reconsider(person)
+		"frontier_warm", "frontier_cool":
+			dest = fire_at(camp) if activity == "frontier_warm" else camp.water_bank
+			if not dest.is_finite():
+				return village.reconsider(person)
+			if point.distance_to(dest) > 1.35:
+				return task_move(village, person, dest, dt, 1.24)
+			actor.activity = "sit"
+			if activity == "frontier_warm":
+				actor.wetness = maxf(0.0,actor.wetness-dt*.14)
+			else:
+				person["cooled"] = 28.0
+			return 0.0
+		"frontier_axe", "frontier_rod":
+			dest = bench_at(camp)
+			if not dest.is_finite():
+				return village.reconsider(person)
+			if point.distance_to(dest) > 1.36:
+				return task_move(village,person,dest,dt,1.23)
+			actor.activity = "build"
+			if worked(person, activity, dt, 6.0):
+				if activity == "frontier_axe":
+					craft_gear(person,camp,"Machado de lenhador","axe")
+				else:
+					craft_gear(person,camp,"Vara de pesca","rod")
+				return village.reconsider(person)
+		"frontier_fish":
+			var boats := finished(camp.id,"boat")
+			if boats.is_empty():
+				return village.reconsider(person)
+			dest = boats[0].a
+			if point.distance_to(dest) > 1.45:
+				return task_move(village,person,dest,dt,1.3)
+			actor.activity = "fish"
+			if worked(person, activity, dt, 9.0):
+				for angle in range(12):
+					var water := dest+Vector2.from_angle(angle*TAU/12.0)*4.0
+					if terrain.depth(water.x,water.y) > .4 and not String(world.fish_ecology.catch_at(water)).is_empty():
+						camp.raw_food = mini(18,int(camp.get("raw_food",0))+2)
+						break
+				return village.reconsider(person)
 		"frontier_rest":
 			dest = Vector2(person.home.x,person.home.z)
 			if terrain.depth(dest.x,dest.y)>.16:
@@ -664,15 +863,17 @@ func task(village, person: Dictionary, dt: float) -> float:
 			if point.distance_to(dest)>1.35:
 				return task_move(village,person,dest,dt,1.15)
 			actor.activity = "sit"
-			person.energy = minf(100.0,person.energy+dt*(.58 if not shelter_near(point).is_empty() else .23))
+			var shelter := shelter_near(point)
+			person.energy = minf(100.0,person.energy+dt*(.58 if not shelter.is_empty() else .23))
+			person.sleepiness = maxf(0.0,float(person.get("sleepiness",0.0))-dt*(1.4 if shelter.get("bed",false) else .85))
 			return 0.0
-		"frontier_meal":
+		"frontier_meal", "frontier_drink":
 			if point.distance_to(dest)>1.45:
 				return task_move(village,person,dest,dt,1.3)
-			if person.hunger >= 44.0 and camp.food > 0:
+			if activity == "frontier_meal" and person.hunger >= 44.0 and camp.food > 0:
 				camp.food -= 1
 				person.hunger = maxf(0.0,person.hunger-30.0)
-			if person.thirst >= 36.0 and camp.water > 0:
+			if activity == "frontier_drink" and person.thirst >= 36.0 and camp.water > 0:
 				camp.water -= 1
 				person.thirst = maxf(0.0,person.thirst-36.0)
 			return village.reconsider(person)
@@ -824,6 +1025,8 @@ func mark(point: Vector2) -> String:
 	if not error.is_empty():
 		return error
 	var spec: Dictionary = Works.TYPES[placement]
+	if placement == "boat":
+		return "Fabrique o barco na bancada e posicione pela mochila."
 	if int(world.bag.get("Madeira",0)) < int(spec.wood) or int(world.bag.get("Pedra",0)) < int(spec.stone):
 		return "Separe %d madeira e %d pedra antes de marcar a obra." % [spec.wood,spec.stone]
 	var camp_id := near_camp(a,8.0)
@@ -883,7 +1086,8 @@ func update_player(dt: float, traveled: float) -> void:
 	world.survival.energy = maxf(0.0,world.survival.energy-dt*.62)
 	world.player.orient(at(work.a)-p)
 	world.player.set_work_pose(at(work.a)+Vector3.UP*.55,.58,1.1)
-	if works.advance(work,dt*.14):
+	if works.advance(work,dt*.14*(1.0+.10*world.skill_rank("craft"))):
+		world.record_practice("craft")
 		if work.kind=="shelter" and work.camp<0:
 			var camp := new_camp("Seu acampamento",work.a)
 			work.camp = camp.id
@@ -899,13 +1103,17 @@ func rest() -> String:
 	var sheltered := not shelter_near(point).is_empty()
 	var overnight: float = 1440.0 - world.clock + 420.0
 	var energy: float = world.survival.energy
-	world.survival.sleep(overnight)
+	var bed: bool = world.furnishings.prop_in_reach("Cama de madeira") or shelter_near(point).get("bed",false)
+	var comfort := 1.0 if bed else (.68 if sheltered else .48)
+	world.survival.sleep(overnight*comfort)
 	if not sheltered:
 		world.survival.energy = minf(85.0,energy+42.0)
 	world.world_time+=overnight
 	world.clock=420.0
 	world.advance_day()
 	world.update_hud()
+	if bed:
+		return "Você dormiu na cama e recuperou o sono."
 	return "Você descansou no abrigo." if sheltered else "Você dormiu ao relento e recuperou parte da energia."
 
 func player_point() -> Vector2:
@@ -979,7 +1187,7 @@ func player_trade(action: String) -> String:
 
 func craft() -> String:
 	var point := player_point()
-	if not works.records.any(func(w): return w.kind=="workshop" and w.complete and point.distance_to(w.a)<3.2):
+	if not works.records.any(func(w): return w.kind in ["bench","workshop"] and w.complete and point.distance_to(w.a)<3.2):
 		return "Aproxime-se de uma oficina pronta para fabricar."
 	if int(world.bag.get("Madeira",0))<2 or int(world.bag.get("Pedra",0))<1:
 		return "Separe 2 madeira e 1 pedra para fabricar ferramentas."

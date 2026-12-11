@@ -5,6 +5,7 @@ const SaveFile = preload("res://scripts/save_file.gd")
 const Geo = preload("res://scripts/geometry.gd")
 const WeatherCycle = preload("res://scripts/weather_cycle.gd")
 const GroundTraffic = preload("res://scripts/ground_traffic.gd")
+const PlayerProfile = preload("res://scripts/life/player_profile.gd")
 const PlayerSurvival = preload("res://scripts/player_survival.gd")
 const Exploration = preload("res://scripts/exploration.gd")
 
@@ -18,11 +19,15 @@ const HOUSE_FIELDS = ["building_art","grade","under_construction","phase","integ
 
 static var pending: Dictionary = {}
 static var next_campaign_seed := -1
+static var next_player_profile: Dictionary = {}
+static var open_creator_on_title := false
 
 static func snapshot(world) -> Dictionary:
 	var village = world.society
 	var player := properties(world.player,["position","facing","wetness"])
 	player["survival"] = world.survival.snapshot()
+	player["profile"] = world.character_profile.duplicate(true)
+	player["practice"] = world.character_practice.duplicate()
 	player["loadout"] = world.loadout.snapshot()
 	player["action"] = world.action
 	player["time_left"] = world.action_timer
@@ -123,6 +128,14 @@ static func valid(data: Dictionary) -> bool:
 		if not data.get(key) is Dictionary: return false
 	for key in ["trees","people","houses","sites","floating","random"]:
 		if not data.get(key) is Array: return false
+	if data.player.has("profile") and not PlayerProfile.valid(data.player.profile):
+		return false
+	var practice: Variant = data.player.get("practice",{})
+	if not practice is Dictionary:
+		return false
+	for skill in practice:
+		if not PlayerProfile.ATTRIBUTES.has(skill) or not practice[skill] is int or not practice[skill] in range(41):
+			return false
 	if data.player.has("survival") and not PlayerSurvival.valid(data.player.survival):
 		return false
 	if not data.player.get("position") is Vector3 or data.random.size()!=4 or data.people.is_empty():

@@ -4,10 +4,13 @@ const Geo = preload("res://scripts/geometry.gd")
 const Support = preload("res://scripts/surface_support.gd")
 const Wood = preload("res://scripts/world_wood.gd")
 const Fire = preload("res://scripts/frontier/campfire.gd")
-const MAX_WORKS := 64
+const Props = preload("res://scripts/inventory/prop_models.gd")
+const MAX_WORKS := 84
 const TYPES := {
+	"bench": {"name": "Bancada de criação", "wood": 3, "stone": 1, "days": .58},
+	"boat": {"name": "Barco de pesca", "wood": 12, "stone": 0, "days": 1.4},
 	"fire": {"name": "Fogueira", "wood": 1, "stone": 1, "days": .65},
-	"shelter": {"name": "Abrigo", "wood": 3, "stone": 0, "days": 1.15},
+	"shelter": {"name": "Abrigo", "wood": 7, "stone": 0, "days": 1.15},
 	"garden": {"name": "Horta", "wood": 2, "stone": 0, "days": 1.25},
 	"road": {"name": "Trilha de pedra", "wood": 0, "stone": 2, "days": 1.25},
 	"bridge": {"name": "Ponte de madeira", "wood": 6, "stone": 2, "days": 2.0},
@@ -117,8 +120,17 @@ func refresh_model(record: Dictionary) -> void:
 		"road": pavement(root, record.a, record.b)
 		"bridge": bridge(root, record)
 		"garden": garden(root, record.a)
+		"bench", "boat":
+			root.position = Vector3(record.a.x, terrain.height(record.a.x,record.a.y), record.a.y)
+			Props.furniture(root, "Mesa de madeira" if record.kind == "bench" else "Barco de pesca")
 		"fire": Fire.build(root, Vector3(record.a.x, terrain.height(record.a.x, record.a.y), record.a.y))
-		"shelter", "workshop": cabin(root, record.a, record.kind == "workshop")
+		"shelter", "workshop":
+			cabin(root, record.a, record.kind == "workshop")
+			if record.get("bed", false):
+				var bed := Node3D.new()
+				root.add_child(bed)
+				bed.position = Vector3(-.66, .02, -.27)
+				Props.furniture(bed, "Cama de madeira")
 
 func stake(root: Node3D, at: Vector2) -> void:
 	var p := Vector3(at.x,terrain.height(at.x,at.y),at.y)
@@ -207,8 +219,6 @@ func cabin(root: Node3D, at: Vector2, workshop: bool) -> void:
 		var table := Geo.box(root,Vector3(-.76,.45,-.44),Vector3(1.10,.88,.61),TIMBER)
 		Geo.pixel_surface(table,TIMBER,1)
 		Geo.solid(table)
-	else:
-		Geo.box(root,Vector3(0,.12,-.40),Vector3(.68,.23,1.21),Color("#788764"))
 
 func snapshot() -> Array:
 	return records.duplicate(true)

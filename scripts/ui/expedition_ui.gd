@@ -176,7 +176,7 @@ func build_player_strip() -> void:
 	var portrait := Medallion.new()
 	place(portrait, PRESET_TOP_LEFT, Rect2(17, 16, 78, 78))
 	portrait.setup(game.player)
-	var identity := frame(self, PRESET_TOP_LEFT, Rect2(102, 16, 254, 124), 8)
+	var identity := frame(self, PRESET_TOP_LEFT, Rect2(102, 16, 254, 143), 8)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 3)
 	column.mouse_filter = MOUSE_FILTER_IGNORE
@@ -188,6 +188,7 @@ func build_player_strip() -> void:
 	add_vital(column, "bolt", "Energia", Color("#50c8c6"))
 	add_vital(column, "food", "Fome", Color("#ecb250"), "G", game.eat_carried_food)
 	add_vital(column, "water", "Sede", Color("#62bdec"), "H", game.drink_water)
+	add_vital(column, "bolt", "Sono", Color("#b8a4e8"))
 
 func add_vital(parent: VBoxContainer, symbol: String, title: String, color: Color, key: String = "", use: Callable = Callable()) -> void:
 	var row := HBoxContainer.new()
@@ -228,7 +229,7 @@ func add_vital(parent: VBoxContainer, symbol: String, title: String, color: Colo
 
 func update_vitals() -> void:
 	var state = game.survival
-	var amounts: Array[float] = [state.health, state.energy, state.food, state.hydration]
+	var amounts: Array[float] = [state.health, state.energy, state.food, state.hydration, state.sleep_reserve]
 	for index in amounts.size():
 		var value := amounts[index]
 		vital_bars[index].value = value / 100.0
@@ -236,7 +237,7 @@ func update_vitals() -> void:
 		vital_counts[index].modulate = Color("#ffb48d") if value < 25.0 else Color.WHITE
 
 func build_objectives() -> void:
-	objectives_frame = frame(self, PRESET_TOP_LEFT, Rect2(18, 153, 238, 0), 8)
+	objectives_frame = frame(self, PRESET_TOP_LEFT, Rect2(18, 170, 238, 0), 8)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 5)
 	objectives_frame.add_child(column)
@@ -809,6 +810,8 @@ func update_interaction() -> void:
 		context_title.text = hint.name
 		if hint.kind == "chest":
 			set_interaction_key("E", "Abrir")
+		elif hint.kind == "sleep":
+			set_interaction_key("E", "Dormir")
 		elif hint.kind == "talk":
 			set_interaction_key("E", "Conversar")
 		else:

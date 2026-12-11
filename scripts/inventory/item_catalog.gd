@@ -13,11 +13,15 @@ const EQUIPMENT := {
 	"Armadura de couro": {"slot":"armor", "armor":.28, "label":"Armadura"},
 }
 const FURNITURE := {
+	"Cama de madeira": Vector3(.86, .44, 1.52),
+	"Barco de pesca": Vector3(1.15, .49, 2.40),
 	"Mesa de madeira": Vector3(1.32, .82, .83),
 	"Banco de madeira": Vector3(1.08, .47, .45),
 	"Baú de madeira": Vector3(.88, .62, .66),
 }
 const RECIPES := {
+	"Cama de madeira": {"needs":{"Madeira":4,"Erva":2}},
+	"Barco de pesca": {"needs":{"Madeira":12,"Erva":3}},
 	"Machado de lenhador": {"needs":{"Madeira":2,"Pedra":1}},
 	"Picareta": {"needs":{"Madeira":2,"Pedra":2}},
 	"Vara de pesca": {"needs":{"Madeira":1,"Erva":1}},

@@ -376,7 +376,7 @@ func set_carrying(active: bool, kind: String = "log") -> void:
 	cargo_mesh.set_meta("pixel_carrying",active)
 	cargo_mesh.visible = active and not pixel_enabled
 
-func enable_skinned(age: float, style: int = 0, sex: int = 0) -> void:
+func enable_skinned(age: float, style: int = 0, sex: int = 0, chosen_hair: Color = Color.TRANSPARENT) -> void:
 	if is_instance_valid(skinned):
 		remove_child(skinned)
 		skinned.queue_free()
@@ -387,6 +387,8 @@ func enable_skinned(age: float, style: int = 0, sex: int = 0) -> void:
 	if not is_player:
 		skin = PixelCharacter.SKIN[posmod(style, PixelCharacter.SKIN.size())]
 	pixel_hair = Color("#b7b0a3") if pixel_age == 3 else PixelCharacter.HAIR[posmod(style + sex, PixelCharacter.HAIR.size())]
+	if chosen_hair.a > 0.0:
+		pixel_hair = chosen_hair
 	if is_instance_valid(pixel_sprite): pixel_sprite.hide()
 	if is_instance_valid(rig): rig.hide()
 	skinned = RpgActorVisual.new()

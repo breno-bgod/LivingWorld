@@ -38,8 +38,10 @@ func setup(world, ui) -> void:
 	column.add_child(tabs)
 
 	var projects := page("Obras")
-	var icons := {"shelter": "village", "garden": "leaf", "road": "stone", "bridge": "board", "workshop": "axe", "fire": "torch"}
+	var icons := {"shelter": "village", "garden": "leaf", "road": "stone", "bridge": "board", "workshop": "axe", "fire": "torch", "bench": "axe", "boat": "fish"}
 	for kind in Works.TYPES:
+		if kind == "boat":
+			continue
 		var spec: Dictionary = Works.TYPES[kind]
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", KenneyTheme.surface(7))

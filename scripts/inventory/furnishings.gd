@@ -60,6 +60,8 @@ func confirm() -> String:
 		return "Recolha um móvel antes de posicionar outro."
 	var spot := placement_point()
 	var dims: Vector3 = Items.FURNITURE[item]
+	if item == "Barco de pesca" and not near_water(Vector2(spot.x,spot.z)):
+		return "Escolha uma margem com água ao alcance."
 	var margin := maxf(dims.x, dims.z)*.55
 	var yaw: float = atan2(game.player.facing.x, game.player.facing.z)
 	var low := INF
@@ -97,6 +99,16 @@ func confirm() -> String:
 	pending = ""
 	game.flora.invalidate()
 	return "Posicionado · %s" % item
+
+func near_water(point: Vector2) -> bool:
+	for side in range(12):
+		var shore := point+Vector2.from_angle(side*TAU/12.0)*4.0
+		if game.terrain.depth(shore.x,shore.y) > .35:
+			return true
+	return false
+
+func prop_in_reach(item: String, limit: float = 2.6) -> bool:
+	return records.any(func(record): return record.item == item and game.player.position.distance_to(record.point) < limit)
 
 func add_prop(item: String, point: Vector3, yaw: float) -> void:
 	var root := Node3D.new()

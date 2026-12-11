@@ -1,5 +1,6 @@
 extends Control
 
+const Creator = preload("res://scripts/ui/character_creator.gd")
 const KenneyTheme = preload("res://scripts/ui/kenney_theme.gd")
 const Save = preload("res://scripts/world_save.gd")
 const Cover = preload("res://assets/ui/title_landscape.jpg")
@@ -35,6 +36,9 @@ func _ready() -> void:
 	build_overlay()
 	refresh_saves()
 	first_focus.grab_focus.call_deferred()
+	if Save.open_creator_on_title:
+		Save.open_creator_on_title = false
+		request_new_campaign.call_deferred()
 
 func build_background() -> void:
 	var picture := TextureRect.new()
@@ -124,7 +128,7 @@ func refresh_saves() -> void:
 		if not FileAccess.file_exists(path) and not FileAccess.file_exists(path+".bak"):
 			continue
 		var entry := Save.read(path)
-		if not entry.is_empty():
+		if not entry.is_empty() and float(entry.data.player.get("survival", {}).get("health", 100)) > 0.0:
 			var stamp := FileAccess.get_modified_time(path+".bak" if entry.backup else path)
 			saves.append({"path":path,"title":spec[1],"time":stamp,"entry":entry})
 	saves.sort_custom(func(a,b): return a.time>b.time)
@@ -227,7 +231,7 @@ func request_new_campaign() -> void:
 			var prompt := label("A nova campanha passará a usar o salvamento automático. Você ainda poderá carregar os salvamentos manuais.",15,KenneyTheme.PAPER)
 			prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			detail_body.add_child(prompt)
-			action(detail_body,"Iniciar nova campanha",new_campaign)
+			action(detail_body,"Criar personagem",new_campaign)
 			return
 	new_campaign()
 
@@ -236,6 +240,14 @@ func continue_game() -> void:
 		enter_world(saves[0].entry,-1)
 
 func new_campaign() -> void:
+	open_details("Criar personagem")
+	detail.custom_minimum_size.x = minf(size.x-36.0,870.0)
+	var creator := Creator.new()
+	creator.completed.connect(start_created_campaign)
+	detail_body.add_child(creator)
+
+func start_created_campaign(profile: Dictionary) -> void:
+	Save.next_player_profile = profile
 	enter_world({},randi_range(1,999999))
 
 func enter_world(saved: Dictionary, seed: int) -> void:
@@ -248,6 +260,7 @@ func enter_world(saved: Dictionary, seed: int) -> void:
 	if result != OK:
 		Save.pending = {}
 		Save.next_campaign_seed = -1
+		Save.next_player_profile = {}
 		changing_scene = false
 		close_details()
 		notice.text = "Não foi possível abrir o mundo."

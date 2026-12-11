@@ -135,6 +135,8 @@ func sample(key: Vector2i,salt: int) -> float:
 
 func choose_kind(p: Vector2, roll: float) -> String:
 	var biome: String = terrain.biome(p.x,p.y)
+	if biome in ["forest", "field", "shore"] and roll < .15:
+		return "Graveto"
 	match biome:
 		"shore":
 			return "Junco" if roll>.18 else "Pedra"
@@ -174,6 +176,9 @@ func plant(key: Vector2i,p: Vector2,kind: String) -> void:
 		hull.points = points
 		var solid := Geo.solid_shape(root, hull)
 		solid.name = "RockCollision"
+	elif kind == "Graveto":
+		Geo.limb(root, Vector3(-.21,.06,-.12), Vector3(.23,.12,.12), .039, .025, Color("#886044"))
+		Geo.limb(root, Vector3(.03,.09,0), Vector3(.19,.15,-.18), .026, .014, Color("#a27a52"))
 	elif FRUITS.has(kind):
 		var low := kind=="Morango silvestre"
 		root.set_meta("support_footprint", Vector2(.40,.34) if low else Vector2(.55,.43))
@@ -318,6 +323,9 @@ func sync_harvestable(key: Vector2i, root: Node3D) -> void:
 	elif kind=="Pedra":
 		root.get_node("Rock").visible = ready
 		root.get_node("RockCollision").set_deferred("collision_layer", Geo.STRUCTURE_LAYER if root.visible and ready else 0)
+	if kind == "Graveto":
+		for piece in root.get_children():
+			piece.visible = ready
 	root.set_meta("ready",ready)
 
 func nearby(position: Vector3, ready_only: bool = true) -> Dictionary:
@@ -339,4 +347,4 @@ func collect(target: Dictionary) -> String:
 	var days: int = FRUITS[kind][1] if FRUITS.has(kind) else (360 if kind=="Pedra" else 3)
 	depleted_until[key] = day + days
 	sync_harvestable(key,root)
-	return kind
+	return "Madeira" if kind == "Graveto" else kind
