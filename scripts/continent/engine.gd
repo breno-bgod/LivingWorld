@@ -1,4 +1,5 @@
 extends Node3D
+const EntityRegistry=preload("res://scripts/entities/registry.gd")
 const Territories=preload("res://scripts/continent/territories.gd")
 const Residents=preload("res://scripts/continent/residents.gd")
 const Economy=preload("res://scripts/continent/local_economy.gd")
@@ -153,6 +154,8 @@ func restore(data: Dictionary) -> void:
 	if data.get("version",0)!=1: return
 	visuals.clear()
 	regions=data.regions.duplicate(true)
+	for region in regions.values():
+		for person in region.people: EntityRegistry.ensure_race(person)
 	last_day=int(data.last_day)
 	civilization.restore(data.get("civilization",{}),regions)
 	civilization.routes.sync_conditions(regions,last_day)
@@ -193,6 +196,7 @@ static func valid(data: Dictionary) -> bool:
 		for i in range(r.people.size()):
 			var p=r.people[i]
 			if not p is Dictionary or p.get("id",-1)!=i or not p.get("uid") is String or p.uid.is_empty(): return false
+			if not EntityRegistry.valid_race(p): return false
 			if not p.get("emigrated",false):
 				if final_uids.has(p.uid): return false
 				final_uids[p.uid]=true

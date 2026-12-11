@@ -10,6 +10,10 @@ var spatial:=SpatialIndex.new()
 var contact_clock:=0.0
 var decision_cursor:=0
 var decision_budget:=8
+# Soft wall-clock guard; zero preserves count-only scheduling.
+var decision_time_budget_usec: int=0
+var processing_manager: RefCounted
+var virtual_time_budget_usec: int=1500
 var last_decisions:=0
 var initialized:=false
 # Runtime scheduling only. Individual tasks, cargo, timers and needs remain
@@ -64,6 +68,12 @@ func execution_batch(people: Array,dt: float,observer: Vector3,radius: float,ove
 		execution_debt[p.id]=maxf(0.0,debt-slice)
 		last_virtual_steps+=1
 	return batch
+func defer_virtual(step: Dictionary) -> void:
+	# execution_batch reserved this time; refund it if the CPU lane yields.
+	var id: int=step.id
+	execution_debt[id]=float(execution_debt.get(id,0.0))+float(step.dt)
+	last_virtual_steps=maxi(0,last_virtual_steps-1)
+
 func weather_batch(people: Array,dt: float,observer: Vector3,radius: float,overview: bool=false) -> Array:
 	var batch: Array=[]
 	for p in people:
@@ -106,6 +116,8 @@ func decision_interval(person: Dictionary,observer: Vector3) -> float:
 func decide_batch(village,hour: float,observer: Vector3,storm: float,sawyer: int) -> void:
 	var count: int=village.people.size()
 	if count==0: return
+	var started:=Time.get_ticks_usec()
+	if processing_manager!=null: processing_manager.begin_lane("decisions",decision_budget,decision_time_budget_usec)
 	for i in range(count):
 		var p: Dictionary=village.people[(decision_cursor+i)%count]
 		if not p.alive or p.age<2 or float(p.get("decision_wait",0.0))>0.0 or p.get("task","")=="escape": continue
@@ -115,10 +127,16 @@ func decide_batch(village,hour: float,observer: Vector3,storm: float,sawyer: int
 		p.decision_target=result.target
 		p.decision_wait=decision_interval(p,observer)
 		last_decisions+=1
-		if last_decisions>=decision_budget:
+		if processing_manager!=null: processing_manager.take("decisions")
+		# Complete at least one decision, then yield fairly at the cursor.
+		var stop: bool=last_decisions>=decision_budget or (decision_time_budget_usec>0 and Time.get_ticks_usec()-started>=decision_time_budget_usec)
+		if processing_manager!=null: stop=not processing_manager.can_run("decisions")
+		if stop:
 			decision_cursor=(decision_cursor+i+1)%count
+			if processing_manager!=null: processing_manager.end_lane("decisions")
 			return
 	decision_cursor=(decision_cursor+1)%count
+	if processing_manager!=null: processing_manager.end_lane("decisions")
 
 func daily(village,day: int) -> void:
 	var counts: Dictionary={"live":0}

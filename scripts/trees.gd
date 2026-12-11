@@ -492,8 +492,14 @@ func take_log(tree: Dictionary) -> int:
 	return 2
 
 
+var canopy_wind_elapsed: float=0.0
+const CANOPY_WIND_INTERVAL: float=1.0/30.0
 func apply_wind(dt: float, field: Vector2) -> void:
-	var weight := 1.0-exp(-dt*1.15)
+	# Visual canopy only; retain shared input and accumulated time.
+	canopy_wind_elapsed+=maxf(0.0,dt)
+	if canopy_wind_elapsed+.000001<CANOPY_WIND_INTERVAL: return
+	var weight := 1.0-exp(-canopy_wind_elapsed*1.15)
+	canopy_wind_elapsed=0.0
 	for id in shown:
 		var body: Node3D = shown[id]
 		if not body.has_meta("canopy") or records[id].state!="alive": continue

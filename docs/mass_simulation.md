@@ -1,0 +1,21 @@
+# Olime Road — Mass Simulation Architecture, etapa 01
+- Projeto e save existentes preservados. Nenhum asset removido.
+- Telemetria CPU limitada a 120 passos físicos por canal, incluindo média, p95 e máximo. Menu Simulação adaptativa mostra tempos e contadores nativos de renderização. "residents" inclui quedas de árvores e simulação local; "streaming" inclui tick continental; categorias aproximadas, não profiler GPU.
+- Decisões locais mantêm limite de oito e cursor circular. Limite temporal suave de 1500 microssegundos por chamada no jogo (exportado, 0 desativa); não interrompe uma decisão em execução, não é limite global de CPU. Pode alterar o momento de decisões entre máquinas. Demais tarefas não foram limitadas.
+- Oscilação visual das copas limitada a 30 atualizações/s de tempo simulado, usando dt acumulado, preservando a fonte de vento. Não altera colisão, quedas, grama ou clima. Em taxas de tempo aceleradas o limite real pode ser maior.
+- Testes de integração incluem janela de métricas e acumulador de vento. Verificar CI e comparar o mesmo seed, câmera e carga no hardware alvo; nenhuma alegação de ganho de FPS.
+- Próximas etapas: unificação de identidade e registros, simulação remota contínua, agendamento de contatos/tarefas, atlas e MultiMesh para sprites pixel, pooling, física/material universal e testes de carga. Não implementadas nesta etapa.
+
+## Etapa 02 — registro universal, primeira passagem
+- Índice derivado por categoria e UID, sem duplicar dados de simulação. NPCs locais e regionais (incluindo falecidos, excluindo cópias históricas de emigrados), animais e árvores. IDs numéricos ficam em namespaces separados. Não cria nós nem salva o índice.
+- Rebuild na inicialização após restore e após o ciclo diário, não por frame. Consultas retornam referências aos registros atuais. Estado alterado in-place fica visível; inserções/remoções externas ao ciclo exigem refresh explícito.
+- Campo opcional race_id, padrão human para registros antigos; criação e restauração preservam valores existentes. Raça é metadado, sem IA, visual ou biologia diferente. Validação aceita saves antigos e rejeita identificadores vazios ou inválidos. Nenhuma raça oficial adicionada.
+- Estruturas/objetos ainda dependem de nós e índices locais; identidade persistente de construções, registro de objetos e pooling entram nas etapas de física e representação. Peixes são estoques agregados. O índice é O(n) por rebuild; pico e memória extra precisam ser medidos. Não é uma otimização de FPS por si só.
+- Próxima etapa oficial: 03, gerenciador global de processamento, com orçamento e filas por subsistema.
+
+## Etapa 03 — gerenciador cooperativo de processamento
+- Um gerenciador compartilhado por mundo coordena decisões (até 8, 1500 µs), tarefas virtuais (até 8, 1500 µs), copas e HUD. Orçamento combinado inicial de 3500 µs por passo físico, configurável; 0 desativa o limite global. Limites locais 0 desativam somente o tempo, não a contagem. Não há preempção; cada fila lógica pronta recebe pelo menos uma tarefa, portanto o limite é suave.
+- Prioridade fixa: decisões, trabalho virtual, copas, HUD. Trabalho virtual não admitido devolve o dt reservado à dívida e retoma no primeiro ID adiado. Copas e HUD acumulam tempo e têm prazos máximos de adiamento de 100 e 250 ms além de suas cadências, respectivamente; prazo força execução no primeiro passo elegível. Descobertas, física próxima, ações, eventos diários, colisões e salvamento não são adiados. Nenhum estado de jogo foi transferido para a fila.
+- Painel existente mostra tempo consumido, tarefas executadas, adiamentos e prazos forçados. Métricas de execução são transitórias. A dívida virtual ainda é transitória e não limita atraso em sobrecarga sustentada. Contagem de decisões não mede todos os candidatos examinados; contatos sociais, reconstrução do registro universal e streaming ainda têm custo potencialmente alto. Não é orçamento total da CPU/GPU, não há ganho de FPS comprovado.
+- Testes de integração cobrem cota, progresso mínimo, recuperação por prazo, reinício de ciclo e devolução do tempo virtual. Testes de execução de tarefas e saves existentes permanecem.
+- Próxima etapa oficial: 04, renderização em massa dos NPCs pixel art (atlas, agrupamento por setor, preservação de poses, cores e estados).

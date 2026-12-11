@@ -1,4 +1,14 @@
 extends Node3D
+const MassMetrics=preload("res://scripts/adaptive/mass_metrics.gd")
+var mass_metrics:=MassMetrics.new()
+const ProcessingManager=preload("res://scripts/adaptive/processing_manager.gd")
+var processing_manager:=ProcessingManager.new()
+@export var optional_cpu_budget_usec: int=3500
+@export var virtual_time_budget_usec: int=1500
+const EntityRegistry=preload("res://scripts/entities/registry.gd")
+var entity_registry:=EntityRegistry.new()
+@export var decision_time_budget_usec: int=1500
+const FarmCycle = preload("res://scripts/farm_cycle.gd")
 const RegionalRoute = preload("res://scripts/regional_route.gd")
 const Campaign = preload("res://scripts/frontier/campaign.gd")
 const CampaignPanel = preload("res://scripts/frontier/panel.gd")
@@ -251,6 +261,10 @@ func _ready() -> void:
 		campaign.setup(self)
 		society.frontier = campaign
 	society.setup(terrain,forest,player.position,seed_value,use_npc_vat)
+	society.life.decision_time_budget_usec=maxi(0,decision_time_budget_usec)
+	processing_manager.budget_usec=maxi(0,optional_cpu_budget_usec)
+	society.life.processing_manager=processing_manager
+	society.life.virtual_time_budget_usec=maxi(0,virtual_time_budget_usec)
 	society.fish_ecology=fish_ecology
 	add_child(salina)
 	if not frontier_start:
@@ -278,6 +292,7 @@ func _ready() -> void:
 		exploration.restore(terrain, PackedByteArray())
 	exploration.explore(player.position)
 	continent.chronicles.capture_home(society,society.day)
+	refresh_entity_registry()
 	refresh_simulation_activity()
 	terrain.refresh_sectors(player.position,camera_overview)
 	add_child(landscape_effects)
@@ -447,6 +462,8 @@ func _physics_process(dt: float) -> void:
 	var portrait=window_size.y>window_size.x
 	rotate_prompt.visible=portrait
 	if portrait or paused or gameplay_overlay_open(): return
+	var tick_start:=Time.get_ticks_usec()
+	var stage_start:=tick_start
 	var v=input_vector
 	if not menu_open:
 		var keyboard=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
@@ -552,8 +569,13 @@ func _physics_process(dt: float) -> void:
 		campaign.update_player(sim_dt,traveled)
 	player.animate(sim_dt,traveled,run)
 	update_action(sim_dt)
+	mass_metrics.record("player_world",Time.get_ticks_usec()-stage_start)
+	stage_start=Time.get_ticks_usec()
 	forest.simulate(sim_dt)
 	if campaign != null or continent.scheduler.home_active(): society.simulate(sim_dt,clock/60.,player.position,storm,npc_visual_radius()+12.0,camera_overview)
+	else: processing_manager.begin_tick()
+	mass_metrics.record("residents",Time.get_ticks_usec()-stage_start)
+	stage_start=Time.get_ticks_usec()
 	weather.update(sim_dt,sim_dt,day,clock,terrain,seed_value)
 	update_ground_rain()
 	update_fog(dt)
@@ -568,8 +590,12 @@ func _physics_process(dt: float) -> void:
 	terrain.traffic.tick(dt, sim_dt)
 	ground_cover.update_motion(old,player.position,world_time,wind.velocity)
 	flora.update_motion(player.position,wind.velocity,world_time)
+	mass_metrics.record("environment",Time.get_ticks_usec()-stage_start)
+	stage_start=Time.get_ticks_usec()
 	forest.update_visible(player.position)
 	building_district.refresh(player.position,detail_radius,camera_overview)
+	mass_metrics.record("streaming",Time.get_ticks_usec()-stage_start)
+	stage_start=Time.get_ticks_usec()
 	flora.visible = not camera_overview
 	if flora.visible: flora.refresh(player.position)
 	continent.tick(player.position,dt,camera_overview,clock/60.0,clampf(solar_energy,.12,1.0))
@@ -578,7 +604,12 @@ func _physics_process(dt: float) -> void:
 	contact_ao.sync(dt,contact_ao_enabled and not camera_overview,player.position,terrain,forest,society)
 	ground_cover.update_light(solar_direction if solar_energy>moon_energy else moon_direction,
 		sun.light_color,maxf(solar_energy,moon_energy) if leaf_transmission else 0.0)
-	forest.apply_wind(dt,wind.velocity)
+	var canopy_dt: float=processing_manager.periodic_due("canopy",dt,1.0/30.0,.10)
+	if canopy_dt>0.0:
+		processing_manager.begin_lane("canopy",1,0)
+		processing_manager.take("canopy")
+		forest.apply_wind(canopy_dt,wind.velocity)
+		processing_manager.end_lane("canopy")
 	ground_cover.refresh(player.position,camera_overview,forest.season)
 	leaf_drift.simulate(dt,sim_dt,world_time,storm,rain_amount,forest.season,player.position,leaf_mode,camera_overview,detail_radius)
 	aquatic.refresh(player.position,camera_overview,aquatic_enabled,detail_radius)
@@ -594,7 +625,14 @@ func _physics_process(dt: float) -> void:
 	if ui_timer>.25:
 		ui_timer=0.
 		update_discoveries()
+	var hud_dt: float=processing_manager.periodic_due("hud",dt,.25,.25)
+	if hud_dt>0.0:
+		processing_manager.begin_lane("hud",1,0)
+		processing_manager.take("hud")
 		update_hud()
+		processing_manager.end_lane("hud")
+	mass_metrics.record("presentation",Time.get_ticks_usec()-stage_start)
+	mass_metrics.record("physics_tick",Time.get_ticks_usec()-tick_start)
 
 func update_ground_rain() -> void:
 	if terrain.terrain_material:
@@ -1195,6 +1233,12 @@ func advance_day() -> void:
 		if campaign == null and continent.scheduler.home_active():
 			society.food+=continent.ecosystem.claim_home(day)
 			continent.chronicles.capture_home(society,day)
+		refresh_entity_registry()
+
+func refresh_entity_registry() -> void:
+	if not is_instance_valid(continent): return
+	entity_registry.rebuild(society.people,continent.regions,continent.ecosystem.habitats,forest.records)
+	if not entity_registry.collisions.is_empty(): push_warning("Duplicate entity identities: "+str(entity_registry.collisions))
 
 func rest_at_home(house: Node3D) -> String:
 	if house.get_meta("ruined", false) or terrain.depth(house.position.x, house.position.z) > 0.18:
@@ -2120,6 +2164,6 @@ func show_adaptive_simulation() -> void:
 	var label:=Label.new()
 	label.custom_minimum_size.x=445
 	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	label.text=continent.scheduler.report(continent)
+	label.text=entity_registry.report()+"\n"+processing_manager.report()+"\n"+mass_metrics.report()+"\nDecisões: %d · tarefas físicas: %d · virtuais: %d · limite de decisões: %d µs\n\n" % [society.life.last_decisions,society.life.last_physical_steps,society.life.last_virtual_steps,society.life.decision_time_budget_usec]+continent.scheduler.report(continent)
 	scroll.add_child(label)
 	continent_dialog.popup_centered(Vector2i(490,400))

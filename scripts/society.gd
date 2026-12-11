@@ -488,13 +488,27 @@ func escape_flood(a: Actor,dt: float) -> float:
 func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), storm: float = 0.0, physical_radius: float=60.0, overview: bool=false) -> void:
 	player_obstacle = observer
 	walking_routes.begin_frame()
+	var manager: RefCounted=life.processing_manager
+	if manager!=null: manager.begin_tick()
 	life.tick(self,dt)
 	assign_crew()
 	var sawyer: int = economy.sawmill_worker() if hour>=6 and hour<21 else -1
 	for person in people:
 		if person.alive: person.decision_wait=float(person.get("decision_wait",0.0))-dt
 	life.decide_batch(self,hour,observer,storm,sawyer)
+	var virtual_lane_open:=false
+	var first_deferred: int=-1
 	for step in life.execution_batch(people,dt,observer,physical_radius,overview):
+		if manager!=null and not step.physical:
+			if not virtual_lane_open:
+				manager.begin_lane("virtual",LifeEngine.VIRTUAL_BUDGET,life.virtual_time_budget_usec)
+				virtual_lane_open=true
+			if not manager.can_run("virtual"):
+				if first_deferred<0: first_deferred=int(step.id)
+				life.defer_virtual(step)
+				manager.defer_item("virtual")
+				continue
+			manager.take("virtual")
 		var person: Dictionary=people[step.id]
 		var elapsed: float=step.dt
 		virtual_execution=not step.physical
@@ -532,6 +546,8 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 			person.energy = maxf(0.0,person.energy-elapsed*.068)
 		if person.task in ["wood","farm","fish","saw","site"] and actor.activity!="idle": LifeGoals.practice(person,elapsed)
 		if step.physical: actor.animate(elapsed,moved,fleeing(person))
+	if virtual_lane_open: manager.end_lane("virtual")
+	if first_deferred>=0: life.execution_cursor=first_deferred
 	virtual_execution=false
 	finish_site()
 	economy.sync_visuals()
