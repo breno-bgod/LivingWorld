@@ -6,6 +6,7 @@ const WorldArt=preload("res://scripts/pixel_style.gd")
 const GroundSprite = preload("res://scripts/animation/ground_sprite.gd")
 const RpgVisual = preload("res://scripts/animation/rpg_actor_visual.gd")
 const SurfaceSupport = preload("res://scripts/surface_support.gd")
+const Campfire = preload("res://scripts/frontier/campfire.gd")
 const CAP:=18
 const TARGET_INTERVAL := .35
 
@@ -59,7 +60,7 @@ func spawn(region: Dictionary) -> void:
 	sign.visibility_range_end=65.0
 	root.add_child(sign)
 	sign.position=at+Vector3(0,2.6,0)
-	active[region.id]={"root":root,"sprites":{},"houses":root.get_children().filter(func(n): return n.has_meta("region_id"))}
+	active[region.id]={"root":root,"sprites":{},"houses":root.get_children().filter(func(n): return n.has_meta("region_id")),"campsites":{}}
 func despawn(id: String) -> void:
 	var entry: Dictionary=active[id]
 	entry.root.hide()
@@ -67,6 +68,24 @@ func despawn(id: String) -> void:
 	entry.root.queue_free()
 	active.erase(id)
 func update(region: Dictionary,entry: Dictionary,hour: float) -> void:
+	if region.get("hearth", false) and not entry.campsites.has("fire"):
+		var fire := Vector2(region.center)+Vector2(2.5, 1.6)
+		Campfire.build(entry.root, Vector3(fire.x, terrain.height(fire.x,fire.y), fire.y))
+		entry.campsites["fire"] = true
+	for person in region.people:
+		var supplies: Dictionary = person.get("wilderness", {})
+		if not person.has("wild_home") or supplies.is_empty():
+			continue
+		var spot: Vector2 = person.wild_home
+		var key := str(person.id) + ":fire"
+		if supplies.fire and not entry.campsites.has(key):
+			var fire := spot + Vector2(1.6, 0)
+			Campfire.build(entry.root, Vector3(fire.x, terrain.height(fire.x,fire.y), fire.y))
+			entry.campsites[key] = true
+		key = str(person.id) + ":shelter"
+		if supplies.shelter and not entry.campsites.has(key):
+			primitive_shelter(entry.root, {"id":region.id, "lots":[spot], "color":region.color}, 0)
+			entry.campsites[key] = true
 	while entry.houses.size()<int(region.get("built_lots",region.lots.size())):
 		entry.houses.append(spawn_house(entry.root,region,entry.houses.size()))
 	for i in range(entry.houses.size()):
@@ -97,7 +116,7 @@ func update(region: Dictionary,entry: Dictionary,hour: float) -> void:
 		var center: Vector2=region.center
 		var home: Vector2=center
 		if p.has("wild_home"):
-			home=p.wild_home
+			home=Vector2(p.wild_home)+Vector2(0, 1.7)
 		elif slot < int(region.get("built_lots",region.lots.size())) and not region.get("damaged_lots",{}).has(slot):
 			home=region.lots[slot]+Vector2(0,4.5)
 		else:
@@ -113,7 +132,7 @@ func update(region: Dictionary,entry: Dictionary,hour: float) -> void:
 		if terrain.depth(dest.x,dest.y)>.10: dest=center
 		s.age_group = 0 if p.age < 6 else (1 if p.age < 18 else (3 if p.age >= 65 else 2))
 		s.height = 1.46 * clampf(float(p.age) / 22.0 + .35, .35, 1.0)
-		s.task = "gather" if p.task in ["agricultor", "coletor"] and hour >= 8 and hour < 18 else "idle"
+		s.task = "gather" if p.task in ["agricultor", "coletor", "cozinheiro"] and hour >= 8 and hour < 18 else "idle"
 		s.skin = Pixel.SKIN[id % Pixel.SKIN.size()]
 		s.hair = Color("#b7b0a3") if s.age_group == 3 else Pixel.HAIR[id % Pixel.HAIR.size()]
 		s.shirt = region.color

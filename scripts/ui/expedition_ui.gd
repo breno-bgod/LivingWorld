@@ -6,6 +6,9 @@ const Icon = preload("res://scripts/ui/hud_icon.gd")
 const InvSlot = preload("res://scripts/ui/inventory_slot.gd")
 const StoragePanel = preload("res://scripts/ui/chest_panel.gd")
 const BagPanel = preload("res://scripts/ui/backpack_panel.gd")
+const Conversation = preload("res://scripts/ui/conversation_panel.gd")
+const MobileStick = preload("res://scripts/ui/mobile_stick.gd")
+const MobileAction = preload("res://scripts/ui/mobile_action.gd")
 const Compass = preload("res://scripts/ui/compass_strip.gd")
 const Medallion = preload("res://scripts/ui/player_medallion.gd")
 const Flora = preload("res://scripts/flora.gd")
@@ -15,7 +18,9 @@ const GOLD := KenneyTheme.GOLD
 const PANEL := Color("#2a2219")
 const EDGES := Color("#99754e")
 
-var touch_controls := OS.has_feature("mobile") and DisplayServer.is_touchscreen_available()
+var touch_controls := OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+var conversation: Conversation
+var mobile_actions: GridContainer
 var dock: PanelContainer
 var compass_frame: PanelContainer
 var calendar: HBoxContainer
@@ -69,8 +74,7 @@ var mini_map: MapCanvas
 var atlas: MapCanvas
 var atlas_overlay: ColorRect
 var map_percent: Label
-var joystick: Control
-var knob: Control
+var joystick: MobileStick
 var sprint_button: Button
 var actions: Dictionary = {}
 var last_notice := ""
@@ -89,6 +93,8 @@ func setup(world) -> void:
 	chest = StoragePanel.new()
 	add_child(chest)
 	chest.setup(self)
+	conversation = Conversation.new()
+	conversation.setup(game, self)
 	resized.connect(layout_hud)
 	layout_hud()
 	refresh_shortcuts()
@@ -150,6 +156,8 @@ func build_hud() -> void:
 	build_dock()
 	build_environment()
 	build_action_feedback()
+	if touch_controls:
+		build_mobile_actions()
 
 func build_compass() -> void:
 	compass_frame = frame(self, PRESET_CENTER_TOP, Rect2(-150, 16, 300, 36), 0)
@@ -394,7 +402,10 @@ func layout_hud() -> void:
 	var lift := 83 if compact or short_view else 0
 	place(resources, PRESET_BOTTOM_LEFT, Rect2(18, -64-lift, 176, 44), self)
 	place(conditions, PRESET_BOTTOM_RIGHT, Rect2(-199, -119-lift, 179, 53), self)
-	place(weather_chips, PRESET_BOTTOM_RIGHT, Rect2(-278, -58-lift, 258, 38), self)
+	place(weather_chips, PRESET_BOTTOM_RIGHT, Rect2(-278, -58-(0 if touch_controls else lift), 258, 38), self)
+	if touch_controls:
+		conditions.hide()
+		resources.hide()
 	for index in navigation_buttons.size():
 		var placement := Vector2(-252 + 48 * index, 209) if short_view else Vector2(-65, 218 + 52 * index)
 		place(navigation_buttons[index], PRESET_TOP_RIGHT, Rect2(placement, Vector2(45, 45)), self)
@@ -411,7 +422,7 @@ func build_action_feedback() -> void:
 	context_title.size_flags_horizontal = SIZE_EXPAND_FILL
 	row.add_child(context_title)
 	if touch_controls:
-		context_action = small_button(row, "", func(): game.begin_action(current_interaction))
+		context_action = mobile_button(row, "", func(): game.begin_action(current_interaction))
 		context_action.focus_mode = FOCUS_NONE
 	else:
 		context_key = key_hint("")
@@ -509,19 +520,18 @@ func refresh_shortcuts() -> void:
 	var occupied := 0
 	for button in slots:
 		button.refresh()
-		button.visible = touch_controls or not button.shown_item.is_empty()
+		button.visible = not button.shown_item.is_empty()
 		if button.visible:
 			occupied += 1
-	if not touch_controls:
-		var show_items := occupied > 0
-		if dock.visible != show_items or int(dock.get_meta("slot_count", -1)) != occupied:
-			dock.visible = show_items
-			dock.set_meta("slot_count", occupied)
-			var width := float(occupied*57+10)
-			place(dock, PRESET_CENTER_BOTTOM, Rect2(-width*.5,-104,width,66), self)
-			var lift := 0 if show_items else 66
-			place(status_frame, PRESET_CENTER_BOTTOM, Rect2(-220,-162+lift,440,42), self)
-			place(context_frame, PRESET_CENTER_BOTTOM, Rect2(-190,-171+lift,380,55), self)
+	var show_items := occupied > 0
+	if dock.visible != show_items or int(dock.get_meta("slot_count", -1)) != occupied:
+		dock.visible = show_items
+		dock.set_meta("slot_count", occupied)
+		var width := float(occupied*57+10)
+		place(dock, PRESET_CENTER_BOTTOM, Rect2(-width*.5,-104,width,66), self)
+		var lift := 0 if show_items else 66
+		place(status_frame, PRESET_CENTER_BOTTOM, Rect2(-220,-162+lift,440,42), self)
+		place(context_frame, PRESET_CENTER_BOTTOM, Rect2(-190,-171+lift,380,55), self)
 	if is_instance_valid(backpack):
 		backpack.refresh_shortcuts()
 
@@ -590,25 +600,49 @@ func set_bag(open: bool) -> void:
 func bag_open() -> bool:
 	return backpack.visible
 func build_joystick() -> void:
-	var base := Panel.new()
-	joystick = base
-	add_child(base)
-	base.add_theme_stylebox_override("panel", box(Color(.11, .18, .14, .68), EDGES, 85, 0))
-	base.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
-	base.offset_left = 22
-	base.offset_right = 192
-	base.offset_top = -249
-	base.offset_bottom = -79
-	base.mouse_filter = Control.MOUSE_FILTER_STOP
-	base.gui_input.connect(game.joystick_event)
-	base.visible = touch_controls
+	joystick = MobileStick.new()
+	add_child(joystick)
+	joystick.add_theme_stylebox_override("panel", box(Color(.11, .18, .14, .68), EDGES, 85, 0))
+	place(joystick, PRESET_BOTTOM_LEFT, Rect2(22, -211, 148, 148), self)
+	joystick.mouse_filter = MOUSE_FILTER_IGNORE
+	joystick.moved.connect(func(direction: Vector2): game.input_vector = direction)
+	joystick.visible = touch_controls
 	var stick := Panel.new()
-	knob = stick
-	base.add_child(stick)
+	joystick.knob = stick
+	joystick.add_child(stick)
 	stick.add_theme_stylebox_override("panel", box(Color("#879478"), GOLD, 24, 0))
-	stick.size = Vector2(50, 50)
-	stick.position = Vector2(60, 60)
-	stick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stick.size = Vector2(46, 46)
+	stick.mouse_filter = MOUSE_FILTER_IGNORE
+	joystick.reset()
+
+func mobile_button(parent: Control, title: String, callback: Callable) -> Button:
+	var button := MobileAction.new()
+	button.text = title
+	button.focus_mode = FOCUS_NONE
+	parent.add_child(button)
+	KenneyTheme.action(button, false)
+	button.pressed.connect(callback)
+	return button
+
+func build_mobile_actions() -> void:
+	mobile_actions = GridContainer.new()
+	mobile_actions.columns = 2
+	mobile_actions.add_theme_constant_override("h_separation", 8)
+	mobile_actions.add_theme_constant_override("v_separation", 8)
+	place(mobile_actions, PRESET_BOTTOM_RIGHT, Rect2(-172, -225, 154, 144), self)
+	for entry in [
+		["Correr", func(): game.running = not game.running],
+		["Pular", func(): game.begin_body_action("jump")],
+		["Brigar", func(): game.begin_body_action("fight")],
+		["Mergulhar", func(): game.begin_body_action("dive")],
+		["Cortar", func(): game.begin_action("chop")],
+		["Pescar", func(): game.begin_action("fish")],
+	]:
+		var button := mobile_button(mobile_actions, entry[0], entry[1])
+		button.custom_minimum_size = Vector2(72, 44)
+		if entry[0] == "Correr":
+			button.toggle_mode = true
+			sprint_button = button
 
 func build_map() -> void:
 	atlas_overlay = ColorRect.new()
@@ -673,6 +707,12 @@ func tick() -> void:
 	if bag_open():
 		backpack.refresh(game.bag)
 	modal_scrim.visible = game.menu_open or game.village_panel.visible or (game.campaign != null and game.campaign.panel.visible)
+	if touch_controls:
+		var interactive: bool = not game.interface_open() and not game.paused
+		joystick.visible = interactive
+		mobile_actions.visible = interactive
+		if not interactive:
+			joystick.reset()
 
 	update_vitals()
 	sprint_button.set_pressed_no_signal(game.survival.can_sprint() and (game.running or Input.is_physical_key_pressed(KEY_SHIFT)))
@@ -769,6 +809,8 @@ func update_interaction() -> void:
 		context_title.text = hint.name
 		if hint.kind == "chest":
 			set_interaction_key("E", "Abrir")
+		elif hint.kind == "talk":
+			set_interaction_key("E", "Conversar")
 		else:
 			set_interaction_key(game.ACTION_KEYS[hint.kind], game.ACTION_NAMES[hint.kind])
 

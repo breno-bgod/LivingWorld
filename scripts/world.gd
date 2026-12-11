@@ -154,9 +154,6 @@ var erosion_real_clock=0.0
 var fish_refresh_clock=0.0
 var wake_strength=0.0
 var input_vector = Vector2.ZERO
-var touch_id = -1
-var joystick: Control
-var knob: Control
 var hud: Label
 var show_simulation_telemetry := false
 var status: Label
@@ -898,12 +895,65 @@ func action_candidate(kind: String) -> Dictionary:
 				return {"target":{"water":Vector2(point.x, point.z)}, "point":point, "name":"Margem para pescar"}
 	return {}
 
+func nearest_speaker() -> Dictionary:
+	var result := {}
+	var nearest := 2.65 * 2.65
+	for person in society.people:
+		if not person.alive or person.age < 6.0 or not is_instance_valid(person.actor):
+			continue
+		var distance: float = player.position.distance_squared_to(person.actor.position)
+		if distance < nearest:
+			nearest = distance
+			var community := "Vila inicial"
+			if campaign != null:
+				var camp: Dictionary = campaign.camps[person.camp]
+				community = camp.name if campaign.population(society, camp.id).size() > 1 else ""
+			result = {"person":person, "people":society.people, "community":community}
+	for id in continent.visuals.active:
+		var region: Dictionary = continent.regions[id]
+		var sprites: Dictionary = continent.visuals.active[id].sprites
+		for local_id in sprites:
+			var person: Dictionary = region.people[local_id]
+			if not person.alive or person.age < 6.0:
+				continue
+			var distance: float = player.position.distance_squared_to(sprites[local_id].global_position)
+			if distance < nearest:
+				nearest = distance
+				result = {"person":person, "people":region.people, "community":region.name}
+	return result
+
+func try_conversation() -> bool:
+	if interface_open() or paused or camera_overview or not action.is_empty() or not body_actions.state.is_empty():
+		return false
+	if not furnishings.pending.is_empty() or (campaign != null and not campaign.placement.is_empty()):
+		return false
+	if terrain.depth(player.position.x, player.position.z) > .45:
+		return false
+	var speaker := nearest_speaker()
+	if speaker.is_empty():
+		return false
+	close_hud_panels()
+	reset_movement_input()
+	if speaker.person.has("actor"):
+		speaker.person.actor.orient(player.position-speaker.person.actor.position)
+	expedition_ui.conversation.open(speaker)
+	return true
+
+func interact() -> void:
+	if not furnishings.nearest_chest().is_empty() or not try_conversation():
+		begin_action("gather")
+
 func interaction_hint() -> Dictionary:
 	if paused or camera_overview or body_actions.state != "" or terrain.depth(player.position.x, player.position.z) > .45:
 		return {}
 	var chest: Dictionary = furnishings.nearest_chest()
 	if not chest.is_empty() and furnishings.pending.is_empty() and (campaign == null or campaign.placement.is_empty()):
 		return {"kind":"chest", "name":"Baú de madeira"}
+	if not furnishings.pending.is_empty() or (campaign != null and not campaign.placement.is_empty()):
+		return {"kind":"gather", "name":"Marcar neste local"}
+	var speaker := nearest_speaker()
+	if not speaker.is_empty():
+		return {"kind":"talk", "name":speaker.person.name}
 	var closest := {}
 	var distance := INF
 	for kind in ["gather", "chop", "fish"]:
@@ -924,6 +974,12 @@ func action_duration(kind: String, target: Dictionary) -> float:
 		_: return 1.1
 
 func begin_action(kind: String) -> void:
+	if kind == "interact":
+		interact()
+		return
+	if kind == "talk":
+		try_conversation()
+		return
 	if kind == "chest":
 		try_open_chest()
 		return
@@ -1227,6 +1283,7 @@ func advance_day() -> void:
 			var live: int=society.people.filter(func(p): return p.alive).size()
 			var workers: int=society.people.filter(func(p): return p.alive and p.age>=18 and p.age<65 and p.health>40).size()
 			main={"live":live,"workers":workers,"houses":society.houses.size(),"food":society.food}
+		main["frontier"] = campaign != null
 		continent.advance_day(day,rainfall(),temperature(),main,campaign != null)
 		if campaign != null:
 			campaign.record_regional_events()
@@ -1308,6 +1365,7 @@ func try_open_chest() -> bool:
 	return true
 
 func close_hud_panels() -> void:
+	expedition_ui.conversation.close()
 	expedition_ui.chest.close()
 	if campaign != null and is_instance_valid(campaign.panel):
 		campaign.panel.hide()
@@ -1320,14 +1378,14 @@ func close_hud_panels() -> void:
 
 func reset_movement_input() -> void:
 	input_vector = Vector2.ZERO
-	touch_id = -1
-	knob.position = Vector2(60,60)
+	if is_instance_valid(expedition_ui) and is_instance_valid(expedition_ui.joystick):
+		expedition_ui.joystick.reset()
 
 func interface_open() -> bool:
 	return menu_open or gameplay_overlay_open()
 
 func gameplay_overlay_open() -> bool:
-	return (campaign != null and is_instance_valid(campaign.panel) and campaign.panel.visible) or expedition_ui.map_open() or expedition_ui.bag_open() or expedition_ui.chest.visible or village_panel.visible or (is_instance_valid(building_catalog) and building_catalog.visible) or (is_instance_valid(continent_dialog) and continent_dialog.visible)
+	return expedition_ui.conversation.visible or (campaign != null and is_instance_valid(campaign.panel) and campaign.panel.visible) or expedition_ui.map_open() or expedition_ui.bag_open() or expedition_ui.chest.visible or village_panel.visible or (is_instance_valid(building_catalog) and building_catalog.visible) or (is_instance_valid(continent_dialog) and continent_dialog.visible)
 func donate_salt() -> String:
 	if int(bag.get("Sal",0))<1: return "Você ainda não tem sal."
 	if not society.economy.dry(society.economy.granary_position): return "O celeiro está alagado."
@@ -1524,8 +1582,6 @@ func create_ui() -> void:
 		campaign.panel.setup(self,root)
 	hud = root.information
 	status = root.status
-	joystick = root.joystick
-	knob = root.knob
 	panel=PanelContainer.new()
 	root.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -1925,21 +1981,6 @@ func toggle_menu() -> void:
 	expedition_ui.tick()
 
 
-func joystick_event(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
-		if event.pressed: touch_id=event.index; set_joystick(event.position)
-		elif touch_id==event.index: touch_id=-1; set_joystick(Vector2(85,85))
-	elif event is InputEventScreenDrag and event.index==touch_id: set_joystick(event.position)
-	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
-		if event.pressed: set_joystick(event.position)
-		else: set_joystick(Vector2(85,85))
-	elif event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT)!=0: set_joystick(event.position)
-
-func set_joystick(pos: Vector2) -> void:
-	var d=(pos-Vector2(85,85)).limit_length(60.)
-	input_vector=d/60.
-	knob.position=Vector2(60,60)+d
-
 func set_player_torch(enabled: bool) -> void:
 	torch_enabled = enabled
 	if is_instance_valid(torch_toggle):
@@ -1987,11 +2028,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if campaign == null or campaign.placement.is_empty() or interface_open():
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if expedition_ui.touch_controls and expedition_ui.joystick.get_global_rect().has_point(event.position):
+			return
 		status.text = campaign.mark(campaign.aiming_point(true))
 		get_viewport().set_input_as_handled()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		if expedition_ui.conversation.visible:
+			if event.physical_keycode in [KEY_ESCAPE, KEY_E]:
+				expedition_ui.conversation.close()
+			get_viewport().set_input_as_handled()
+			return
 		if expedition_ui.chest.visible and event.physical_keycode in [KEY_ESCAPE, KEY_E]:
 			expedition_ui.chest.close()
 			get_viewport().set_input_as_handled()
@@ -2021,7 +2069,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_G: eat_carried_food()
 			KEY_H: drink_water()
 			KEY_C: begin_action("chop")
-			KEY_E: begin_action("gather")
+			KEY_E: interact()
 			KEY_F: begin_action("fish")
 			KEY_SPACE: begin_body_action("jump")
 			KEY_Q: begin_body_action("dive")

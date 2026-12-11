@@ -76,13 +76,63 @@ func daily(regions: Dictionary,routes,day: int,rain: float,temp: float,main: Dic
 		Habitat.grow(h,rain,temp,houses)
 		population.daily(h,day,rng)
 		FoodWeb.predation(h,population,rng)
-		h.yield=Husbandry.daily(h,day,workers,rng)+FoodWeb.hunt(h,population,day,food<live*2,workers)
+		var hunt := FoodWeb.hunt(h,population,day,food<live*2,workers) if not bool(main.get("frontier", false)) or not r.is_empty() else 0
+		h.yield = Husbandry.daily(h,day,workers,rng)
+		if r.get("frontier", false):
+			r["raw_food"] = mini(40, int(r.get("raw_food", 0))+hunt)
+			if hunt > 0:
+				for hunter in r.people:
+					if hunter.alive and hunter.age >= 18 and not hunter.has("wild_home"):
+						hunter.task = "caçador"
+						break
+			for person in r.people:
+				var supplies: Dictionary = person.get("wilderness", {})
+				if person.alive and person.has("wild_home") and supplies.get("fire", false) and int(supplies.raw) == 0 and day%6 == person.id%6:
+					var prey := prey_near(person.wild_home, 32.0, dry_hunt_route)
+					supplies.raw = take_prey(prey)
+		else:
+			h.yield += hunt
 		h.last_day=day
 		h.claimed=false
 		if not r.is_empty():
 			r.food=mini(600,int(r.food)+int(h.yield))
 			h.claimed=true
 	Migration.review(selected,routes,day)
+func prey_near(origin: Vector2, limit: float, reachable: Callable) -> Dictionary:
+	var prey := {}
+	var best := limit*limit
+	for h in habitats.values():
+		if origin.distance_squared_to(h.center) > pow(limit+96.0, 2):
+			continue
+		var reserve := {}
+		for animal in h.animals:
+			if not animal.domestic:
+				reserve[animal.kind] = int(reserve.get(animal.kind, 0))+1
+		for animal in h.animals:
+			var spec: Dictionary = Species.DATA[animal.kind]
+			if animal.domestic or spec.meat <= 0 or animal.age < spec.adult or animal.due >= 0:
+				continue
+			if int(reserve.get(animal.kind, 0)) <= maxi(3, ceili(spec.cap*.28)):
+				continue
+			var distance: float = origin.distance_squared_to(animal.position)
+			if distance < best and reachable.call(origin, animal.position):
+				best = distance
+				prey = {"habitat":h, "animal":animal, "portions":spec.meat, "name":spec.label}
+	return prey
+
+func dry_hunt_route(origin: Vector2, target: Vector2) -> bool:
+	for step in range(1, 9):
+		var point := origin.lerp(target, step/8.0)
+		if visuals.terrain.depth(point.x, point.y) > .14:
+			return false
+	return true
+
+func take_prey(prey: Dictionary) -> int:
+	if prey.is_empty() or not prey.animal in prey.habitat.animals:
+		return 0
+	population.remove(prey.habitat, prey.animal, "hunt")
+	return prey.portions
+
 func claim_home(day: int) -> int:
 	var h: Dictionary=habitats.get("vila_inicial",{})
 	if h.is_empty() or h.last_day!=day or h.claimed: return 0

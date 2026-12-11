@@ -3,6 +3,7 @@ extends Node3D
 const Works = preload("res://scripts/frontier/works.gd")
 const Goals = preload("res://scripts/life/goals.gd")
 const Chronicle = preload("res://scripts/life/chronicle.gd")
+const Talk = preload("res://scripts/life/conversation.gd")
 const Survival = preload("res://scripts/player_survival.gd")
 const STARTING_NAMES := ["Grupo dos Salgueiros","Grupo das Pedras","Acampamento de viagem","Abrigo de passagem"]
 const MAX_EVENTS := 96
@@ -18,6 +19,7 @@ var placement := ""
 var first := Vector2.INF
 var player_work := -1
 var panel: Control
+var hunt_cache: Dictionary = {}
 
 static func beginning(ground) -> Vector2:
 	var candidates: Array[Vector2] = []
@@ -74,7 +76,7 @@ func seed_residents(village) -> void:
 			village.add_person(25.0+float(id*3%24),id%2,"morador")
 			var person: Dictionary = village.people[-1]
 			person["camp"] = camp.id
-			person["money"] = 6.0 + float(id%3)
+			Talk.seed(person, village.rng)
 			person.hunger = 27.0 + id * 1.75
 			person.thirst = 31.0 + id * 1.8
 			var spot := center + Vector2.from_angle(float(member)*2.39996)*float(member)*1.2
@@ -126,7 +128,7 @@ func rand_at(point: Vector2, salt: int) -> float:
 func new_camp(label: String, point: Vector2) -> Dictionary:
 	var camp := {"id":camps.size(),"name":label,"center":point,"water_bank":water_bank(terrain,point),
 		"forage_at":forage_point(point),"forage":10.0,"stone_left":18.0,"food":0,"water":0,"wood":0,
-		"stone":0,"coins":8,"goods":0,"danger":"","detour":Vector2.INF,"leader":-1,"founded":-1,
+		"stone":0,"coins":8,"goods":0,"raw_food":0,"last_hunt":-10,"danger":"","detour":Vector2.INF,"leader":-1,"founded":-1,
 		"last_trade":-100,"last_move":-100}
 	camps.append(camp)
 	return camp
@@ -219,6 +221,7 @@ func day_start(village, day: int, rain: float) -> void:
 				camp.food = mini(30,camp.food+maxi(1,ceili(workers*(.84+rain*.37))))
 		if workers > 0:
 			work_day(village,camp,members,workers,day)
+			provision(camp, members, day)
 		for person in members:
 			if shelter_near(Vector2(person.home.x,person.home.z)).is_empty():
 				var exposure := 9.0 if rain>.48 else 3.0
@@ -226,6 +229,59 @@ func day_start(village, day: int, rain: float) -> void:
 			else:
 				person.energy = minf(100.0,person.energy+17.0)
 		review_ambitions(village,camp,members,day)
+
+func provision(camp: Dictionary, members: Array, day: int) -> void:
+	if camp.food < members.size()*2 and int(camp.get("last_hunt", -10)) < day:
+		var prey := available_prey(camp)
+		if not prey.is_empty():
+			var hunter: Dictionary = members.filter(func(p): return p.age >= 14 and p.health > 30.0)[0]
+			land_hunt(camp, hunter, prey, day)
+	var fire := fire_at(camp)
+	if fire.is_finite():
+		cook(camp, mini(members.size()+1, int(camp.get("raw_food", 0))))
+	for person in members:
+		if person.age >= 14 and camp.goods > 0 and day%4 == person.id%4 and camp.coins >= 1:
+			camp.coins -= 1
+			person.money += 1
+		elif person.money >= 1 and camp.food <= members.size() and day%3 == person.id%3:
+			person.money -= 1
+			camp.coins += 1
+
+func fire_at(camp: Dictionary) -> Vector2:
+	for fire in finished(camp.id, "fire"):
+		if terrain.depth(fire.a.x, fire.a.y) < .08 and via_route(camp.center, fire.a, camp.detour):
+			return fire.a
+	return Vector2.INF
+
+func available_prey(camp: Dictionary) -> Dictionary:
+	if world.continent == null:
+		return {}
+	var now := Time.get_ticks_msec()
+	var cached: Dictionary = hunt_cache.get(camp.id, {})
+	if cached.get("day", -1) == world.day and int(cached.expires) > now:
+		return cached.prey
+	var prey: Dictionary = world.continent.ecosystem.prey_near(camp.center, 49.0,
+		func(a: Vector2, b: Vector2): return via_route(a, b, camp.detour))
+	hunt_cache[camp.id] = {"day": world.day, "expires": now+850, "prey": prey}
+	return prey
+
+func land_hunt(camp: Dictionary, hunter: Dictionary, prey: Dictionary, day: int) -> void:
+	hunt_cache.erase(camp.id)
+	var portions: int = world.continent.ecosystem.take_prey(prey)
+	if portions <= 0:
+		return
+	camp.last_hunt = day
+	camp.raw_food = mini(18, int(camp.get("raw_food", 0))+portions)
+	hunter.camp_help = int(hunter.get("camp_help", 0))+1
+	note("caça", camp.id, "%s trouxe %s para o acampamento." % [hunter.name, String(prey.name).to_lower()])
+
+func cook(camp: Dictionary, amount: int) -> void:
+	var used := mini(amount, mini(30-int(camp.food), int(camp.get("raw_food", 0))))
+	if used <= 0:
+		return
+	camp.raw_food -= used
+	camp.food += used
+	note("refeição", camp.id, "O grupo preparou %d porções na fogueira." % used)
 
 func work_day(village, camp: Dictionary, members: Array, workers: int, day: int) -> void:
 	var project := pending(camp.id)
@@ -256,15 +312,22 @@ func work_day(village, camp: Dictionary, members: Array, workers: int, day: int)
 func bring_timber(village,camp: Dictionary) -> void:
 	var origin := at(camp.center)
 	var forest = village.forest
-	var felled: Dictionary = forest.nearest(origin,78.0,"fallen")
-	if not felled.is_empty():
-		var point: Vector3 = forest.log_point(felled)
-		if via_route(camp.center,Vector2(point.x,point.z),camp.detour):
-			camp.wood += forest.take_log(felled)
-			return
-	var candidate: Dictionary = forest.nearest(at(camp.forage_at),72.0)
-	if not candidate.is_empty():
-		forest.cut(candidate,origin)
+	var lumber: Array[Dictionary] = []
+	for id in forest.nearby_ids(camp.center, 51.0):
+		var tree: Dictionary = forest.records[id]
+		if tree.state in ["alive", "fallen"]:
+			lumber.append(tree)
+	lumber.sort_custom(func(a, b):
+		return (Vector2(a.x,a.z).distance_squared_to(camp.center) - (400.0 if a.state == "fallen" else 0.0)) < (Vector2(b.x,b.z).distance_squared_to(camp.center) - (400.0 if b.state == "fallen" else 0.0)))
+	for tree in lumber:
+		var position: Vector3 = forest.log_point(tree) if tree.state == "fallen" else Vector3(tree.x, 0, tree.z)
+		if not via_route(camp.center, Vector2(position.x,position.z), camp.detour):
+			continue
+		if tree.state == "fallen":
+			camp.wood += forest.take_log(tree)
+		else:
+			forest.cut(tree, origin)
+		return
 
 func fund_project(project: Dictionary, camp: Dictionary) -> void:
 	if project.supplied or camp.wood < project.wood or camp.stone < project.stone:
@@ -281,6 +344,8 @@ func propose(camp: Dictionary, members: Array, day: int) -> void:
 	var kind := ""
 	if shelters.size()*3 < members.size():
 		kind = "shelter"
+	elif finished(camp.id,"fire").is_empty():
+		kind = "fire"
 	elif gardens.is_empty():
 		kind = "garden"
 	elif camp.danger != "" and finished(camp.id,"bridge").is_empty() and camp.water_bank.is_finite():
@@ -379,14 +444,21 @@ func complete_work(work: Dictionary, day: int) -> void:
 			camp.founded = day
 			note("povoado",camp.id,"O primeiro abrigo deu ao grupo um lugar para ficar.")
 		var members := population(world.society,camp.id)
+		var occupancy := {}
+		var assigned := 0
 		for person in members:
-			if shelter_near(Vector2(person.home.x,person.home.z)).is_empty():
-				person.home = at(Vector2(work.a) + Vector2(0,1.65))
-				person.decision_wait = 0.0
-				var motivation := Goals.choose_ambition(person)
-				if motivation == "family":
-					Goals.advance_ambition(person,1.0,day)
-					Chronicle.record(person,day,"moradia","Instalou-se num abrigo perto do grupo.")
+			var previous := shelter_near(Vector2(person.home.x, person.home.z))
+			if not previous.is_empty() and int(occupancy.get(previous.id, 0)) < 3:
+				occupancy[previous.id] = int(occupancy.get(previous.id, 0))+1
+				continue
+			if assigned >= 3:
+				continue
+			person.home = at(Vector2(work.a) + Vector2((assigned-1)*.82, 1.65))
+			person.decision_wait = 0.0
+			assigned += 1
+			if Goals.choose_ambition(person) == "family":
+				Goals.advance_ambition(person,1.0,day)
+				Chronicle.record(person,day,"moradia","Instalou-se num abrigo perto do grupo.")
 	if work.get("investor",-1) >= 0 and work.investor < world.society.people.size():
 		Goals.advance_ambition(world.society.people[work.investor],1.0,day)
 
@@ -540,6 +612,10 @@ func decide(person: Dictionary, village, hour: float, observer: Vector3, storm: 
 			mind.offer(decision,"frontier_water",49.0+float(person.thirst)*.49,"Vou buscar água doce na margem.")
 		if camp.food < 6 and camp.forage >= 1.0 and via_route(camp.center,camp.forage_at,camp.detour):
 			mind.offer(decision,"frontier_food",48.0+float(person.hunger)*.44,"Quero colher alimento para o acampamento.")
+		if camp.food < 10 and camp.get("raw_food", 0) > 0 and fire_at(camp).is_finite():
+			mind.offer(decision, "frontier_cook", 66.0, "Vou preparar a caça na fogueira.")
+		if camp.food < 5 and camp.get("raw_food", 0) < 5 and camp.get("last_hunt", -10) < village.day and not available_prey(camp).is_empty():
+			mind.offer(decision, "frontier_hunt", 50.0+float(person.hunger)*.33, "Vou caçar para repor as reservas.")
 		var work := pending(camp.id)
 		if not work.is_empty() and via_route(camp.center,work.a,camp.detour):
 			var drive := Goals.choose_ambition(person)
@@ -620,6 +696,32 @@ func task(village, person: Dictionary, dt: float) -> float:
 				person.camp_help = int(person.get("camp_help",0))+1
 				return village.reconsider(person)
 			person.frontier_effort = effort
+		"frontier_hunt":
+			if camp.get("last_hunt", -10) >= village.day:
+				return village.reconsider(person)
+			var prey := available_prey(camp)
+			if prey.is_empty():
+				return village.reconsider(person)
+			dest = prey.animal.position
+			if point.distance_to(dest) > 2.05:
+				return task_move(village, person, dest, dt, 1.85)
+			actor.activity = "fight"
+			actor.orient(at(dest)-p)
+			if !worked(person, activity, dt, 1.6):
+				return 0.0
+			land_hunt(camp, person, prey, village.day)
+			return village.reconsider(person)
+		"frontier_cook":
+			dest = fire_at(camp)
+			if not dest.is_finite() or camp.get("raw_food", 0) == 0:
+				return village.reconsider(person)
+			if point.distance_to(dest) > 1.48:
+				return task_move(village, person, dest, dt, 1.32)
+			actor.activity = "gather"
+			if !worked(person, activity, dt, 3.0):
+				return 0.0
+			cook(camp, 3)
+			return village.reconsider(person)
 		"frontier_build":
 			var id := int(person.get("decision_target",-1))
 			if id < 0 or id >= works.records.size() or works.records[id].complete:
@@ -651,6 +753,14 @@ func task(village, person: Dictionary, dt: float) -> float:
 				complete_work(job,world.day)
 				return village.reconsider(person)
 	return 0.0
+
+func worked(person: Dictionary, task_name: String, dt: float, required: float) -> bool:
+	var elapsed := dt
+	if person.get("frontier_effort_task", "") == task_name:
+		elapsed += float(person.get("frontier_work_effort", 0.0))
+	person.frontier_effort_task = task_name
+	person.frontier_work_effort = 0.0 if elapsed >= required else elapsed
+	return elapsed >= required
 
 func timber_deposit(person: Dictionary) -> Vector3:
 	return at(camps[int(person.camp)].center)
@@ -907,6 +1017,9 @@ func snapshot() -> Dictionary:
 
 func restore(saved: Dictionary) -> void:
 	camps.assign(saved.camps.duplicate(true))
+	for camp in camps:
+		if not camp.has("raw_food"): camp.raw_food = 0
+		if not camp.has("last_hunt"): camp.last_hunt = -10
 	journal.assign(saved.journal.duplicate(true))
 	player_camp = saved.player_camp
 	last_day = saved.last_day
@@ -933,6 +1046,10 @@ static func valid(state) -> bool:
 		for key in RESOURCES + ["leader","founded","last_trade","last_move"]:
 			if not camp.get(key) is int:
 				return false
+		if not camp.get("raw_food", 0) is int or not camp.get("last_hunt", -10) is int:
+			return false
+		if int(camp.get("raw_food", 0)) not in range(19):
+			return false
 		for key in ["forage","stone_left"]:
 			if not camp.get(key) is float or not is_finite(camp[key]) or camp[key]<0:
 				return false

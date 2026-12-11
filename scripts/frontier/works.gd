@@ -3,8 +3,10 @@ extends Node3D
 const Geo = preload("res://scripts/geometry.gd")
 const Support = preload("res://scripts/surface_support.gd")
 const Wood = preload("res://scripts/world_wood.gd")
-const MAX_WORKS := 42
+const Fire = preload("res://scripts/frontier/campfire.gd")
+const MAX_WORKS := 64
 const TYPES := {
+	"fire": {"name": "Fogueira", "wood": 1, "stone": 1, "days": .65},
 	"shelter": {"name": "Abrigo", "wood": 3, "stone": 0, "days": 1.15},
 	"garden": {"name": "Horta", "wood": 2, "stone": 0, "days": 1.25},
 	"road": {"name": "Trilha de pedra", "wood": 0, "stone": 2, "days": 1.25},
@@ -115,6 +117,7 @@ func refresh_model(record: Dictionary) -> void:
 		"road": pavement(root, record.a, record.b)
 		"bridge": bridge(root, record)
 		"garden": garden(root, record.a)
+		"fire": Fire.build(root, Vector3(record.a.x, terrain.height(record.a.x, record.a.y), record.a.y))
 		"shelter", "workshop": cabin(root, record.a, record.kind == "workshop")
 
 func stake(root: Node3D, at: Vector2) -> void:

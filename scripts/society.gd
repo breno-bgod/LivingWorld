@@ -555,7 +555,7 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 func act(person: Dictionary, dt: float, observer: Vector3, sawyer: int) -> float:
 	var actor: Actor = person.actor
 	match person.task:
-		"frontier_rest", "frontier_meal", "frontier_food", "frontier_water", "frontier_build":
+		"frontier_rest", "frontier_meal", "frontier_food", "frontier_water", "frontier_hunt", "frontier_cook", "frontier_build":
 			return frontier.task(self,person,dt) if frontier != null else reconsider(person)
 		"haul_logs":
 			return haul_timber(person,dt) if person.get("cargo",0)>0 else reconsider(person)

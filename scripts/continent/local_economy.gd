@@ -6,16 +6,30 @@ const Profile=preload("res://scripts/life/profile.gd")
 static func frontier(region: Dictionary, day: int, rain: float) -> Array[String]:
 	var news: Array[String] = []
 	var live: Array = region.people.filter(func(p): return p.alive)
-	var workers: Array = live.filter(func(p): return Profile.working_age(p) and p.health>30)
+	var workers: Array = live.filter(func(p): return Profile.working_age(p) and p.health>30 and not p.has("wild_home"))
+	for survivor in live.filter(func(p): return p.has("wild_home")):
+		survive_alone(survivor, day, rain)
+	live = live.filter(func(p): return not p.has("wild_home"))
 	if workers.is_empty():
 		return news
 	var foragers := 0
+	var cook_id := -1
+	if region.get("hearth", false) and region.get("raw_food", 0) > 0:
+		var cooked := mini(int(region.raw_food), workers.size()+1)
+		region.raw_food -= cooked
+		region.food = mini(600, region.food+cooked)
+		cook_id = workers[day%workers.size()].id
 	var woodcutters := 0
 	var building := int(region.built_lots)
 	var collecting: bool = region.food < live.size()*2
 	for person in workers:
 		var drive := Goals.choose_ambition(person)
-		if collecting and (person.id%3!=1 or building==0):
+		if person.id == cook_id:
+			person.task = "cozinheiro"
+		elif (building*3 < live.size() or not region.get("hearth", false)) and person.id == workers[day%workers.size()].id:
+			person.task = "lenhador"
+			woodcutters += 1
+		elif collecting and (person.id%3!=1 or building==0):
 			person.task = "coletor"
 			foragers += 1
 		elif building*3 < live.size() and (drive=="family" or person.id%2==0):
@@ -36,6 +50,10 @@ static func frontier(region: Dictionary, day: int, rain: float) -> Array[String]
 	region.food = mini(600,region.food+region.last_production)
 	region.water = mini(600,region.water+ceili(workers.size()*(.82+rain*.76)+float(building)*.90))
 	region.wood = mini(600,region.wood+woodcutters)
+	if not region.get("hearth", false) and region.wood >= 1:
+		region.wood -= 1
+		region["hearth"] = true
+		news.append("%s acendeu a fogueira do povoado." % region.name)
 	if building*3 < live.size() and building<region.lots.size() and region.wood>=3:
 		region.wood -= 3
 		region.built_lots += 1
@@ -48,6 +66,9 @@ static func frontier(region: Dictionary, day: int, rain: float) -> Array[String]
 		var water: bool = region.water > 0
 		region.food -= int(food)
 		region.water -= int(water)
+		if p.money >= 1 and food and day%3 == p.id%3:
+			p.money -= 1
+			region.treasury += 1
 		p.hunger = maxf(0.0,p.hunger-23.0) if food else minf(100.0,p.hunger+15.0)
 		p.health = clampf(p.health+(1.0 if food and water else -2.3)-maxf(0.0,p.hunger-65.0)*.06,0.0,100.0)
 		if not p.has("wild_home"):
@@ -56,6 +77,34 @@ static func frontier(region: Dictionary, day: int, rain: float) -> Array[String]
 		news.append("%s reduziu as reservas e priorizou a coleta para enfrentar a escassez." % region.name)
 	region.food_price = clampi(roundi(4.0-region.food/maxf(1.0,live.size()*2.0)),1,5)
 	return news
+
+static func survive_alone(person: Dictionary, day: int, rain: float) -> void:
+	var supplies: Dictionary = person.get("wilderness", {"wood":0,"fire":false,"shelter":false,"food":0,"water":1,"raw":0})
+	person["wilderness"] = supplies
+	if supplies.raw > 0 and supplies.fire:
+		person.task = "cozinheiro"
+		supplies.food = mini(5, supplies.food+supplies.raw)
+		supplies.raw = 0
+	elif person.hunger > 37.0 or supplies.food == 0:
+		person.task = "coletor"
+		supplies.food = mini(5, supplies.food+2)
+	elif not supplies.shelter or not supplies.fire:
+		person.task = "lenhador"
+		supplies.wood += 1
+		if not supplies.fire and supplies.wood >= 1:
+			supplies.fire = true
+			supplies.wood -= 1
+		elif supplies.wood >= 3:
+			supplies.shelter = true
+			supplies.wood -= 3
+	supplies.water = mini(5, supplies.water+1+int(rain>.4))
+	if supplies.food > 0:
+		supplies.food -= 1
+		person.hunger = maxf(0.0,person.hunger-23.0)
+	else:
+		person.hunger = minf(100.0,person.hunger+15.0)
+	supplies.water -= 1
+	person.health = clampf(person.health+(1.0 if person.hunger < 55.0 else -2.0), 0.0, 100.0)
 
 static func daily(region: Dictionary,day: int,rain: float,temperature: float,rng: RandomNumberGenerator) -> void:
 	var live: Array=region.people.filter(func(p): return p.alive)

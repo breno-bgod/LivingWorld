@@ -4,6 +4,7 @@ const Chronicle=preload("res://scripts/life/chronicle.gd")
 const Goals=preload("res://scripts/life/goals.gd")
 const Relationships=preload("res://scripts/life/relationships.gd")
 const Memory=preload("res://scripts/social_memory.gd")
+const Talk = preload("res://scripts/life/conversation.gd")
 static func create(region: Dictionary,age: float,sex: int,career: String,parents: Array,rng: RandomNumberGenerator,day: int) -> Dictionary:
 	var id: int=region.people.size()
 	var p: Dictionary={"id":id,"uid":region.id+":"+str(id),"name":region.names[id%region.names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"parents":parents.duplicate(),"partner":-1,"due":-1,"pregnancy_partner":-1,"last_birth":day-600,"alive":true,"money":0 if age==0.0 else 12,"health":100.0,"hunger":0.0,"happiness":70.0,"education":0.0,"ill":false,"home_slot":id%region.lots.size(),"task":"descanso","courtship":0,"candidate":-1,"goal":"Construir uma vida estável","goal_progress":0.0}
@@ -65,6 +66,7 @@ static func seed_frontier(region: Dictionary, terrain, day: int, number: int) ->
 	rng.seed = region.seed
 	for i in range(number):
 		var person := create(region,25.0+float(i*7%34),i%2,"coletor",[],rng,day)
+		Talk.seed(person, rng)
 		if i == number-1:
 			for attempt in range(28):
 				var turn := rng.randf_range(0.0,TAU)

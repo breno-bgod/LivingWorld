@@ -38,7 +38,7 @@ func setup(world, ui) -> void:
 	column.add_child(tabs)
 
 	var projects := page("Obras")
-	var icons := {"shelter": "village", "garden": "leaf", "road": "stone", "bridge": "board", "workshop": "axe"}
+	var icons := {"shelter": "village", "garden": "leaf", "road": "stone", "bridge": "board", "workshop": "axe", "fire": "torch"}
 	for kind in Works.TYPES:
 		var spec: Dictionary = Works.TYPES[kind]
 		var card := PanelContainer.new()
