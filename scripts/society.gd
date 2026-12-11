@@ -13,6 +13,8 @@ const LifeGoals=preload("res://scripts/life/goals.gd")
 const Chronicle=preload("res://scripts/life/chronicle.gd")
 const Teaching=preload("res://scripts/life/teaching.gd")
 const NameGenerator=preload("res://scripts/life/name_generator.gd")
+const Tiger=preload("res://scripts/ecosystem/tiger.gd")
+const DecisionFilter=preload("res://scripts/life/decision_filter.gd")
 const LifeRelationships=preload("res://scripts/life/relationships.gd")
 var life:=LifeEngine.new()
 const FamilyEngine=preload("res://scripts/family/engine.gd")
@@ -76,9 +78,13 @@ var names = ["Ana","Bento","Clara","Davi","Eva","Félix","Helena","Ivo","Lia","M
 # "floresta" na 2ª vila); used_names evita duplicar nome completo.
 var tribe_key: String = "central"
 var used_names: Dictionary = {}
+# Fase 8 (Fase 5): estado do tigre (visitas a cada ~30 dias). Não há
+# tigre com corpo no mapa — a visita é um evento abstrato (ver daily()).
+var tiger_state: Dictionary = {}
 
 func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int,enable_vat: bool = true) -> void:
 	terrain=t
+	tiger_state=Tiger.initial_state()
 	forest=f
 	center=p
 	life_seed=seed_value
@@ -372,6 +378,16 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 	family.daily(self,day)
 	life.daily(self,day)
 	sandbox.apply_policy()
+	# Fase 8 (Fase 5): visita do tigre — evento abstrato, sem tigre com
+	# corpo no mapa. A cada ~30 dias um tigre ronda a vila; os
+	# moradores sobrevivem e desbloqueiam "armas_brancas" nível 0, e o
+	# estágio de armas da vila sobe (mãos -> espadas -> escudos ->
+	# armas de fogo/magia). Não há morte nem luta real aqui.
+	if frontier == null and not tiger_state.is_empty() and Tiger.should_visit(tiger_state, day):
+		var attack: Dictionary = Tiger.record_attack(tiger_state, day, true)
+		events.append("Um tigre rondou a vila. Os moradores começaram a se preparar: " + String(attack.get("stage_name", "")) + ".")
+		for p in live:
+			DecisionFilter.apply_trigger(p, "vila_atacada", day)
 
 func plot_clear(at: Vector3) -> bool:
 	if economy.reserves_plot(at): return false
