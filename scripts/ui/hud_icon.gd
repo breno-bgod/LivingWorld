@@ -30,6 +30,20 @@ func _draw() -> void:
 	var pixel := minf(size.x, size.y) / 32.0
 	draw_set_transform((size - Vector2.ONE * pixel * 32.0) * .5, 0.0, Vector2.ONE * pixel)
 	match symbol:
+		"wear_head":
+			fill([4,18,7,10,13,5,20,5,26,10,28,19,25,26,19,26,19,17,10,17,10,22,4,22], tint)
+		"wear_armor", "wear_torso":
+			fill([11,5,14,9,18,9,21,5,28,10,25,17,22,15,22,28,10,28,10,15,7,17,4,10], tint)
+			if symbol == "wear_armor":
+				line([12,15,16,19,20,15], 1.7)
+				draw_line(Vector2(12,22), Vector2(20,22), SHADOW, 1.4, true)
+		"wear_legs":
+			fill([8,5,24,5,25,27,18,27,16,14,14,27,7,27], tint)
+		"wear_gloves":
+			fill([8,26,7,17,4,13,6,10,11,14,11,5,15,5,16,12,18,4,21,5,21,13,24,9,27,11,23,22,22,27], tint)
+		"wear_boots":
+			fill([10,4,21,4,21,17,26,20,28,20,28,27,6,27,6,21,10,17], tint)
+			draw_line(Vector2(7,24), Vector2(26,24), SHADOW, 1.5, true)
 		"axe":
 			line([8,26,21,8], 3.4)
 			fill([13,8,19,4,26,9,26,14,20,15,18,11], tint)

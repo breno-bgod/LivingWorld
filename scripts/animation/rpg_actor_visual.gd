@@ -6,6 +6,7 @@ const Clothing = preload("res://scripts/animation/rpg_clothing_mesh.gd")
 const WetShader = preload("res://shaders/character_wet.gdshader")
 const Geo = preload("res://scripts/geometry.gd")
 const BodyActions = preload("res://scripts/animation/body_actions.gd")
+const Items = preload("res://scripts/inventory/item_catalog.gd")
 const GearProps = preload("res://scripts/inventory/prop_models.gd")
 const WorkPose = preload("res://scripts/animation/rpg_work_pose.gd")
 const SCALE := .625
@@ -36,8 +37,10 @@ var body_size := 1.0
 var target_yaw := 0.0
 var carried_hand: Node3D
 var carried_shield: Node3D
-var carried_armor: Node3D
 var inventory_hand := ""
+var inventory_shield := ""
+var appearance: Array
+var mesh_key := ""
 var axe: Node3D
 var hammer: Node3D
 var rod: Node3D
@@ -68,14 +71,9 @@ func setup(shirt: Color, skin: Color, hair: Color, style: int, sex: int, age_gro
 	animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	animation.add_animation_library(&"universal", Universal)
 
-	var key := "%s/%s/%s/%d/%d/%d" % [shirt.to_html(), skin.to_html(), hair.to_html(), style, sex, age_group]
-	if not skins.has(key):
-		skins[key] = Clothing.new().build(skeleton, shirt, skin, hair, style, sex, age_group)
-		if skins.size() > 64:
-			skins.erase(skins.keys().front())
+	appearance = [shirt,skin,hair,style,sex,age_group]
 	model = MeshInstance3D.new()
 	model.name = "HandcraftedClothes"
-	model.mesh = skins[key]
 	model.skin = skeleton.create_skin_from_rest_transforms()
 	model.skeleton = NodePath("..")
 	model.custom_aabb = AABB(Vector3(-143, -20, -95), Vector3(286, 325, 190))
@@ -84,6 +82,7 @@ func setup(shirt: Color, skin: Color, hair: Color, style: int, sex: int, age_gro
 	material.set_shader_parameter("use_mesh_colors", true)
 	model.material_override = material
 	skeleton.add_child(model)
+	update_clothing({})
 
 	right_upper = skeleton.find_bone("B_R_UpperArm")
 	left_upper = skeleton.find_bone("B_L_UpperArm")
@@ -289,23 +288,42 @@ func adjust_floor(terrain, floor_height: Callable, airborne: bool, dt: float) ->
 	position.y = lift if lift > position.y else lerpf(position.y, lift, 1.0 - exp(-14.0 * dt))
 
 func set_inventory_gear(equipped: Dictionary) -> void:
-	for prop in [carried_hand, carried_shield, carried_armor]:
-		if is_instance_valid(prop):
-			skeleton.remove_child(prop)
-			prop.queue_free()
-	inventory_hand = equipped.get("hand", "")
-	carried_hand = mount_item(inventory_hand, 63.0, -PI*.5)
-	carried_shield = mount_item(equipped.get("shield", ""), 81.0, 0.0)
-	carried_armor = null
-	if equipped.get("armor", "") == "Armadura de couro":
-		carried_armor = Node3D.new()
-		skeleton.add_child(carried_armor)
-		var chest_piece := Geo.box(carried_armor, Vector3(0, -5, -11), Vector3(31, 25, 4), Color("#89634d"))
-		Geo.pixel_surface(chest_piece, Color("#89634d"), 1)
-		Geo.box(carried_armor, Vector3(0, -16, -13), Vector3(30, 5, 3), Color("#61463a"))
-		for x in [-9.0, 9.0]:
-			Geo.box(carried_armor, Vector3(x, 4, -14), Vector3(3.7, 14, 2), Color("#b58d64"))
+	update_clothing(equipped)
+	var hand := String(equipped.get("hand",""))
+	var shield := String(equipped.get("shield",""))
+	if hand != inventory_hand:
+		inventory_hand = hand
+		carried_hand = swap_prop(carried_hand, hand, 63.0, -PI*.5)
+	if shield != inventory_shield:
+		inventory_shield = shield
+		carried_shield = swap_prop(carried_shield, shield, 81.0, 0.0)
 	update_inventory_pose(null, Vector3.FORWARD, "idle", false)
+
+func update_clothing(equipped: Dictionary) -> void:
+	var outfit := {}
+	var pieces := PackedStringArray()
+	for slot in Items.GARMENT_SLOTS:
+		var item := String(equipped.get(slot,""))
+		var data: Dictionary = Items.EQUIPMENT.get(item,{})
+		if data.get("slot","") == slot:
+			outfit[slot] = data
+		pieces.append(item if outfit.has(slot) else "")
+	var key := str(appearance)+"/"+"/".join(pieces)
+	if key == mesh_key:
+		return
+	if not skins.has(key):
+		skins[key] = Clothing.new().build(skeleton, appearance[0], appearance[1], appearance[2],
+			appearance[3], appearance[4], appearance[5], outfit)
+		if skins.size() > 64:
+			skins.erase(skins.keys().front())
+	model.mesh = skins[key]
+	mesh_key = key
+
+func swap_prop(previous: Node3D, item: String, size_factor: float, tilt: float) -> Node3D:
+	if is_instance_valid(previous):
+		skeleton.remove_child(previous)
+		previous.queue_free()
+	return mount_item(item, size_factor, tilt)
 
 func mount_item(item: String, scale_factor: float, tilt: float) -> Node3D:
 	var mesh := GearProps.model(item)
@@ -333,8 +351,6 @@ func update_inventory_pose(tool: Node3D, axis: Vector3, activity: String, carryi
 		carried_shield.position = hand_position(0) + Vector3(-13, 7, -6)
 		carried_shield.rotation.y = PI + .24
 		carried_shield.visible = not carrying and activity not in ["swim", "dive", "fish"]
-	if is_instance_valid(carried_armor):
-		carried_armor.position = chest_point()
 
 func update_gear(tool: Node3D, axis: Vector3) -> void:
 	axe.visible = tool == axe

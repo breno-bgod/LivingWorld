@@ -3,14 +3,29 @@ extends RefCounted
 const Survival = preload("res://scripts/player_survival.gd")
 const Armory = preload("res://assets/third_party/admurins_freebies/Icons/Freebies_Icons_Armory.png")
 const CATEGORIES := ["Tudo", "Alimentos", "Ferramentas", "Equipamento", "Materiais", "Móveis"]
-const GEAR_SLOTS := {"hand": "Mão", "shield": "Escudo", "armor": "Armadura"}
+const GEAR_SLOTS := {
+	"head": "Cabeça", "torso": "Roupa", "armor": "Peitoral", "legs": "Pernas",
+	"gloves": "Mãos", "boots": "Pés", "hand": "Mão principal", "shield": "Escudo",
+}
+const GARMENT_SLOTS := ["head", "torso", "armor", "legs", "gloves", "boots"]
 const EQUIPMENT := {
 	"Machado de lenhador": {"slot":"hand", "action":"chop", "label":"Machado"},
 	"Picareta": {"slot":"hand", "action":"gather", "label":"Picareta"},
 	"Vara de pesca": {"slot":"hand", "action":"fish", "label":"Vara"},
 	"Espada curta": {"slot":"hand", "action":"fight", "label":"Espada"},
 	"Escudo de madeira": {"slot":"shield", "armor":.22, "label":"Escudo"},
-	"Armadura de couro": {"slot":"armor", "armor":.28, "label":"Armadura"},
+	"Armadura de couro": {"slot":"armor", "armor":.28, "label":"Armadura", "cut":1, "dye":Color("#995c45")},
+	"Peitoral reforçado": {"slot":"armor", "armor":.34, "label":"Peitoral", "cut":2, "dye":Color("#596862")},
+	"Túnica do viajante": {"slot":"torso", "label":"Túnica", "cut":1, "dye":Color("#47796a")},
+	"Casaco de trilha": {"slot":"torso", "label":"Casaco", "cut":2, "dye":Color("#ac6848")},
+	"Calças de campo": {"slot":"legs", "label":"Calças", "cut":1, "dye":Color("#97805d")},
+	"Calças reforçadas": {"slot":"legs", "armor":.08, "label":"Reforçadas", "cut":2, "dye":Color("#6d5876")},
+	"Capuz de linho": {"slot":"head", "label":"Capuz", "cut":1, "dye":Color("#527f67")},
+	"Capacete de couro": {"slot":"head", "armor":.09, "label":"Capacete", "cut":2, "dye":Color("#925a36")},
+	"Luvas de linho": {"slot":"gloves", "label":"Luvas", "cut":1, "dye":Color("#d1aa76")},
+	"Manoplas de couro": {"slot":"gloves", "armor":.06, "label":"Manoplas", "cut":2, "dye":Color("#6f4538")},
+	"Botas de trilha": {"slot":"boots", "label":"Botas", "cut":1, "dye":Color("#8d5c40")},
+	"Botas altas": {"slot":"boots", "armor":.07, "label":"Botas altas", "cut":2, "dye":Color("#495a46")},
 }
 const FURNITURE := {
 	"Cama de madeira": Vector3(.86, .44, 1.52),
@@ -28,6 +43,17 @@ const RECIPES := {
 	"Espada curta": {"needs":{"Madeira":1,"Pedra":2,"Ferramentas":1},"workshop":true},
 	"Escudo de madeira": {"needs":{"Madeira":3,"Erva":1}},
 	"Armadura de couro": {"needs":{"Couro":3,"Erva":2},"workshop":true},
+	"Peitoral reforçado": {"needs":{"Couro":4,"Madeira":3,"Ferramentas":1},"workshop":true},
+	"Túnica do viajante": {"needs":{"Erva":3}},
+	"Casaco de trilha": {"needs":{"Erva":4,"Couro":1}},
+	"Calças de campo": {"needs":{"Erva":3}},
+	"Calças reforçadas": {"needs":{"Erva":2,"Couro":2}},
+	"Capuz de linho": {"needs":{"Erva":2}},
+	"Capacete de couro": {"needs":{"Couro":2,"Erva":1}},
+	"Luvas de linho": {"needs":{"Erva":2}},
+	"Manoplas de couro": {"needs":{"Couro":2,"Erva":1}},
+	"Botas de trilha": {"needs":{"Couro":1,"Erva":2}},
+	"Botas altas": {"needs":{"Couro":2,"Erva":2}},
 	"Sopa de hortaliças": {"needs":{"Hortaliças":2}},
 	"Mesa de madeira": {"needs":{"Madeira":5}},
 	"Banco de madeira": {"needs":{"Madeira":3}},
@@ -56,7 +82,7 @@ static func group(item: String) -> String:
 	if FURNITURE.has(item):
 		return "Móveis"
 	if EQUIPMENT.has(item):
-		return "Equipamento" if item in ["Espada curta", "Escudo de madeira", "Armadura de couro"] else "Ferramentas"
+		return "Ferramentas" if EQUIPMENT[item].get("action","") in ["chop","gather","fish"] else "Equipamento"
 	return "Ferramentas" if item == "Ferramentas" else "Materiais"
 
 static func icon(item: String) -> Texture2D:
@@ -73,6 +99,9 @@ static func icon(item: String) -> Texture2D:
 	return null
 
 static func glyph(item: String) -> String:
+	var slot: String = EQUIPMENT.get(item,{}).get("slot","")
+	if slot in GARMENT_SLOTS:
+		return "wear_"+slot
 	match item:
 		"Madeira": return "wood"
 		"Tábua", "Tábuas", "Mesa de madeira", "Banco de madeira": return "board"

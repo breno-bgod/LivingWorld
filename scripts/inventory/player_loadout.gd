@@ -42,7 +42,7 @@ func protection(bag: Dictionary) -> float:
 	for item in equipped.values():
 		if int(bag.get(item, 0)) > 0:
 			value += float(Items.EQUIPMENT.get(item, {}).get("armor", 0.0))
-	return value
+	return minf(.75,value)
 
 func snapshot() -> Dictionary:
 	return {"equipped":equipped.duplicate(), "shortcuts":shortcuts.duplicate()}

@@ -1,7 +1,7 @@
 extends VBoxContainer
 
 const Profile = preload("res://scripts/life/player_profile.gd")
-const Visual = preload("res://scripts/animation/rpg_actor_visual.gd")
+const Preview = preload("res://scripts/ui/character_preview.gd")
 signal completed(profile: Dictionary)
 
 var profile := Profile.blank()
@@ -11,17 +11,18 @@ var rank_buttons := {}
 var points_label: Label
 var summary: Label
 var origin_text: Label
-var preview_stage: Node3D
-var preview: Node3D
+var preview_panel: Preview
+var preview: Node3D:
+	get: return preview_panel.actor
 var preview_pending := false
-var preview_turn := 0.0
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
 	var layout := HBoxContainer.new()
 	layout.add_theme_constant_override("separation", 16)
 	add_child(layout)
-	build_preview(layout)
+	preview_panel = Preview.new()
+	layout.add_child(preview_panel)
 	var tabs := TabContainer.new()
 	tabs.size_flags_horizontal = SIZE_EXPAND_FILL
 	tabs.custom_minimum_size.y = 354
@@ -162,54 +163,6 @@ func submit() -> void:
 		return
 	completed.emit(profile.duplicate(true))
 
-func build_preview(parent: Control) -> void:
-	var column := VBoxContainer.new()
-	column.custom_minimum_size.x = 220
-	parent.add_child(column)
-	var surface := SubViewportContainer.new()
-	surface.custom_minimum_size = Vector2(220,292)
-	surface.stretch = true
-	column.add_child(surface)
-	var viewport := SubViewport.new()
-	viewport.own_world_3d = true
-	viewport.size = Vector2i(220,292)
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	surface.visibility_changed.connect(func():
-		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if surface.is_visible_in_tree() else SubViewport.UPDATE_DISABLED)
-	surface.add_child(viewport)
-	preview_stage = Node3D.new()
-	viewport.add_child(preview_stage)
-	var atmosphere := WorldEnvironment.new()
-	atmosphere.environment = Environment.new()
-	atmosphere.environment.background_mode = Environment.BG_COLOR
-	atmosphere.environment.background_color = Color("#493d32")
-	atmosphere.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	atmosphere.environment.ambient_light_color = Color("#f7e3ca")
-	atmosphere.environment.ambient_light_energy = .55
-	preview_stage.add_child(atmosphere)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-38,-24,0)
-	sun.light_energy = .8
-	preview_stage.add_child(sun)
-	var camera := Camera3D.new()
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 2.16
-	camera.position = Vector3(.20,1.12,-4.0)
-	preview_stage.add_child(camera)
-	camera.look_at(Vector3(0,.88,0))
-	camera.current = true
-	action(column, "Girar personagem", func():
-		preview_turn += PI*.25
-		if is_instance_valid(preview):
-			preview.rotation.y = preview_turn)
-
 func refresh_model() -> void:
 	preview_pending = false
-	if is_instance_valid(preview):
-		preview_stage.remove_child(preview)
-		preview.queue_free()
-	preview = Visual.new()
-	preview_stage.add_child(preview)
-	preview.setup(Color(Profile.SHIRTS[profile.shirt]), Color(Profile.SKIN[profile.skin]),
-		Color(Profile.HAIR[profile.hair]), Profile.clothing(profile), profile.body, 2, 1.0)
-	preview.rotation.y = preview_turn
+	preview_panel.show_character(profile)

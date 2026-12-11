@@ -4,14 +4,18 @@ const KenneyTheme = preload("res://scripts/ui/kenney_theme.gd")
 const InvSlot = preload("res://scripts/ui/inventory_slot.gd")
 const Items = preload("res://scripts/inventory/item_catalog.gd")
 const Loadout = preload("res://scripts/inventory/player_loadout.gd")
+const Preview = preload("res://scripts/ui/character_preview.gd")
 const TAB_CRAFT := "Fabricar"
+const TAB_EQUIPPED := "Equipados"
 
 var hud
 var shell: PanelContainer
 var scroll: ScrollContainer
 var tally: Label
 var gear_line: Label
+var preview: Preview
 var grid: GridContainer
+var filter_buttons: Dictionary = {}
 var empty: Label
 var feedback: Label
 var snapshot: Dictionary = {}
@@ -49,8 +53,9 @@ func setup(owner_ui, close: Callable) -> void:
 	filters.add_theme_constant_override("v_separation", 4)
 	content.add_child(filters)
 	var group := ButtonGroup.new()
-	for name in Items.CATEGORIES + [TAB_CRAFT]:
+	for name in Items.CATEGORIES + [TAB_EQUIPPED,TAB_CRAFT]:
 		var button: Button = hud.small_button(filters, name, select_tab.bind(name))
+		filter_buttons[name] = button
 		button.button_group = group
 		button.toggle_mode = true
 		button.set_pressed_no_signal(name == tab)
@@ -66,10 +71,18 @@ func setup(owner_ui, close: Callable) -> void:
 	content.add_child(feedback)
 	feedback.hide()
 
+	var wardrobe := HBoxContainer.new()
+	wardrobe.size_flags_vertical = SIZE_EXPAND_FILL
+	wardrobe.add_theme_constant_override("separation",12)
+	content.add_child(wardrobe)
+	preview = Preview.new()
+	preview.hide()
+	wardrobe.add_child(preview)
 	scroll = ScrollContainer.new()
+	scroll.size_flags_horizontal = SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	content.add_child(scroll)
+	wardrobe.add_child(scroll)
 	grid = GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -93,6 +106,7 @@ func setup(owner_ui, close: Callable) -> void:
 
 func select_tab(which: String) -> void:
 	tab = which
+	filter_buttons[tab].set_pressed_no_signal(true)
 	scroll.scroll_vertical = 0
 	feedback.hide()
 	refresh(hud.game.bag, true)
@@ -118,11 +132,21 @@ func refresh(bag: Dictionary, force: bool = false) -> void:
 			entries.append(str(key))
 	entries.sort()
 	tally.text = "%d unidades · %d tipos" % [units, entries.size()]
-	var slots_text := PackedStringArray()
-	for slot in Items.GEAR_SLOTS:
-		slots_text.append("%s: %s" % [Items.GEAR_SLOTS[slot], gear.get(slot, "vazio")])
-	gear_line.text = "   ·   ".join(slots_text)
-	if tab == TAB_CRAFT:
+	gear_line.text = "%d de %d espaços usados · %d%% de proteção em combate" % [
+		gear.size(), Items.GEAR_SLOTS.size(), roundi(100.0*hud.game.loadout.protection(bag))]
+	preview.visible = tab == TAB_EQUIPPED
+	if tab == TAB_EQUIPPED:
+		preview.show_character(hud.game.character_profile,gear)
+		for slot in Items.GEAR_SLOTS:
+			var item := String(gear.get(slot,""))
+			if not item.is_empty():
+				add_card(item,int(bag.get(item,0)))
+				continue
+			var placeholder: Label = hud.text_label(Items.GEAR_SLOTS[slot]+" · vazio",13,hud.MUTED)
+			placeholder.custom_minimum_size.y = 52
+			placeholder.size_flags_horizontal = SIZE_EXPAND_FILL
+			grid.add_child(placeholder)
+	elif tab == TAB_CRAFT:
 		for item in Items.RECIPES:
 			add_card(item, 0, recipe_label(item))
 		if hud.game.can_trade_inventory():
@@ -152,7 +176,7 @@ func recipe_label(item: String) -> String:
 	return " · ".join(costs)
 
 func layout_panel() -> void:
-	var width := minf(size.x-32.0, 820.0)
+	var width := minf(size.x-32.0, 880.0)
 	var height := minf(size.y-42.0, 585.0)
 	shell.offset_left = -width*.5
 	shell.offset_right = width*.5
@@ -168,6 +192,7 @@ func add_card(item: String, units: int, recipe: String = "") -> void:
 	card.custom_minimum_size.y = 52
 	card.size_flags_horizontal = SIZE_EXPAND_FILL
 	card.focus_mode = Control.FOCUS_NONE
+	card.tooltip_text = item if recipe.is_empty() else item+" · "+recipe
 	KenneyTheme.action(card, false)
 	grid.add_child(card)
 	var row := HBoxContainer.new()
@@ -195,16 +220,17 @@ func add_card(item: String, units: int, recipe: String = "") -> void:
 	item_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	caption.add_child(item_name)
 	var equipped: bool = hud.game.loadout.has_equipped(item, hud.game.bag)
-	if not recipe.is_empty() or equipped:
-		var detail: Label = hud.text_label(recipe if not recipe.is_empty() else "Equipado", 11, hud.MUTED)
+	if not recipe.is_empty() or Items.EQUIPMENT.has(item):
+		var detail: Label = hud.text_label(recipe if not recipe.is_empty() else gear_detail(item,equipped), 11, hud.MUTED)
 		detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		caption.add_child(detail)
 	var action := ""
 	if not recipe.is_empty():
 		action = "Fabricar"
 	else:
-		var amount: Label = hud.text_label(str(units), 14, hud.GOLD)
-		row.add_child(amount)
+		if tab != TAB_EQUIPPED:
+			var amount: Label = hud.text_label(str(units), 14, hud.GOLD)
+			row.add_child(amount)
 		if Items.is_food(item):
 			action = "Beber" if item == "Água" else "Comer"
 		elif Items.EQUIPMENT.has(item):
@@ -215,6 +241,13 @@ func add_card(item: String, units: int, recipe: String = "") -> void:
 		var use: Button = hud.small_button(row, action, on_card_action.bind(item, not recipe.is_empty()))
 		use.size_flags_vertical = SIZE_SHRINK_CENTER
 		use.add_theme_font_size_override("font_size", 12)
+
+func gear_detail(item: String, equipped: bool) -> String:
+	var gear: Dictionary = Items.EQUIPMENT[item]
+	var detail := String(Items.GEAR_SLOTS[gear.slot])
+	if gear.get("armor",0.0) > 0.0:
+		detail += " · %d%% proteção" % roundi(gear.armor*100.0)
+	return detail+" · Equipado" if equipped and tab != TAB_EQUIPPED else detail
 
 func on_card_action(item: String, crafting: bool) -> void:
 	if crafting:
