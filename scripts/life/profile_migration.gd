@@ -6,12 +6,14 @@ extends RefCounted
 ## antigo nunca ganharia os campos de conhecimento da Fase 3
 ## (unlocked_libraries, library_levels, skills_learned, title...).
 ##
-## Solução: rodar migrate_person() ANTES de Profile.ensure() — no setup
-## da vila e no carregamento do save (ver o hook em
-## docs/livingworld-fase4-mestre-ensinar.md). A migração só ADICIONA os
-## campos que faltam e sobe version para 2. Nada do que já existe
-## (traits, region_id, goals, biography, contacts, skills) é apagado
-## ou sobrescrito.
+## Solução: rodar migrate_person() DEPOIS de Profile.ensure() — no
+## register() de scripts/life/engine.gd (Fase 8). Antes, ensure()
+## recriava a ficha do zero quando version != 1 e apagava a migração;
+## e ensure() agora retorna cedo também para version >= 2, então
+## registrar de novo não apaga os campos de conhecimento. A migração
+## só ADICIONA os campos que faltam e sobe version para 2. Nada do
+## que já existe (traits, region_id, goals, biography, contacts,
+## skills) é apagado ou sobrescrito.
 
 const Knowledge = preload("res://scripts/life/knowledge.gd")
 

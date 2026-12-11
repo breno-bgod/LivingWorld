@@ -4,6 +4,7 @@ const Needs=preload("res://scripts/life/needs.gd")
 const Goals=preload("res://scripts/life/goals.gd")
 const Chronicle=preload("res://scripts/life/chronicle.gd")
 const DecisionBridge=preload("res://scripts/life/decision_bridge.gd")
+const ProfileMigration=preload("res://scripts/life/profile_migration.gd")
 const Relationships=preload("res://scripts/life/relationships.gd")
 const SpatialIndex=preload("res://scripts/life/spatial_index.gd")
 const Memory=preload("res://scripts/social_memory.gd")
@@ -91,6 +92,11 @@ func weather_batch(people: Array,dt: float,observer: Vector3,radius: float,overv
 
 func register(person: Dictionary,seed_value: int,day: int) -> void:
 	Profile.ensure(person,seed_value,day)
+	# Fase 8 (Fase 4): a migração roda DEPOIS de ensure() — ensure()
+	# recria a ficha do zero quando version != 1, então migrar antes
+	# seria apagado. Saves antigos (v1) ganham os campos de
+	# conhecimento e sobem para version 2.
+	ProfileMigration.migrate_person(person)
 	Chronicle.observe(person,day)
 	Goals.review(person,day)
 
