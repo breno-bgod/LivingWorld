@@ -34,6 +34,7 @@ var continent_dialog: AcceptDialog
 const Forest = preload("res://scripts/trees.gd")
 const Actor = preload("res://scripts/actor.gd")
 const Society = preload("res://scripts/society.gd")
+const CameraObserver = preload("res://scripts/camera_observer.gd")
 const Geo = preload("res://scripts/geometry.gd")
 const BuildingDistrict = preload("res://scripts/building_district.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
@@ -172,6 +173,11 @@ var loadout := preload("res://scripts/inventory/player_loadout.gd").new()
 var furnishings := preload("res://scripts/inventory/furnishings.gd").new()
 var ui_timer = 0.0
 var camera_overview = false
+# Fase 8 (câmera observadora): a simulação olha para o foco da câmera,
+# não para o jogador. Com a câmera livre ligada (tecla O), WASD move o
+# foco em vez do jogador; O volta ao jogador.
+var free_camera_enabled = false
+var free_camera_target := Vector3.ZERO
 var seed_value = 7241
 var rng = RandomNumberGenerator.new()
 var zoom = 18.0
@@ -303,7 +309,7 @@ func _ready() -> void:
 	continent.chronicles.capture_home(society,society.day)
 	refresh_entity_registry()
 	refresh_simulation_activity()
-	terrain.refresh_sectors(player.position,camera_overview)
+	terrain.refresh_sectors(observer_position(),camera_overview)
 	add_child(landscape_effects)
 	landscape_effects.setup(terrain, society.center, seed_value, forest)
 	local_lights=LocalLights.new()
@@ -325,7 +331,7 @@ func _ready() -> void:
 	reflection=WaterReflection.new()
 	add_child(reflection)
 	reflection.setup(terrain,atmosphere)
-	society.sync_visuals(player.position,npc_visual_radius(),camera_overview)
+	society.sync_visuals(observer_position(),npc_visual_radius(),camera_overview)
 	create_pixel_world()
 	create_ui()
 	if get_tree().current_scene == self: get_tree().set_auto_accept_quit(false)
@@ -336,8 +342,8 @@ func _ready() -> void:
 	update_ground_rain()
 	forest.update_visible(player.position)
 	flora.visible = not camera_overview
-	if flora.visible: flora.refresh(player.position)
-	ground_cover.refresh(player.position,camera_overview,forest.season)
+	if flora.visible: flora.refresh(observer_position())
+	ground_cover.refresh(observer_position(),camera_overview,forest.season)
 	contact_ao.sync(0.0,contact_ao_enabled,player.position,terrain,forest,society)
 	aquatic.refresh(player.position,false,true,detail_radius)
 
@@ -452,8 +458,26 @@ func scenery_occupies(point: Vector2, clearance: float) -> bool:
 			return true
 	return false
 
+# Fase 8: ponto que a simulação e a câmera observam neste frame.
+# Sem modo especial é o jogador; visão geral é o centro do mapa;
+# câmera livre é o alvo solto (ver scripts/camera_observer.gd).
+func observer_position() -> Vector3:
+	return CameraObserver.focus_position(player.position, free_camera_enabled, free_camera_target, camera_overview)
+
+func toggle_free_camera() -> void:
+	free_camera_enabled = not free_camera_enabled
+	if free_camera_enabled:
+		free_camera_target = player.position
+		status.text = "Câmera livre (tecla O volta ao jogador)."
+	else:
+		status.text = "Câmera no jogador."
+
 func update_camera(dt: float) -> void:
-	var target=player.position+Vector3(0,.9,0)
+	if free_camera_enabled:
+		var move := Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
+		if move.length() > 0:
+			free_camera_target = CameraObserver.move_free_target(free_camera_target, move.normalized(), dt)
+	var target=observer_position()+Vector3(0,.9,0)
 	if camera_overview:
 		target=Vector3(512,0,512)
 		camera.size=1100.
@@ -478,6 +502,9 @@ func _physics_process(dt: float) -> void:
 		var keyboard=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
 		if keyboard.length()>0: v=keyboard.normalized()
 	else: v=Vector2.ZERO
+	# Fase 8: com a câmera livre ligada, WASD move o foco da câmera
+	# (em update_camera), não o jogador.
+	if free_camera_enabled: v=Vector2.ZERO
 	refresh_simulation_activity(false)
 	var sim_dt=dt*rate
 	world_time+=sim_dt
@@ -519,7 +546,7 @@ func _physics_process(dt: float) -> void:
 		if hit_wall: body_actions.trip(player.facing)
 	player.position.x=clampf(player.position.x,2,1022)
 	player.position.z=clampf(player.position.z,2,1022)
-	terrain.refresh_sectors(player.position,camera_overview)
+	terrain.refresh_sectors(observer_position(),camera_overview)
 	var now_depth: float=terrain.walking_depth(player.position.x,player.position.z)
 	var ground := base_height(player.position.x, player.position.z)
 	if now_depth < .45:
@@ -581,7 +608,7 @@ func _physics_process(dt: float) -> void:
 	mass_metrics.record("player_world",Time.get_ticks_usec()-stage_start)
 	stage_start=Time.get_ticks_usec()
 	forest.simulate(sim_dt)
-	if campaign != null or continent.scheduler.home_active(): society.simulate(sim_dt,clock/60.,player.position,storm,npc_visual_radius()+12.0,camera_overview)
+	if campaign != null or continent.scheduler.home_active(): society.simulate(sim_dt,clock/60.,observer_position(),storm,npc_visual_radius()+12.0,camera_overview)
 	else: processing_manager.begin_tick()
 	mass_metrics.record("residents",Time.get_ticks_usec()-stage_start)
 	stage_start=Time.get_ticks_usec()
@@ -606,8 +633,8 @@ func _physics_process(dt: float) -> void:
 	mass_metrics.record("streaming",Time.get_ticks_usec()-stage_start)
 	stage_start=Time.get_ticks_usec()
 	flora.visible = not camera_overview
-	if flora.visible: flora.refresh(player.position)
-	continent.tick(player.position,dt,camera_overview,clock/60.0,clampf(solar_energy,.12,1.0))
+	if flora.visible: flora.refresh(observer_position())
+	continent.tick(observer_position(),dt,camera_overview,clock/60.0,clampf(solar_energy,.12,1.0))
 	sun_shafts.sync(dt,world_time,player.position,solar_direction,sun.light_color,solar_energy,fog_strength,storm,shaft_mode,camera_overview,detail_radius)
 	local_lights.sync(dt,world_time,player.position,player.facing,solar_energy,rain_amount,storm,local_light_mode,torch_enabled,camera_overview,shadow_mode==2)
 	contact_ao.sync(dt,contact_ao_enabled and not camera_overview,player.position,terrain,forest,society)
@@ -2133,6 +2160,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_M: toggle_exploration()
 			KEY_I,KEY_ESCAPE: toggle_menu()
 			KEY_V: toggle_village()
+			KEY_O: toggle_free_camera()
 			KEY_B: toggle_backpack()
 
 func show_life_profile(person: Dictionary) -> String:
