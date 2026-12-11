@@ -1,7 +1,11 @@
 extends Node3D
 
 const GrassAtlas = preload("res://scripts/grass_atlas.gd")
+const ForestDensity = preload("res://scripts/forest_density.gd")
 const CAPACITY := 1600
+# Fase 8 (Fase 6): capacidade real da grama. Com DENSE_FOREST_ENABLED
+# desligado (padrão) vale 1600/25 m, igual a antes; ligado, 6000/40 m.
+var grass_capacity: int = CAPACITY
 var terrain
 var seed_value: int
 var grass: MultiMeshInstance3D
@@ -20,6 +24,12 @@ var grass_step_time := -1000.0
 func setup(ground: Node3D, seed_number: int) -> void:
 	terrain = ground
 	seed_value = seed_number
+	# Fase 8 (Fase 6): grama densa só com a chave ligada; desligada,
+	# grass_settings() devolve os valores atuais (1600, 25).
+	var settings: Dictionary = ForestDensity.grass_settings()
+	grass_capacity = int(settings.get("capacity", CAPACITY))
+	grass_radius = int(settings.get("radius", 25))
+	grass_budget = grass_capacity
 	var st=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Two crossed, subdivided cards; roots fixed and tips bend smoothly.
@@ -38,7 +48,7 @@ func setup(ground: Node3D, seed_number: int) -> void:
 	mm.use_colors=true
 	mm.use_custom_data=true
 	mm.mesh=st.commit()
-	mm.instance_count=CAPACITY
+	mm.instance_count=grass_capacity
 	grass.multimesh=mm
 	grass_material=ShaderMaterial.new()
 	grass_material.shader=preload("res://shaders/grass.gdshader")
@@ -134,7 +144,7 @@ func invalidate() -> void:
 
 func set_detail(fog: float, reduce: bool) -> void:
 	var radius := clampi(roundi(lerpf(25.0,18.0,fog)),18,25) if reduce else 25
-	var budget := mini(CAPACITY,roundi(lerpf(float(CAPACITY),850.0,fog)/100.0)*100) if reduce else CAPACITY
+	var budget := mini(grass_capacity,roundi(lerpf(float(grass_capacity),850.0,fog)/100.0)*100) if reduce else grass_capacity
 	if grass_radius!=radius or grass_budget!=budget:
 		grass_radius=radius
 		grass_budget=budget

@@ -16,6 +16,7 @@ const CrownShader = preload("res://shaders/tree_crown.gdshader")
 var bark_materials: Dictionary={}
 var leaf_materials: Dictionary={}
 const SurfaceSupport = preload("res://scripts/surface_support.gd")
+const ForestDensity = preload("res://scripts/forest_density.gd")
 var terrain
 var records: Array = []
 var shown: Dictionary = {}
@@ -64,14 +65,27 @@ func setup(t: Node3D,seed_number: int) -> void:
 	terrain = t
 	seed_value = seed_number
 	rng.seed = seed_number
-	for i in range(3000):
-		if records.size()>=1150: break
-		var x = rng.randf()*1024
-		var z = rng.randf()*1024
+	# Fase 8 (Fase 6): com DENSE_FOREST_ENABLED desligado (padrão), o
+	# sorteio é exatamente o de antes — 3000 tentativas uniformes, teto
+	# 1150, floresta 100% / campo 14%. Ligado, sorteia em manchas.
+	var cap: int = ForestDensity.tree_cap()
+	var tries: int = ForestDensity.TREE_TRIES if ForestDensity.DENSE_FOREST_ENABLED else 3000
+	for i in range(tries):
+		if records.size()>=cap: break
+		var point: Vector2
+		if ForestDensity.DENSE_FOREST_ENABLED:
+			point = ForestDensity.clustered_position(rng,seed_number)
+		else:
+			point = Vector2(rng.randf()*1024,rng.randf()*1024)
+		var x: float = point.x
+		var z: float = point.y
 		var b = terrain.biome(x,z)
 		if terrain.village_path(x,z) > 0.05 or Vector2(x,z).distance_to(terrain.VILLAGE) < 17.5: continue
-		if b=="forest" or (b=="field" and rng.randf()<.14):
-			records.append({"id":records.size(),"x":x,"z":z,"age":rng.randf_range(2,65),"species":rng.randi_range(0,2),"health":100.0,"water":terrain.wet(x,z),"state":"alive","direction":Vector2.RIGHT,"angle":0.0,"broken":0,"death":-1})
+		if ForestDensity.DENSE_FOREST_ENABLED:
+			if not ForestDensity.should_spawn_tree(x,z,b,rng,seed_number): continue
+		elif not (b=="forest" or (b=="field" and rng.randf()<.14)):
+			continue
+		records.append({"id":records.size(),"x":x,"z":z,"age":rng.randf_range(2,65),"species":rng.randi_range(0,2),"health":100.0,"water":terrain.wet(x,z),"state":"alive","direction":Vector2.RIGHT,"angle":0.0,"broken":0,"death":-1})
 
 func tree_height(t: Dictionary) -> float:
 	return .45+9.2*(1.-exp(-t.age/17.))
@@ -462,7 +476,7 @@ func daily(new_day: int, rain: float, temp: float,scope: Variant=null) -> void:
 				t.state="dead"
 				t.death=day
 				remove_visual(t.id)
-			elif season==0 and t.age>12 and t.health>80 and rng.randf()<.00016 and records.size()+babies.size()<2000:
+			elif season==0 and t.age>12 and t.health>80 and rng.randf()<.00016 and records.size()+babies.size()<ForestDensity.tree_cap():
 				var x=t.x+rng.randf_range(-12,12)
 				var z=t.z+rng.randf_range(-12,12)
 				if x>2 and z>2 and x<1022 and z<1022 and terrain.depth(x,z)<.05:
