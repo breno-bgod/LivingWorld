@@ -109,22 +109,18 @@ func run() -> void:
 	lot.set_meta("ruined",false)
 	Geo.show_house_phase(lot,3)
 	await process_frame
-	var facade := lot.get_node_or_null("IllustratedHouse") as MeshInstance3D
-	check(facade!=null and facade.visible,"completed illustrated facade")
+	var shell: Array = lot.get_children().filter(func(piece):
+		return piece is MeshInstance3D and piece.get_meta("house_shell",false))
+	var roof: Array = shell.filter(func(piece): return piece.get_meta("roof",false))
+	check(shell.size()>8 and not roof.is_empty() and roof.all(func(piece): return piece.visible),
+		"completed house has a visible physical shell")
 	Geo.update_house_occlusion(lot,lot.global_position+Vector3(0,.1,0))
-	check(lot.get_meta("viewer_inside",false) and not facade.visible,"interior cutaway")
+	check(lot.get_meta("viewer_inside",false) and roof.all(func(piece): return not piece.visible),
+		"interior cutaway hides the physical roof")
 	Geo.update_house_occlusion(lot,lot.global_position+Vector3(10,0,10))
-	check(facade.visible,"facade restored")
-	Geo.geometry_houses=true
-	Geo.show_house_phase(lot,3)
-	check(not facade.visible,"3D architecture default option")
-	var shell_count:=0
-	for child in lot.get_children():
-		if child is MeshInstance3D and child.visible and child.get_meta("house_shell",false): shell_count+=1
-	check(shell_count>8,"physical architectural shell visible")
-	Geo.geometry_houses=false
+	check(roof.all(func(piece): return piece.visible),"physical roof restored")
 	Geo.show_house_phase(lot,1)
-	check(not facade.visible,"construction phase")
+	check(roof.all(func(piece): return not piece.visible),"unfinished roof stays hidden")
 	var actor:=Actor.new()
 	root.add_child(actor)
 	actor.setup(true,25.0,Color("#4276a0"),false)
