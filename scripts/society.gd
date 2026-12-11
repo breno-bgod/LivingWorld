@@ -11,6 +11,7 @@ const LifeEngine=preload("res://scripts/life/engine.gd")
 const LifeNeeds=preload("res://scripts/life/needs.gd")
 const LifeGoals=preload("res://scripts/life/goals.gd")
 const Chronicle=preload("res://scripts/life/chronicle.gd")
+const Teaching=preload("res://scripts/life/teaching.gd")
 const LifeRelationships=preload("res://scripts/life/relationships.gd")
 var life:=LifeEngine.new()
 const FamilyEngine=preload("res://scripts/family/engine.gd")
@@ -661,6 +662,17 @@ func act(person: Dictionary, dt: float, observer: Vector3, sawyer: int) -> float
 			person.last_thanks = day
 			sandbox.remember(person,"Agradeci ao jogador pela ajuda.",1)
 			sandbox.news = "%s veio agradecer pela sua ajuda." % person.name
+			return reconsider(person)
+		"teach":
+			var student_id: int=person.get("decision_target",-1)
+			if student_id<0 or student_id>=people.size() or not people[student_id].alive: return reconsider(person)
+			var student: Dictionary=people[student_id]
+			if not is_instance_valid(student.actor): return reconsider(person)
+			var near: Vector3=student.actor.position
+			if not economy.dry(near): return reconsider(person)
+			if flat_distance(actor.position,near)>1.9:
+				return move(person,near,dt,1.65)
+			Teaching.teach_session(person,student,String(person.get("teach_skill","")),day)
 			return reconsider(person)
 		_:
 			if actor.position.distance_to(person.goal)<1.5 or rng.randf()<dt*.008:
