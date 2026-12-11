@@ -12,6 +12,7 @@ const LifeNeeds=preload("res://scripts/life/needs.gd")
 const LifeGoals=preload("res://scripts/life/goals.gd")
 const Chronicle=preload("res://scripts/life/chronicle.gd")
 const Teaching=preload("res://scripts/life/teaching.gd")
+const NameGenerator=preload("res://scripts/life/name_generator.gd")
 const LifeRelationships=preload("res://scripts/life/relationships.gd")
 var life:=LifeEngine.new()
 const FamilyEngine=preload("res://scripts/family/engine.gd")
@@ -69,6 +70,12 @@ var ruined_houses=0
 var day = 0
 var society_elapsed = 0.0
 var names = ["Ana","Bento","Clara","Davi","Eva","Félix","Helena","Ivo","Lia","Miguel","Nina","Otávio","Rosa"]
+# Fase 8 (Fase 1): nomes gerados (nome + sobrenome, sem número) em vez
+# da lista fixa de 13. "names" fica só como reserva histórica.
+# tribe_key escolhe o sobrenome da tribo ("central" na vila inicial,
+# "floresta" na 2ª vila); used_names evita duplicar nome completo.
+var tribe_key: String = "central"
+var used_names: Dictionary = {}
 
 func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int,enable_vat: bool = true) -> void:
 	terrain=t
@@ -145,7 +152,18 @@ func add_person(age: float,sex: int,career: String,parents: Array = []) -> void:
 		var crowded := people.any(func(other): return other.alive and other.actor.position.distance_squared_to(spot)<1.2)
 		if not crowded: break
 	a.setup(false,age,Color.from_hsv(rng.randf(),.43,.65),false)
-	var p={"id":id,"name":names[id%names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"alive":true,"partner":-1,"parents":parents,"due":-1,"last_birth":-600,"personality":rng.randf(),"vigor":rng.randf(),"education":0.,"hunger":0.,"thirst":0.,"energy":100.,"health":100.,"happiness":65.,"money":20.,"ill":false,"home":a.position,"actor":a,"target":{},"timer":0.,"task":"idle","memory":[],"goal":a.position}
+	# Fase 8 (Fase 1): nome + sobrenome gerados, sem sufixo numérico.
+	# Se o nome completo já existe na vila, tenta outro; em último
+	# caso diferencia pelo apelido da profissão, nunca por número.
+	var full_name: String=NameGenerator.full_name(rng,tribe_key)
+	var name_tries: int=0
+	while used_names.has(full_name) and name_tries<20:
+		full_name=NameGenerator.full_name(rng,tribe_key)
+		name_tries+=1
+	if used_names.has(full_name):
+		full_name=NameGenerator.display_name(full_name,career)
+	used_names[full_name]=true
+	var p={"id":id,"name":full_name,"age":age,"sex":sex,"career":career,"alive":true,"partner":-1,"parents":parents,"due":-1,"last_birth":-600,"personality":rng.randf(),"vigor":rng.randf(),"education":0.,"hunger":0.,"thirst":0.,"energy":100.,"health":100.,"happiness":65.,"money":20.,"ill":false,"home":a.position,"actor":a,"target":{},"timer":0.,"task":"idle","memory":[],"goal":a.position}
 	if frontier != null:
 		p["camp"] = people[parents[0]].get("camp",0) if not parents.is_empty() else 0
 	life.register(p,life_seed,day)
@@ -1078,4 +1096,8 @@ func restore_resident(person: Dictionary, appearance: Dictionary) -> void:
 	life.register(person,life_seed,day)
 	family.register(person)
 	commerce.register(person)
+	# Fase 8: nome restaurado do save também entra no controle de
+	# duplicatas, para um nascimento não gerar o mesmo nome completo.
+	if person.get("name","") != "":
+		used_names[String(person.name)] = true
 	people.append(person)

@@ -35,6 +35,7 @@ const Forest = preload("res://scripts/trees.gd")
 const Actor = preload("res://scripts/actor.gd")
 const Society = preload("res://scripts/society.gd")
 const CameraObserver = preload("res://scripts/camera_observer.gd")
+const Regions = preload("res://scripts/regions.gd")
 const Geo = preload("res://scripts/geometry.gd")
 const BuildingDistrict = preload("res://scripts/building_district.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
@@ -60,6 +61,10 @@ const ContactAO=preload("res://scripts/contact_ao.gd")
 @export var use_npc_vat: bool = true
 @export var skinned_characters := true
 @export var pixel_characters: bool = true
+# Fase 8 (Fase 2): 2ª vila DESLIGADA por padrão. O centro (682, 423)
+# não foi verificado no editor — pode estar em água ou morro.
+# Ligue no inspetor só depois de confirmar o terreno no Godot.
+@export var second_village_enabled: bool = false
 var terrain
 var forest
 const InventoryItems = preload("res://scripts/inventory/item_catalog.gd")
@@ -68,6 +73,7 @@ var character_profile := PlayerProfile.blank()
 var character_practice: Dictionary = {}
 var player
 var society
+var society2
 var building_district := BuildingDistrict.new()
 var building_catalog: AcceptDialog
 var camera: Camera3D
@@ -277,6 +283,11 @@ func _ready() -> void:
 		society.frontier = campaign
 	society.setup(terrain,forest,player.position,seed_value,use_npc_vat)
 	society.life.decision_time_budget_usec=maxi(0,decision_time_budget_usec)
+	# Fase 8 (Fase 2): 2ª vila, só se second_village_enabled estiver
+	# ligado no inspetor (padrão: desligado). Ver spawn_second_village()
+	# — o centro (682, 423) ainda não foi verificado no editor.
+	if second_village_enabled:
+		spawn_second_village()
 	processing_manager.budget_usec=maxi(0,optional_cpu_budget_usec)
 	society.life.processing_manager=processing_manager
 	society.life.virtual_time_budget_usec=maxi(0,virtual_time_budget_usec)
@@ -332,6 +343,7 @@ func _ready() -> void:
 	add_child(reflection)
 	reflection.setup(terrain,atmosphere)
 	society.sync_visuals(observer_position(),npc_visual_radius(),camera_overview)
+	if second_village_enabled and society2 != null: society2.sync_visuals(observer_position(),npc_visual_radius(),camera_overview)
 	create_pixel_world()
 	create_ui()
 	if get_tree().current_scene == self: get_tree().set_auto_accept_quit(false)
@@ -472,6 +484,32 @@ func toggle_free_camera() -> void:
 	else:
 		status.text = "Câmera no jogador."
 
+# Fase 8 (Fase 2): 2ª vila (Floresta/Silvas). ATENÇÃO — o centro
+# (682, 423) de scripts/regions.gd é uma proposta NÃO verificada no
+# editor: pode estar em água, morro ou floresta densa. Confirme no
+# Godot (terreno seco e plano, longe da vila inicial) antes de ligar
+# second_village_enabled. A 2ª vila usa o ramo de 13 moradores fixos
+# + 12 lenhadores, sobrenomes da tribo "floresta", e NÃO é salva no
+# save (WorldSave só restaura a vila inicial) — ao carregar, ela
+# reaparece do zero com a mesma seed.
+func spawn_second_village() -> void:
+	var centre2: Vector2 = Regions.second_village_center()
+	society2 = Society.new()
+	add_child(society2)
+	society2.skinned_residents = skinned_characters
+	society2.pixel_residents = pixel_characters and not skinned_characters
+	society2.tribe_key = "floresta"
+	society2.setup(terrain, forest, Vector3(centre2.x, terrain.height(centre2.x, centre2.y), centre2.y), seed_value + 1000, use_npc_vat)
+	society2.life.decision_time_budget_usec = maxi(0, decision_time_budget_usec)
+	society2.life.processing_manager = processing_manager
+	society2.life.virtual_time_budget_usec = maxi(0, virtual_time_budget_usec)
+	society2.fish_ecology = fish_ecology
+	for i in range(12):
+		society2.add_person(rng.randf_range(18.0, 55.0), i % 2, "lenhador")
+	for i in range(6, 8):
+		society2.build_house(i)
+		society2.houses[-1].set_meta("owner_id", i)
+
 func update_camera(dt: float) -> void:
 	if free_camera_enabled:
 		var move := Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
@@ -609,6 +647,7 @@ func _physics_process(dt: float) -> void:
 	stage_start=Time.get_ticks_usec()
 	forest.simulate(sim_dt)
 	if campaign != null or continent.scheduler.home_active(): society.simulate(sim_dt,clock/60.,observer_position(),storm,npc_visual_radius()+12.0,camera_overview)
+	if second_village_enabled and society2 != null: society2.simulate(sim_dt,clock/60.,observer_position(),storm,npc_visual_radius()+12.0,camera_overview)
 	else: processing_manager.begin_tick()
 	mass_metrics.record("residents",Time.get_ticks_usec()-stage_start)
 	stage_start=Time.get_ticks_usec()
@@ -1360,6 +1399,7 @@ func advance_day() -> void:
 		campaign.day_start(society,day,rainfall())
 	if campaign != null or not is_instance_valid(continent) or continent.scheduler.home_active():
 		society.daily(day, rainfall(), temperature())
+		if second_village_enabled and society2 != null: society2.daily(day, rainfall(), temperature())
 	salina.daily()
 	if is_instance_valid(continent):
 		var main: Dictionary={}
