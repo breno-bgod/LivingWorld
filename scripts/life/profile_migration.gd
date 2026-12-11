@@ -1,0 +1,50 @@
+extends RefCounted
+## LivingWorld — Migração da ficha do NPC v1 -> v2 (Fase 4).
+##
+## Problema (verificado em scripts/life/profile.gd): Profile.ensure()
+## retorna cedo quando person.life.version == 1, então um NPC de um save
+## antigo nunca ganharia os campos de conhecimento da Fase 3
+## (unlocked_libraries, library_levels, skills_learned, title...).
+##
+## Solução: rodar migrate_person() ANTES de Profile.ensure() — no setup
+## da vila e no carregamento do save (ver o hook em
+## docs/livingworld-fase4-mestre-ensinar.md). A migração só ADICIONA os
+## campos que faltam e sobe version para 2. Nada do que já existe
+## (traits, region_id, goals, biography, contacts, skills) é apagado
+## ou sobrescrito.
+
+const Knowledge = preload("res://scripts/life/knowledge.gd")
+
+const CURRENT_VERSION := 2
+
+
+## Migra uma pessoa. Devolve {"migrated": bool, "from_version": int}.
+static func migrate_person(person: Dictionary) -> Dictionary:
+	if not person.has("life") or not (person["life"] is Dictionary):
+		person["life"] = {"version": 1}
+	var life: Dictionary = person["life"]
+	var from_version: int = int(life.get("version", 0))
+	if from_version >= CURRENT_VERSION:
+		Knowledge.ensure_knowledge(person)
+		return {"migrated": false, "from_version": from_version}
+	# Garante os campos de conhecimento sem tocar no resto da ficha.
+	Knowledge.ensure_knowledge(person)
+	life["version"] = CURRENT_VERSION
+	return {"migrated": true, "from_version": from_version}
+
+
+## Migra todos os moradores de uma vila. Devolve {"migrated": int, "total": int}.
+static func migrate_people(people: Array) -> Dictionary:
+	var migrated := 0
+	for person in people:
+		if person is Dictionary:
+			if bool(migrate_person(person).get("migrated", false)):
+				migrated += 1
+	return {"migrated": migrated, "total": people.size()}
+
+
+## Versão da ficha de uma pessoa (0 = sem ficha, 1 = antiga, 2 = atual).
+static func version_of(person: Dictionary) -> int:
+	if not person.has("life") or not (person["life"] is Dictionary):
+		return 0
+	return int(person["life"].get("version", 0))
