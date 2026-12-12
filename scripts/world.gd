@@ -1151,7 +1151,7 @@ func combat_verb(verb: String) -> void:
 			attack_kind = verb
 			var timing := AnimalCombat.attack_timing(verb)
 			attack_contact = float(timing.contact)
-			var heading := player.facing
+			var heading: Vector3 = player.facing
 			if not lock_target.is_empty():
 				heading = (lock_target_point() - player.position)
 				heading.y = 0.0

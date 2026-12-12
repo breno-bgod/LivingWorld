@@ -14,6 +14,7 @@ var population:=Population.new()
 var visuals:=Visuals.new()
 var habitats: Dictionary={}
 var last_day:=0
+var home_point:=Vector2.ZERO
 var seed_value:=0
 var tick_clock:=0.0
 var tick_rng:=RandomNumberGenerator.new()
@@ -21,6 +22,7 @@ var last_attack_msec:=0
 const TICK_INTERVAL:=0.5
 func setup(terrain,regions: Dictionary,home: Vector2,seed_value: int,day: int,frontier: bool = false) -> void:
 	self.seed_value=seed_value
+	home_point=home
 	tick_rng.seed=seed_value+101
 	add_child(visuals)
 	visuals.terrain=terrain
@@ -65,7 +67,7 @@ func add_wild_habitats(terrain, regions: Dictionary, home: Vector2, seed_value: 
 func spawn_tiger(day: int) -> Dictionary:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=seed_value+day*7919
-	return population.spawn_tiger(habitats,home,day,rng)
+	return population.spawn_tiger(habitats,home_point,day,rng)
 
 
 ## Fase 14: habitat da Gruta Fria — 2 lobos de covil + 1 coelho,

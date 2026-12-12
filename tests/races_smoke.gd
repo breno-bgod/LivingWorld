@@ -65,7 +65,9 @@ func _init() -> void:
 	Knowledge.ensure_knowledge(human)
 	Knowledge.add_xp(elf, "agricultura", 20)
 	Knowledge.add_xp(human, "agricultura", 20)
-	check(int(elf["life"]["library_xp"]["agricultura"]) > int(human["life"]["library_xp"]["agricultura"]), "XP de afinidade rende mais")
+	var elf_progress: int = int(elf["life"]["library_levels"].get("agricultura", 0)) * Knowledge.XP_PER_LEVEL + int(elf["life"]["library_xp"]["agricultura"])
+	var human_progress: int = int(human["life"]["library_levels"].get("agricultura", 0)) * Knowledge.XP_PER_LEVEL + int(human["life"]["library_xp"]["agricultura"])
+	check(elf_progress > human_progress, "XP de afinidade rende mais")
 	# Distribuição por região: floresta puxa elfo, montanha puxa anão.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1234

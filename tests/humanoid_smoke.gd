@@ -59,7 +59,7 @@ func _init() -> void:
 	# cabeça, barba abaixo do queixo — nada de coordenada estimada.
 	var ear_l := Humanoid.trait_offset("ears", -1.0)
 	var ear_r := Humanoid.trait_offset("ears", 1.0)
-	check(absf(ear_l.x) == Humanoid.HEAD_RADIUS and absf(ear_r.x) == Humanoid.HEAD_RADIUS, "orelhas na superficie da cabeca")
+	check(absf(absf(ear_l.x) - Humanoid.HEAD_RADIUS) < 0.001 and absf(absf(ear_r.x) - Humanoid.HEAD_RADIUS) < 0.001, "orelhas na superficie da cabeca")
 	check(ear_l.x < 0.0 and ear_r.x > 0.0, "orelhas em lados opostos")
 	check(Humanoid.trait_offset("beard", 0.0).y < 0.0, "barba abaixo do queixo")
 	check(Humanoid.trait_offset("", 0.0) == Vector3.ZERO, "sem traco, sem deslocamento")

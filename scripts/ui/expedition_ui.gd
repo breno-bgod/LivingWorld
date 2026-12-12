@@ -242,7 +242,7 @@ func update_vitals() -> void:
 	for index in amounts.size():
 		var value := amounts[index]
 		# Fase 13: a barra de Fôlego usa o máximo da raça do jogador.
-		var cap := game.stamina_max() if index == 2 and not game.is_mounted() else 100.0
+		var cap = game.stamina_max() if index == 2 and not game.is_mounted() else 100.0
 		vital_bars[index].value = value / cap
 		vital_counts[index].text = "%d/%d" % [roundi(value), roundi(cap)]
 		vital_counts[index].modulate = Color("#ffb48d") if value < 25.0 else Color.WHITE

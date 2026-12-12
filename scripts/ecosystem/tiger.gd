@@ -28,12 +28,12 @@ const STAGE_WEAPON_LEVELS: Array[int] = [0, 2, 3, 4]
 
 ## Estado inicial da vila em relação ao tigre.
 static func initial_state() -> Dictionary:
-	return {"tiger_visits": 0, "last_tiger_day": -1000, "weapons_level": 0, "survived_attacks": 0}
+	return {"tiger_visits": 0, "last_tiger_day": 0, "weapons_level": 0, "survived_attacks": 0}
 
 
 ## Já passou tempo bastante para o tigre voltar? (30 dias desde a última visita.)
 static func should_visit(state: Dictionary, day: int) -> bool:
-	return day - int(state.get("last_tiger_day", -1000)) >= VISIT_INTERVAL_DAYS
+	return day - maxi(0, int(state.get("last_tiger_day", 0))) >= VISIT_INTERVAL_DAYS
 
 
 ## Nível de defesa que a vila precisa ter na visita número visit_count (1 = primeira).
@@ -75,4 +75,4 @@ static func record_attack(state: Dictionary, day: int, survived: bool) -> Dictio
 static func is_prepared(state: Dictionary) -> bool:
 	var next_visit: int = int(state.get("tiger_visits", 0)) + 1
 	var needed: int = weapon_level_for_stage(stage_for_visit(next_visit))
-	return int(state.get("weapons_level", 0)) >= needed
+	return int(state.get("survived_attacks", 0)) > 0 and int(state.get("weapons_level", 0)) >= needed

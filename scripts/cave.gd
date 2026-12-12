@@ -243,11 +243,11 @@ static func take_loot(state: Dictionary, chamber_id: String) -> Dictionary:
 ## como os lugares da Fase 11 sem terra seca).
 static func find_site(terrain, poi_point: Vector2) -> Vector2:
 	for offset in [Vector2(0, -19), Vector2(6, -20), Vector2(-6, -20), Vector2(0, -25)]:
-		var center := poi_point + offset
+		var center: Vector2 = poi_point + Vector2(offset)
 		var dry := true
 		for gx in range(-18, 19, 6):
 			for gz in range(-14, 15, 6):
-				var p := center + Vector2(float(gx), float(gz))
+				var p: Vector2 = center + Vector2(float(gx), float(gz))
 				if p.x < 8.0 or p.y < 8.0 or p.x > 1016.0 or p.y > 1016.0 or terrain.depth(p.x, p.y) > 0.12:
 					dry = false
 					break

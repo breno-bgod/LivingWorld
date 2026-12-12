@@ -246,7 +246,7 @@ static func find_dry_point(terrain, point: Vector2) -> Vector2:
 	for ring in [0.0, 6.0, 12.0, 20.0, 30.0, 42.0, 56.0]:
 		var steps := 1 if ring == 0.0 else 8
 		for i in steps:
-			var candidate := point + Vector2.from_angle(float(i) * TAU / float(steps)) * ring
+			var candidate: Vector2 = point + Vector2.from_angle(float(i) * TAU / float(steps)) * float(ring)
 			if candidate.x < 8.0 or candidate.y < 8.0 or candidate.x > 1016.0 or candidate.y > 1016.0:
 				continue
 			if terrain.depth(candidate.x, candidate.y) <= 0.12:
