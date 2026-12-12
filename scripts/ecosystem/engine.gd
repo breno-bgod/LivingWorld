@@ -68,6 +68,26 @@ func spawn_tiger(day: int) -> Dictionary:
 	return population.spawn_tiger(habitats,home,day,rng)
 
 
+## Fase 14: habitat da Gruta Fria — 2 lobos de covil + 1 coelho,
+## presos aos limites da gruta (cave_bounds). Criado pelo mundo
+## depois que a gruta nasce (world.gd setup_cave); se o save já
+## traz o habitat, não duplica nem repovoa (morte é permanente).
+func add_cave_habitat(center: Vector2, den: Vector2, bounds: Rect2) -> void:
+	if habitats.has("gruta_fria"):
+		return
+	var h := Habitat.create("gruta_fria", center, visuals.terrain, seed_value + 977)
+	h["cave"] = true
+	h["cave_bounds"] = bounds
+	habitats["gruta_fria"] = h
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value + 977
+	for i in 2:
+		var wolf := population.add(h, "wolf", Species.DATA["wolf"]["adult"] + i, i % 2, false, rng, last_day)
+		wolf.position = den + Vector2(float(i) * 2.0 - 1.0, float(i))
+	var rabbit := population.add(h, "rabbit", Species.DATA["rabbit"]["adult"], 1, false, rng, last_day)
+	rabbit.position = den + Vector2(3.0, -2.0)
+
+
 ## Fase 9: onde está o tigre, se existir um: {"habitat": h, "animal": a}.
 func find_tiger() -> Dictionary:
 	for h in habitats.values():
@@ -185,6 +205,11 @@ func _move_animal(h: Dictionary, animal: Dictionary, target: Vector2, day: int) 
 	var to_center:=next-Vector2(h.center)
 	if to_center.length()>96.0:
 		next=Vector2(h.center)+to_center.normalized()*96.0
+	# Fase 14: fauna da gruta não sai da gruta — o covil é o
+	# território dela, e o jogador só a encontra lá dentro.
+	if h.get("cave_bounds") is Rect2:
+		var bounds: Rect2 = h["cave_bounds"]
+		next = next.clamp(bounds.position + Vector2.ONE, bounds.end - Vector2.ONE)
 	if visuals.terrain!=null and visuals.terrain.depth(next.x,next.y)>.12:
 		return
 	animal.position=next
