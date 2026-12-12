@@ -25,38 +25,69 @@ const REGIONS: Dictionary = {
 		"name": "Vila Central", "tribe": "Ribeiros",
 		"center": Vector2(512.0, 533.0), "biome": "campo",
 		"profession": "agricultor", "surname": "Ribeiro",
+		"danger": 0,
 	},
 	"floresta": {
 		"name": "Vila da Floresta", "tribe": "Silvas",
 		"center": Vector2(682.0, 423.0), "biome": "floresta",
 		"profession": "lenhador", "surname": "Silva",
+		"danger": 2,
 	},
 	"praia": {
 		"name": "Vila da Praia", "tribe": "Costas",
 		"center": Vector2(300.0, 720.0), "biome": "praia",
 		"profession": "pescador", "surname": "Costa",
+		"danger": 0,
 	},
 	"montanha": {
 		"name": "Vila da Montanha", "tribe": "Pedrosas",
 		"center": Vector2(800.0, 760.0), "biome": "montanha",
 		"profession": "artesão", "surname": "Pedrosa",
+		"danger": 1,
 	},
 	"lago": {
 		"name": "Vila do Lago", "tribe": "Lagos",
 		"center": Vector2(250.0, 300.0), "biome": "lago",
 		"profession": "pescador", "surname": "Lagos",
+		"danger": 0,
 	},
 	"areia": {
 		"name": "Vila da Areia", "tribe": "Areias",
 		"center": Vector2(780.0, 200.0), "biome": "campo_seco",
 		"profession": "comerciante", "surname": "Areias",
+		"danger": 1,
 	},
 	"norte": {
 		"name": "Vila do Norte", "tribe": "Frias",
 		"center": Vector2(450.0, 150.0), "biome": "floresta_fria",
 		"profession": "caçador", "surname": "Frias",
+		"danger": 3,
 	},
 }
+
+## Fase 9 — Zonas de perigo (0 seguro .. 3 muito perigoso).
+## O nível é dado da região, não medição: lobos rondam a floresta e a
+## montanha, e o tigre caça no norte. O jogo avisa ao entrar (world.gd
+## update_hud) e o tigre só nasce perto da vila inicial (spawn
+## controlado), então o nível 3 é aviso de fauna selvagem, não de
+## encontro garantido. Centros fora da vila inicial seguem não
+## verificados no editor (ver aviso no topo do arquivo).
+const DANGER_LABELS: Array[String] = [
+	"Seguro",
+	"Cuidado — animais selvagens",
+	"Perigoso — lobos por perto",
+	"Muito perigoso — território do tigre",
+]
+
+
+static func danger_label(level: int) -> String:
+	return DANGER_LABELS[clampi(level, 0, DANGER_LABELS.size() - 1)]
+
+
+## Nível de perigo da região mais próxima de um ponto (x, z).
+static func danger_at(x: float, z: float) -> int:
+	var region: Dictionary = REGIONS.get(region_at(x, z), {})
+	return int(region.get("danger", 0))
 
 
 static func region_data(region_id: String) -> Dictionary:
