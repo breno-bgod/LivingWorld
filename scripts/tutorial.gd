@@ -178,3 +178,107 @@ static func valid(data: Variant) -> bool:
 		if not is_finite(float(distance)) or float(distance) < 0.0:
 			return false
 	return true
+
+
+## Mira de treino + placa-guia (primitivas por codigo, sem modelo
+## esculpido). Ficam aqui, e nao em world.gd, para o monólito nao
+## crescer ainda mais. "world" e o no do mundo (world.gd).
+static func _part(parent: Node3D, mesh: Mesh, offset: Vector3, color: Color) -> void:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = offset
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	part.material_override = material
+	parent.add_child(part)
+
+
+static func _label(parent: Node3D, text: String, offset: Vector3) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.position = offset
+	label.font_size = 64
+	label.pixel_size = 0.008
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.modulate = Color("#f3e2b8")
+	label.outline_size = 8
+	label.outline_modulate = Color("#2a2219")
+	parent.add_child(label)
+
+
+static func spawn_props(world) -> Dictionary:
+	var forward: Vector3 = world.player.facing
+	forward.y = 0.0
+	if forward.length() < .01:
+		forward = Vector3(1, 0, 1)
+	forward = forward.normalized()
+	var dummy_pos: Vector3 = world.player.position + forward * 3.4
+	for i in 8:
+		var direction := forward.rotated(Vector3.UP, float(i) * PI / 4.0)
+		var candidate: Vector3 = world.player.position + direction * 3.4
+		candidate.x = clampf(candidate.x, 3.0, 1021.0)
+		candidate.z = clampf(candidate.z, 3.0, 1021.0)
+		if world.terrain.depth(candidate.x, candidate.z) < .2:
+			dummy_pos = candidate
+			forward = direction
+			break
+	dummy_pos.y = world.terrain.height(dummy_pos.x, dummy_pos.z)
+	var right := Vector3(-forward.z, 0, forward.x)
+	var dummy := Node3D.new()
+	dummy.position = dummy_pos
+	world.add_child(dummy)
+	var post := CylinderMesh.new()
+	post.top_radius = .09
+	post.bottom_radius = .11
+	post.height = 1.4
+	_part(dummy, post, Vector3(0, .7, 0), Color("#7a5230"))
+	var bar := BoxMesh.new()
+	bar.size = Vector3(1.1, .12, .12)
+	_part(dummy, bar, Vector3(0, 1.15, 0), Color("#8a5f36"))
+	var head := SphereMesh.new()
+	head.radius = .28
+	head.height = .56
+	_part(dummy, head, Vector3(0, 1.55, 0), Color("#c9a86a"))
+	_label(dummy, "Mira de treino", Vector3(0, 2.1, 0))
+	# Placa-guia: sem NPC-guia novo na sociedade (mexeria em save,
+	# familia e economia); a placa + o prompt fazem o papel de guia.
+	var sign_pos: Vector3 = world.player.position + right * 2.4 + forward * 1.2
+	sign_pos.x = clampf(sign_pos.x, 3.0, 1021.0)
+	sign_pos.z = clampf(sign_pos.z, 3.0, 1021.0)
+	sign_pos.y = world.terrain.height(sign_pos.x, sign_pos.z)
+	var signpost := Node3D.new()
+	signpost.position = sign_pos
+	world.add_child(signpost)
+	var sign_post := CylinderMesh.new()
+	sign_post.top_radius = .07
+	sign_post.bottom_radius = .09
+	sign_post.height = 1.2
+	_part(signpost, sign_post, Vector3(0, .6, 0), Color("#7a5230"))
+	var board := BoxMesh.new()
+	board.size = Vector3(1.7, .75, .08)
+	_part(signpost, board, Vector3(0, 1.25, 0), Color("#a67c4a"))
+	_label(signpost, "Guia da clareira\nSiga o passo no topo da tela.\nDepois, corte uma árvore.", Vector3(0, 1.9, 0))
+	var has_training_loot := false
+	for pile in world.loot_piles:
+		if bool(pile.get("tutorial", false)):
+			has_training_loot = true
+	if not has_training_loot:
+		var loot_pos := dummy_pos + right * 1.3
+		loot_pos.y = world.terrain.height(loot_pos.x, loot_pos.z)
+		world.loot_piles.append({
+			"kind": "tutorial", "label": "Feixe de treino",
+			"point": loot_pos, "loot": {"Madeira": 1}, "tutorial": true,
+		})
+	return {"dummy": dummy, "signpost": signpost}
+
+
+static func remove_props(world) -> void:
+	if is_instance_valid(world.tutorial_dummy):
+		world.tutorial_dummy.queue_free()
+	world.tutorial_dummy = null
+	if is_instance_valid(world.tutorial_signpost):
+		world.tutorial_signpost.queue_free()
+	world.tutorial_signpost = null
+	for pile in world.loot_piles.duplicate():
+		if bool(pile.get("tutorial", false)):
+			world.loot_piles.erase(pile)
