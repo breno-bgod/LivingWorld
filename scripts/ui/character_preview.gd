@@ -1,6 +1,7 @@
 extends VBoxContainer
 
 const Profile = preload("res://scripts/life/player_profile.gd")
+const Races = preload("res://scripts/life/races.gd")
 const Visual = preload("res://scripts/animation/rpg_actor_visual.gd")
 const Art = preload("res://scripts/ui/kenney_theme.gd")
 
@@ -65,5 +66,7 @@ func show_character(profile: Dictionary, gear: Dictionary = {}) -> void:
 		stage.add_child(actor)
 		actor.setup(Color(Profile.SHIRTS[profile.shirt]), Color(Profile.SKIN[profile.skin]),
 			Color(Profile.HAIR[profile.hair]), Profile.clothing(profile), profile.body, 2, 1.0)
+		# Fase 13: a prévia mostra as proporções da raça escolhida.
+		actor.set_race(Races.id_at(int(profile.get("race", 0))))
 		actor.rotation.y = turn
 	actor.set_inventory_gear(gear)
