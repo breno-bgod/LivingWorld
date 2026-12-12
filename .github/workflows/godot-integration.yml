@@ -8,7 +8,7 @@ permissions:
 jobs:
   integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Install matching Godot 4.7
@@ -37,6 +37,97 @@ jobs:
           Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/life_simulation.gd 2>&1 | tee /tmp/life.log
           if grep -E 'SCRIPT ERROR|Parse Error|LIFE TEST FAILED' /tmp/life.log; then exit 1; fi
           grep -F 'LIFE SIMULATION: 0 failures' /tmp/life.log
+      - name: Smoke test animals (Fase 5)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/animal_smoke.gd 2>&1 | tee /tmp/animal_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/animal_smoke.log; then exit 1; fi
+          grep -F 'ANIMAL_SMOKE: 0 failures' /tmp/animal_smoke.log
+      - name: Smoke test forest (Fase 6)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/forest_smoke.gd 2>&1 | tee /tmp/forest_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/forest_smoke.log; then exit 1; fi
+          grep -F 'FOREST_SMOKE: 0 failures' /tmp/forest_smoke.log
+      - name: Smoke test knowledge (Fase 3)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/knowledge_smoke.gd 2>&1 | tee /tmp/knowledge_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/knowledge_smoke.log; then exit 1; fi
+          grep -F 'KNOWLEDGE_SMOKE: 0 failures' /tmp/knowledge_smoke.log
+      - name: Smoke test teaching (Fase 4)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/teaching_smoke.gd 2>&1 | tee /tmp/teaching_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/teaching_smoke.log; then exit 1; fi
+          grep -F 'TEACHING_SMOKE: 0 failures' /tmp/teaching_smoke.log
+      - name: Smoke test tribes (Fase 7)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/tribe_smoke.gd 2>&1 | tee /tmp/tribe_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/tribe_smoke.log; then exit 1; fi
+          grep -F 'TRIBE_SMOKE: 0 failures' /tmp/tribe_smoke.log
+      - name: Smoke test adventure (Fase 9)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/adventure_smoke.gd 2>&1 | tee /tmp/adventure_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/adventure_smoke.log; then exit 1; fi
+          grep -F 'ADVENTURE_SMOKE: 0 failures' /tmp/adventure_smoke.log
+      - name: Smoke test Souls combat (Fase 9.1)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/combat_souls_smoke.gd 2>&1 | tee /tmp/combat_souls_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/combat_souls_smoke.log; then exit 1; fi
+          grep -F 'COMBAT_SOULS_SMOKE: 0 failures' /tmp/combat_souls_smoke.log
+      - name: Smoke test tutorial (Fase 10)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/tutorial_smoke.gd 2>&1 | tee /tmp/tutorial_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/tutorial_smoke.log; then exit 1; fi
+          grep -F 'TUTORIAL_SMOKE: 0 failures' /tmp/tutorial_smoke.log
+      - name: Smoke test exploration (Fase 11)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/exploration_smoke.gd 2>&1 | tee /tmp/exploration_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/exploration_smoke.log; then exit 1; fi
+          grep -F 'EXPLORATION_SMOKE: 0 failures' /tmp/exploration_smoke.log
+      - name: Smoke test taming (Fase 12)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/taming_smoke.gd 2>&1 | tee /tmp/taming_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/taming_smoke.log; then exit 1; fi
+          grep -F 'TAMING_SMOKE: 0 failures' /tmp/taming_smoke.log
+      - name: Smoke test races (Fase 13)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/races_smoke.gd 2>&1 | tee /tmp/races_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/races_smoke.log; then exit 1; fi
+          grep -F 'RACES_SMOKE: 0 failures' /tmp/races_smoke.log
+      - name: Smoke test cave (Fase 14)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/cave_smoke.gd 2>&1 | tee /tmp/cave_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/cave_smoke.log; then exit 1; fi
+          grep -F 'CAVE_SMOKE: 0 failures' /tmp/cave_smoke.log
+      - name: Smoke test primitive humanoid (Fase 15)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/humanoid_smoke.gd 2>&1 | tee /tmp/humanoid_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/humanoid_smoke.log; then exit 1; fi
+          grep -F 'HUMANOID_SMOKE: 0 failures' /tmp/humanoid_smoke.log
       - name: Economy conservation and market tests
         shell: bash
         run: |
