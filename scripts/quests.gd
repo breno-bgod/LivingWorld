@@ -33,13 +33,13 @@ const OBJECTIVES: Array[Dictionary] = [
 	{
 		"id": "catch_fish", "event": "fish", "need": 1,
 		"title": "Pescar um peixe",
-		"hint": "Equipe a vara (B) e pesque com F na margem.",
+		"hint": "Equipe a vara (B) e pesque com R (ou toque Pescar) na margem.",
 		"reward": "Peixe para comer (G)",
 	},
 	{
 		"id": "hunt_prey", "event": "hunt", "need": 1,
 		"title": "Caçar um animal selvagem",
-		"hint": "Lute com R perto de um coelho, cervo ou lobo.",
+		"hint": "Ataque leve: mouse esquerdo (ou toque Leve) perto de um coelho, cervo ou lobo. Espaço/toque Esquiva rola.",
 		"reward": "Carne e couro",
 	},
 	{
