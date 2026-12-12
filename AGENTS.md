@@ -1,0 +1,150 @@
+# OLIME ROAD — Constituição do projeto e mapa para agentes de IA
+
+**Versão 1.0 | 2026-12-12 | Documento vivo | Idioma: pt-BR**
+**Repositório:** breno-bgod/LivingWorld | **Branch de referência:** main
+
+## 0. Leia primeiro — contrato de continuidade
+
+Este documento é a fonte central de intenção do proprietário para qualquer IA (Codex, ChatGPT, Claude, Gemini, Cursor ou outra), desenvolvedor ou colaborador. É simultaneamente visão, regras de produção, catálogo de requisitos e mapa de auditoria. Não representa uma declaração de que tudo está implementado. As decisões explícitas mais recentes do proprietário prevalecem; não altere objetivos sem autorização. Leia todo este arquivo, as instruções locais aplicáveis, README, histórico recente, project.godot e arquivos relevantes antes de propor mudanças. Não confunda documentação antiga, arquivos de referência, protótipos ou nomes de scripts com sistemas comprovadamente funcionais.
+
+- Preserve o projeto existente, sua pasta, project.godot, cenas, saves, recursos e sistemas não afetados. Não crie outro projeto nem reescreva o jogo para cada atualização. Trabalhe incrementalmente; adicione arquivos novos quando necessário.
+- Use main como referência e destino das entregas autorizadas pelo proprietário; não faça force-push, apague trabalho alheio nem ignore proteção de branch. Revise diff antes de publicar. Se houver entrega ZIP solicitada, inclua o projeto completo atualizado, não só os scripts alterados.
+- Antes de executar ferramentas externas, verifique origem, versão, licença, requisitos e instruções; fixe versões/commits quando adotadas. Não exponha tokens ou execute instaladores desconhecidos automaticamente. Nenhuma ferramenta externa é obrigatória em runtime apenas por constar aqui.
+- Não invente resultados, não marque teste não executado como aprovado, não faça alterações de escopo não solicitadas. Liste falhas e limitações, arquivos alterados, evidências e próximo passo. Trabalhe por etapas; problemas novos entram no backlog sem desviar automaticamente da etapa atual.
+- Ao incorporar uma decisão aprovada (raça, classe, magia, estilo, sistema, ferramenta etc.), atualize este documento na seção correspondente, atribua ID estável e registre a mudança. Não remova requisitos históricos silenciosamente. Propostas não aprovadas ficam identificadas como propostas.
+
+## 1. Identidade e visão (VIS-01)
+
+Olime Road (nome do universo; o projeto técnico ainda pode aparecer como Living World — Godot Edition) é um RPG de sobrevivência/sandbox de fantasia medieval cristalpunk, com um continente vivo. Inspirações de atmosfera: Game of Thrones e O Senhor dos Anéis; não copiar personagens, marcas, narrativas ou assets protegidos. Referências sistêmicas: Dwarf Fortress, Kenshi, RimWorld, Mount & Blade, Minecraft e outros jogos de simulação; são referências, não dependências.
+
+- Perspectiva top-down 2.5D, câmera ortográfica inclinada aproximadamente 45°; mundo tridimensional, recursos 2D ou 3D quando adequados e artisticamente compatíveis. O ângulo é da câmera, não uma rotação obrigatória de cada mesh. Movimento e leitura em oito direções.
+- Direção artística: realismo estilizado de fantasia, com sensibilidade ilustrada/anime, proporções coerentes, materiais naturais ricos e iluminação crível. Não misturar estilos incompatíveis (pixel art, plástico low-poly, fotografia etc.) na mesma apresentação. Se um modo pixelado for adotado, deve ser consistente e intencional. Definir paleta, escala, silhuetas, densidade de detalhes e referências aprovadas antes de produção em massa.
+- Continente alvo inicial ~1 km × 1 km (verificar escala do mapa real; pode evoluir), com regiões, povos independentes, assentamentos, biomas, fauna, flora, recursos e ecossistemas interdependentes. O jogador não é o centro da existência do mundo.
+- Objetivo: mundo jogável, com exploração, sobrevivência, combate, economia, relações sociais, história e consequências. Não reduzir o projeto a uma demonstração de sistemas.
+
+## 2. Prioridade de desenvolvimento e qualidade (VIS-02)
+
+Primeiro construir a visão, identidade visual e profundidade dos sistemas. Não impor hardware de entrada ou smartphone como teto criativo nesta fase. Criar assets mestre de alta qualidade e manter fontes editáveis. Posteriormente derivar perfis alto/médio/baixo, LOD/HLOD, impostores, texturas menores, sombras e efeitos escaláveis, distância de desenho, resolução interna e eventualmente pixelização estilística. Filtros de tela não substituem redução de geometria, draw calls, custo de shaders ou CPU da simulação. Medir desde cedo para evitar decisões irreversíveis, mas não sacrificar a visão antecipadamente. Manter lógica de jogo e estado coerentes entre níveis gráficos. Testar em Godot Compatibility atual e avaliar outros renderizadores separadamente, sem trocar configurações de projeto sem autorização.
+
+## 3. Ferramentas de produção 3D (ART-01)
+
+Pipeline proposto Olime Asset Engine: ferramentas externas de autoria, não necessariamente dependências do jogo. Validar integração com arquivos reais antes de torná-las padrão obrigatório de execução. Quando indisponíveis, documentar e usar alternativa compatível, não fingir que foram executadas.
+
+| Ferramenta | Função e limites | Referência |
+|---|---|---|
+| Sculta / Sculta-Pipe | Motor geométrico preferencial para sólidos paramétricos, arquitetura, acessórios, bevel, loft, sweep, UV, booleanas e export GLB; prévia técnica não é aprovação artística. | https://github.com/wrong-nebula/sculta |
+| Hullyeah | Candidato para condicionamento de malha e hulls/colisores; validar qualidade e escala. | https://github.com/wrong-nebula/hullyeah |
+| BoneDry | Candidato para rigging, ossos e animações; validar skinning/retarget e export Godot. | https://github.com/wrong-nebula/bonedry |
+| Jolteon | Candidato para iluminação, materiais e render de prévias; não substituir teste no jogo. | https://github.com/wrong-nebula/jolteon |
+| RootCause | Candidato opcional para geração de ambientes; não substituir simulação persistente do mundo. | https://github.com/wrong-nebula/sculta/blob/main/examples/goal-planner/README.md#rootcause-environments |
+| Goal Planner | Orquestração por dependências entre motores; não é um motor de modelagem ou garantia de qualidade. | https://github.com/wrong-nebula/sculta/tree/main/examples/goal-planner |
+| Blender / Python | Alternativa e complemento para escultura orgânica, UV, texturas, baking, rig, animação, Geometry Nodes e export glTF. | https://github.com/blender/blender |
+| Godot | Integração, shaders, materiais, física, navegação, animação, simulação e validação in-game. | https://github.com/godotengine/godot |
+| Material Maker | Candidato para biblioteca de materiais procedurais e mapas de textura. | https://github.com/RodZill4/material-maker |
+| meshoptimizer | Candidato para simplificação e otimização de malhas em etapa de produção. | https://github.com/zeux/meshoptimizer |
+
+Links complementares são recomendações a validar, não instalações efetuadas. Sculta está sob GPL-3.0-or-later; verificar obrigações ao redistribuir ferramenta/código modificado; não presumir licença dos demais projetos ou assets. Registrar origem e licença de cada asset, textura, animação e dependência. Preferir fontes próprias ou licenças que permitam o uso pretendido.
+
+**Restrições verificadas do Sculta:** https://github.com/wrong-nebula/sculta/blob/main/docs/reference/language-and-formats.md — exporta geometria, fatores PBR e UV; não preserva/exporta normal maps, mapas metálico-rugosidade/oclusão, skeletons, skinning ou animações em round trip GLB. Texturas base/emissivas importadas podem ser preservadas sob condições. Faça modelagem primeiro e acabamento, bake e rig depois; não reimporte o asset final no Sculta esperando preservar esses atributos. Guarde o original e regenere a partir da fonte paramétrica. Use lint/inspect e prévias para integridade geométrica; não confunda isso com qualidade artística. Consulte documentação da versão utilizada.
+
+## 4. Biblioteca de materiais compartilhados (ART-02)
+
+Criar materiais mestres reutilizáveis: pedra (cortada, irregular, erodida), madeira (vigas, tábuas, casca), musgo, reboco, ferro/metal, telhas, terra, tecido, couro, vidro, água e cristal. Expandir conforme requisitos. Cada família deve ter paleta, escala física, parâmetros e variações coerentes; mapas albedo, normal, roughness, metallic e AO quando úteis, com espaço de cor adequado. Texturas repetíveis, trim sheets e atlas quando fizer sentido. Evitar textura única gigante para cada casa. Sujeira, umidade, desgaste, líquen, variação de matiz e manchas controlados por máscaras, seed e condições de ambiente. Manter biblioteca única, não duplicar materiais por gerador.
+
+## 5. Arquitetura procedural modular (ART-03) — prioridade central
+
+Construir biblioteca de peças em vez de gerar centenas de casas independentes e incompatíveis. Modelo mestre de paredes (retas, cantos, curvas, com aberturas), pilares, vigas, pisos, fundações, escadas, portas, janelas, arcos, chaminés, telhados (cumeeira, beiral, telha, canto), varandas, ornamentos e mobiliário. Incluir módulos de muralha, portão, torre, fonte e equipamentos de produção.
+
+- Contrato de peças: ID, versão, categoria, dimensões em metros, origem/pivô, orientação, sockets de conexão com tipo e transformação, materiais, variantes, regras de suporte, colisores, bounds, fonte editável, licença. Godot Y-up, documentar conversão de eixos. Definir módulo de grade e tolerâncias após protótipo; não impor números arbitrários agora.
+- Gerador por seed determinística e regras: lote/terreno, cultura, função, riqueza, largura/profundidade, 1+ pavimentos, planta, divisão de ambientes, fundações e declive, circulação, posição de entradas/janelas, tipo de telhado, elementos de suporte, varandas e anexos. Permitir simetria ou assimetria estruturalmente plausível. Não confundir troca de cor com nova construção.
+- Conectar módulos via sockets; validar ausência de frestas, interseções indevidas, portas obstruídas, degraus inacessíveis, telhado flutuante, fundação enterrada ou suspensa, colisão e navegabilidade. A estrutura deve permitir entrada/uso quando previsto; interiores e ocultação de telhado se necessários à jogabilidade. Separar módulos visuais, colisores, portas interativas e estado estrutural.
+- Primeiro marco: com um único kit, gerar no mínimo 10 residências realmente distintas em silhueta, planta, pavimentos ou estrutura, incluindo casa térrea e sobrado. Reutilizar as mesmas famílias de componentes. Validar em terreno plano e inclinado. Depois expandir para tavernas, oficinas, estábulos, mercados, muralhas e arquitetura cultural.
+- Produção em escala: gerar offline quando possível; compor em runtime apenas quando exigido pela construção/simulação. Cache por seed, versão e parâmetros; não regenerar tudo por frame. Persistir IDs, estado e seed para reconstruir a mesma casa após save/load.
+- Construção no mundo: conectar obra, recursos físicos, ofícios, propriedade, manutenção e reparo às peças reais; alterações estruturais devem atualizar colisões e caminhos, não apenas aparência.
+
+## 6. Envelhecimento procedural (ART-04)
+
+Estado independente da geometria base: idade, qualidade de construção, integridade, exposição à chuva, umidade, cobertura vegetal, manutenção, ocupação, eventos. Estados iniciais: nova, envelhecida, abandonada; ruína é extensão prevista. Evoluir com o relógio e eventos do mundo, não tempo de sessão; manutenção de NPC pode recuperar conservação. Separar desgaste cosmético (sujeira, descoloração, musgo, fissuras superficiais) de dano estrutural (telhas ausentes, vigas quebradas, colapso), com alterações de colisão/navegação só quando de fato necessárias. Transições graduais, variações por material e seed, persistência entre setores e saves. Evitar três modelos completos exclusivos quando máscaras e módulos substituíveis resolverem. Testar uma mesma residência nos três estados com identidade preservada.
+
+## 7. Pipeline de geração e aprovação (ART-05)
+
+1. Ler este documento; selecionar referência legal e estabelecer silhueta, função, escala, estilo e critérios visuais.
+2. Planejar componentes, reutilizar biblioteca, criar geometria paramétrica via Sculta ou alternativa apropriada (não forçar Sculta para anatomia orgânica).
+3. Validar encaixes, normais, malhas, pivôs e UV; usar bevels, variações e detalhes controlados, não apenas caixas/cilindros com cores sólidas.
+4. Exportar GLB intermediário; aplicar materiais ricos, texturas, relevo, bake e rig em ferramenta adequada. Preservar fontes e licenças.
+5. Gerar colisores separados e metadados; rig/skin e animações quando pertinentes. Derivar LOD conforme necessidade, preservar mestre.
+6. Renderizar prévias frontal/lateral/superior e no ângulo real de jogo a 45°, com escala humana e iluminação coerente. Integrar em uma cena de teste Godot, não só render isolado.
+7. Revisar visualmente contra referência: silhueta, leitura na câmera, proporções, qualidade de materiais, sombras, detalhes, naturalidade e consistência. Comparar com assets aprovados; se parecer maquete mecânica/plástico ou recorte colado, iterar.
+8. Testar importação, colisões, acessibilidade, animações, estados e save/load; registrar limitações. Não aprovar em massa sem validação artística do proprietário.
+9. Piloto obrigatório antes de substituição ampla: casa modular (10 variações e 3 estados), muralha com torre e portão, fonte de pedra com água dinâmica. Água deve usar o sistema compartilhado do jogo, não água estática azul. Aprovação do piloto antes de expandir a biblioteca.
+
+## 8. Personagens, raças, classes, magia e combate
+
+| ID | Intenção de projeto | Estado inicial neste documento |
+|---|---|---|
+| CHAR-01 | Jogador, NPCs e fauna com anatomia coerente, rigs, ossos, movimento natural e oito direções; biblioteca compartilhada de animações, retarget por espécie quando viável. | A auditar |
+| CHAR-02 | Humanos, orcs e elfos como raças previstas; povos, cultura, morfologia, roupas, relações, arquitetura e história próprias, sem duplicar toda a lógica social. | A auditar |
+| CHAR-03 | Classes e profissões configuráveis; lenhador, artesão, agricultor etc.; classes de combate a definir com proprietário. | A auditar |
+| CHAR-04 | Magia cristalpunk, sistema extensível de custos, alcance, alvo, efeitos, tempo de conjuração, cooldown, contra-jogo e VFX. Escolas e feitiços ainda a definir; não inventar cânone. | Planejado |
+| COM-01 | Combate Soulslike em movimento: esquivas, stamina, ataques leves/pesados, combos de soco/chute, espadas, escudos, bloqueio, parry, recuperação, hitboxes/hurtboxes sincronizadas. Não exigir que todos fiquem parados para atacar. | A auditar |
+| CHAR-05 | Caminhar, correr, sentar, pular, cair, tropeçar, se jogar, nadar, mergulhar, pescar, carregar, brigar, interagir, poses de início/transição/fim; animações direcionais, não simples rotação de sprite quando inadequada. | A auditar |
+
+Modelo de registro para cada raça/classe/magia/espécie nova: ID; nome; status de aprovação; identidade/lore; função; regras e atributos; aparência e materiais; rig e animações; IA/comportamento; interações com outros sistemas; efeitos persistentes; dependências; critérios de aceitação; evidência da implementação. Adicionar subentradas aqui quando aprovadas. Não criar sistemas separados e incompatíveis para cada raça.
+
+## 9. Continente vivo e arquitetura de sistemas
+
+| ID | Requisito | Estado inicial |
+|---|---|---|
+| WORLD-01 | Setores, regiões, biomas, povos independentes, assentamentos e simulação fora da área visível. | A auditar |
+| WORLD-02 | Dia/noite, estações, chuva, vento compartilhado, água, enchentes e efeitos físicos; acelerar tempo deve avançar os sistemas coerentemente. | A auditar |
+| ECO-01 | Flora nasce, cresce, reproduz, envelhece e morre; árvores caem com troncos/galhos, folhas, tempestades e decomposição; grama reage a vento e passagem. | A auditar |
+| ECO-02 | Fauna com alimentação, reprodução, ciclo de vida, predadores/presas, felinos e monstros, populações por bioma. | A auditar |
+| NPC-01 | NPCs nascem, crescem, aprendem, trabalham, amam, casam, têm família, brigam, envelhecem e morrem; vida autônoma e decisões baseadas em necessidades. | A auditar |
+| NPC-02 | Memória global compartilhada entre raças, registros pessoais, relevância/decaimento, memórias marcantes duradouras, afinidade, confiança, personalidade intro/extro e transmissão social. | A auditar |
+| NPC-03 | Diálogo emergente NPC↔NPC e jogador, perguntas/respostas, balões e contexto; evitar falas fixas desconectadas, conversas indiscriminadas e vazamento de conhecimento. | A auditar |
+| ECON-01 | Economia, ofícios, estoques, transporte, construção, propriedade, comércio, manutenção e eventos entre regiões. | A auditar |
+| PLAY-01 | Menu, HUD top-down de sobrevivência, inventário, mapa, exploração, história, progressão, controles desktop/mobile e acessibilidade. | A auditar |
+| SAVE-01 | Persistência versionada de mundo, NPCs, memórias, casas, economia, vegetação, fauna, eventos e relógio; migração e backups. | A auditar |
+
+Arquitetura: scripts/sistemas separados com interfaces claras, recursos/data-driven compartilhados e IDs estáveis. Uma base de vento, tempo, água, memória, física e eventos; não criar cópias divergentes. Simulação perto do jogador detalhada, setores distantes em resolução temporal menor/estado informativo, sem congelar ciclos de vida. Eventos globais raros (guerra, incêndio, enchente) devem propagar consequências. Reconciliação determinística de estado ao ativar setor. Separar apresentação de simulação, evitar dependência de frame rate. Planejar hibernação, agendamento e processamento em lotes, sem sacrificar comportamento essencial.
+
+## 10. Auditoria obrigatória e acompanhamento
+
+A cada pedido de auditoria, comparar TODOS os requisitos aplicáveis deste documento com a main atual (commit identificado). Leia arquivos e suas chamadas/cenas, não só README. Verifique integração, assets, dados, testes e execução quando possível. Use estados: Não iniciado | Parcial | Implementado não validado | Validado | Bloqueado | A auditar. Status de intenção "Planejado" não comprova ausência de código. Uma função, script, screenshot ou import bem-sucedido não prova jogabilidade. Não atribuir percentual sem critério; se necessário, calcular por requisitos verificáveis e publicar denominador.
+
+Formato mínimo de relatório:
+| ID | Requisito | Evidência (arquivo, símbolo, commit, teste) | Estado | Lacuna/risco | Próxima ação |
+|---|---|---|---|---|---|
+
+Separar evidência estática de teste executado; incluir versão Godot, cenário, comandos e resultados quando disponíveis. Testar parser/import, cena principal, comportamento, regressões, saves e performance relevante. Se Godot não estiver disponível, declarar e fornecer procedimento reproduzível. Classificar novos problemas em críticos (impedem jogo/perda de dados), alta, média, baixa ou estrutural; não inventar contagens. Atualizar registro abaixo apenas com evidência. A auditoria deste documento em si não autoriza reescrever código.
+
+### Registro inicial de evidências (2026-12-12)
+
+- Confirmado por leitura da main: project.godot declara Godot 4.7, GL Compatibility, TitleMenu.tscn como cena principal e ações de combate, exploração e doma/montaria. Isso não prova que os sistemas funcionam. Blob c5b3c889ad78457d04263bce64c1af05af1e7189.
+- README descreve terreno 1024 × 1024 m, relógio, água, grama, árvores, sandbox social, economia, memória, saves e outras funcionalidades, mas contém seções de épocas diferentes; não é inventário confiável de status atual sem inspeção. Blob 54fb5528b75a89e1c81d32283db69734b64471f3.
+- Nenhuma execução Godot ou integração dos motores externos foi realizada ao criar esta constituição. Todos os estados de implementação acima aguardam auditoria de código e testes.
+
+## 11. Ordem proposta de implementação da linha de assets
+
+A1. Auditar assets atuais, referências, importação e ferramentas disponíveis; fixar identidade visual e contrato modular.
+A2. Montar pipeline de autoria reproduzível; testar Sculta → acabamento → GLB → Godot com um módulo. Validar ferramentas complementares individualmente.
+A3. Criar materiais mestres e kit arquitetônico inicial.
+A4. Gerador de residência: dez variações reais, pavimentos e terreno.
+A5. Envelhecimento procedural, estados e persistência.
+A6. Pilotos finais de casa, muralha e fonte; testar em cena e obter aprovação visual.
+A7. Expandir por famílias de construções, povos e biomas; substituir assets antigos gradualmente.
+A8. Expandir pipeline para personagens, fauna, equipamentos e animações; integração com sistemas existentes.
+A9. Perfis gráficos e otimização com medição, sem destruir os assets mestres. Continuar auditoria de sistemas em paralelo quando autorizado.
+
+Próxima etapa recomendada: A1. Não interpretar esta ordem como autorização para alterar toda a main de uma vez. Quando concluir uma etapa, registrar evidência, falhas novas, próxima etapa e dependências.
+
+## 12. Histórico de decisões e expansão
+
+| Data | ID | Decisão |
+|---|---|---|
+| 2026-12-12 | VIS-01/02 | Documento central para qualquer IA; qualidade e visão primeiro, escalabilidade depois. |
+| 2026-12-12 | ART-01/02 | Sculta para geometria; complementos e materiais compartilhados; ferramentas candidatas dependem de validação. |
+| 2026-12-12 | ART-03/04 | Arquitetura modular procedural como prioridade, dez casas distintas com peças comuns; envelhecimento nova/envelhecida/abandonada. |
+| 2026-12-12 | ART-05 | Pilotos casa, muralha e fonte; aprovação artística e técnica antes de expansão. |
+
+Para nova decisão: acrescentar data, ID, decisão aprovada e seção afetada; preservar o histórico. Para novo requisito, adicionar critérios verificáveis e status inicial. Este arquivo deve evoluir junto com o jogo.
