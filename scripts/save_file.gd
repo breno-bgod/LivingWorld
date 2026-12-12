@@ -43,7 +43,10 @@ static func write(snapshot: Dictionary, path: String = PATH) -> Error:
 	file.close()
 	if result != OK:
 		return result
-	if not read_file(path).is_empty():
+	# P0: o .bak é SEMPRE feito a partir do arquivo que já existe —
+	# mesmo que ele esteja corrompido e read_file() não consiga lê-lo.
+	# Antes, um save corrompido não gerava .bak e se perdia de vez.
+	if FileAccess.file_exists(path):
 		result = DirAccess.copy_absolute(path, path + ".bak")
 		if result != OK:
 			return result
