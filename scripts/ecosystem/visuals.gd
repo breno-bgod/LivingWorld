@@ -8,12 +8,15 @@ const GroundSprite = preload("res://scripts/animation/ground_sprite.gd")
 const SurfaceSupport = preload("res://scripts/surface_support.gd")
 const MAX_VISIBLE := 24
 const TARGET_INTERVAL := .35
-const SIZE := {"rabbit": .68, "deer": 1.75, "wolf": 1.35, "goat": 1.18, "hen": .62}
+const SIZE := {"rabbit": .68, "deer": 1.75, "wolf": 1.35, "goat": 1.18, "hen": .62, "tiger": 2.05}
 const RESPONSE := {
 	"rabbit": Vector3(7.5, 6.0, 4.3), "deer": Vector3(12.0, 9.0, 5.2),
 	"wolf": Vector3(10.0, 3.4, 3.5), "goat": Vector3(7.0, 4.6, 3.5), "hen": Vector3(5.2, 3.4, 2.75),
+	# Fase 9: o tigre não foge do jogador — ele é a ameaça. Os portões
+	# aqui só valem para a presa que ele persegue (não usados p/ fugir).
+	"tiger": Vector3(14.0, 3.0, 6.0),
 }
-const STRIDE := {"rabbit": .94, "deer": 1.48, "wolf": 1.31, "goat": 1.02, "hen": .57}
+const STRIDE := {"rabbit": .94, "deer": 1.48, "wolf": 1.31, "goat": 1.02, "hen": .57, "tiger": 1.85}
 
 class AnimalSprite extends GroundSprite:
 	var kind: String
@@ -115,7 +118,9 @@ func set_animal_target(sprite: AnimalSprite, animal: Dictionary, wander: Vector2
 	var nearby_level: bool = absf(observer.y-terrain.height(point.x,point.y)) < 4.0
 	var speed := 1.05
 	var desired := wander
-	if nearby_level and distance < gates.y*factor:
+	# Fase 9: o tigre é predador — não foge do jogador. A fuga visual
+	# só vale para presa (e para o lobo, comportamento anterior).
+	if nearby_level and distance < gates.y*factor and sprite.kind != "tiger":
 		sprite.response = "flee"
 		sprite.calm_after = sprite.clock+2.5
 	if sprite.response=="flee" and sprite.clock<sprite.calm_after:
@@ -151,7 +156,7 @@ func animate_animal(sprite: AnimalSprite, dt: float, tint: Color) -> void:
 		sprite.cycle = fposmod(sprite.cycle + distance / float(STRIDE[sprite.kind]), 1.0)
 	elif sprite.response == "alert" and sprite.alert_heading.length_squared()>.01:
 		sprite.direction = Pixel.direction(Vector3(sprite.alert_heading.x,0,sprite.alert_heading.y))
-	var grazing := sprite.response == "wander" and sprite.kind != "wolf" and fposmod(sprite.clock, 6.0) < 1.65
+	var grazing := sprite.response == "wander" and sprite.kind != "wolf" and sprite.kind != "tiger" and fposmod(sprite.clock, 6.0) < 1.65
 	var gait := "walk" if walking else ("forage" if grazing else "idle")
 	var phase := sprite.cycle if walking else (fposmod(sprite.clock, 6.0) / 1.65 if grazing else fposmod(sprite.clock / 2.6, 1.0))
 	var frame := mini(Art.STEPS - 1, floori(phase * Art.STEPS))
