@@ -3,7 +3,7 @@ extends RefCounted
 const CAPACITY := 100.0
 const FIELDS := ["health", "energy", "food", "hydration"]
 const ENERGY_COST := {"gather": 3.0, "chop": 13.0, "fish": 5.0, "jump": 8.0, "dive": 10.0, "fight": 9.0}
-const FOOD := {"Morango silvestre": 18.0, "Amora": 20.0, "Araçá": 25.0, "Ração de viagem": 29.0, "Hortaliças": 22.0, "Maçã": 24.0, "Sopa de hortaliças": 41.0}
+const FOOD := {"Morango silvestre": 18.0, "Amora": 20.0, "Araçá": 25.0, "Ração de viagem": 29.0, "Hortaliças": 22.0, "Maçã": 24.0, "Sopa de hortaliças": 41.0, "Carne": 30.0}
 const WATER_ITEM := "Água"
 
 var health := CAPACITY
