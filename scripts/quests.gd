@@ -12,6 +12,10 @@ extends RefCounted
 ## recompensa em bens (carne/couro), não em moedas; uma missão por vez
 ## em destaque — o painel mostra as 2 próximas não concluídas.
 ##
+## Fase 11 acrescenta 4 objetivos de exploração (eventos "poi",
+## "mountain", "cave", "rare_return") antes do tigre — o arco
+## agora é: aprender na vila, explorar fundo, voltar, enfrentar.
+##
 ## Estado guardado no save (world_save.gd):
 ##   {"progress": {"cut_tree": 1, ...}, "done": ["cut_tree", ...]}
 ## Eventos que o mundo registra (world.gd): "chop", "gather", "fish",
@@ -41,6 +45,33 @@ const OBJECTIVES: Array[Dictionary] = [
 		"title": "Caçar um animal selvagem",
 		"hint": "Ataque leve: mouse esquerdo (ou toque Leve) perto de um coelho, cervo ou lobo. Espaço/toque Esquiva rola.",
 		"reward": "Carne e couro",
+	},
+	# Fase 11: exploração — sair da zona segura, descobrir lugares e
+	# voltar vivo. Eventos registados em world.gd update_exploration()
+	# e collect_poi_loot(). Dicas com desktop + toque + controle.
+	{
+		"id": "discover_pois", "event": "poi", "need": 3,
+		"title": "Descobrir 3 lugares",
+		"hint": "Abra o mapa (M, botão Mapa ou View/Select no controle) e siga para longe da vila: ruínas, acampamento, Árvore Mãe...",
+		"reward": "Loot e lore no diário (mapa)",
+	},
+	{
+		"id": "reach_mountain", "event": "mountain", "need": 1,
+		"title": "Chegar à Pedra Alta",
+		"hint": "Suba até o chão de pedra da montanha (sudeste). Leve picareta, casaco e comida; colha com E/toque Pegar.",
+		"reward": "Pedra farta e chance de Ferramentas",
+	},
+	{
+		"id": "enter_cave", "event": "cave", "need": 1,
+		"title": "Achar a Boca da Gruta Fria",
+		"hint": "No Norte Frio, território do tigre. Vá de dia, com armadura, espada (mouse/toque Leve/RB) e ração.",
+		"reward": "Ferramentas e pedra da gruta",
+	},
+	{
+		"id": "rare_return", "event": "rare_return", "need": 1,
+		"title": "Voltar vivo com um recurso raro",
+		"hint": "Pegue Ferramentas ou Sal num lugar descoberto (E/toque Pegar/X) e volte à Vila Central sem morrer.",
+		"reward": "Prova de explorador da vila",
 	},
 	{
 		"id": "tiger_hide", "event": "tiger", "need": 1,
