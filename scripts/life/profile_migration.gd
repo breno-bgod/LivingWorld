@@ -16,8 +16,9 @@ extends RefCounted
 ## skills) é apagado ou sobrescrito.
 
 const Knowledge = preload("res://scripts/life/knowledge.gd")
+const Races = preload("res://scripts/life/races.gd")
 
-const CURRENT_VERSION := 2
+const CURRENT_VERSION := 3
 
 
 ## Migra uma pessoa. Devolve {"migrated": bool, "from_version": int}.
@@ -29,8 +30,12 @@ static func migrate_person(person: Dictionary) -> Dictionary:
 	if from_version >= CURRENT_VERSION:
 		Knowledge.ensure_knowledge(person)
 		return {"migrated": false, "from_version": from_version}
+	# Fase 13 (v2 -> v3): raça saneada (ausente/desconhecida = humano)
+	# e biblioteca inicial da raça aberta no nível 0, se ainda não.
+	person["race_id"] = Races.sanitize(person.get("race_id", "human"))
 	# Garante os campos de conhecimento sem tocar no resto da ficha.
 	Knowledge.ensure_knowledge(person)
+	Knowledge.unlock_library(person, Races.starting_library(person["race_id"]), 0)
 	life["version"] = CURRENT_VERSION
 	return {"migrated": true, "from_version": from_version}
 
@@ -45,7 +50,7 @@ static func migrate_people(people: Array) -> Dictionary:
 	return {"migrated": migrated, "total": people.size()}
 
 
-## Versão da ficha de uma pessoa (0 = sem ficha, 1 = antiga, 2 = atual).
+## Versão da ficha de uma pessoa (0 = sem ficha, 1 = antiga, 2 = conhecimento, 3 = raças).
 static func version_of(person: Dictionary) -> int:
 	if not person.has("life") or not (person["life"] is Dictionary):
 		return 0
