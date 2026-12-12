@@ -260,7 +260,8 @@ func build_objectives() -> void:
 	column.add_child(objectives_body)
 	objectives_body.add_theme_constant_override("separation", 6)
 	objectives_body.add_child(text_label("Primeiros passos", 16, GOLD, true))
-	for index in 3:
+	# Fase 9: 5 linhas — 3 objetivos clássicos + 2 missões de aventura.
+	for index in 5:
 		var row := HBoxContainer.new()
 		objectives_body.add_child(row)
 		objective_icons.append(make_icon(row, "square", 15, MUTED))
@@ -766,10 +767,21 @@ func update_readouts() -> void:
 	if game.campaign != null:
 		labels = ["Madeira  %d/3" % mini(woods,3), "Beber e comer", "Escolher um abrigo"]
 		goals = [woods>=3, game.survival.hydration>=75.0 and game.survival.food>=75.0, game.campaign.player_camp>=0]
-	for i in goals.size():
-		objective_rows[i].text = labels[i]
-		objective_icons[i].symbol = "check" if goals[i] else "square"
-		objective_icons[i].tint = Color("#a6c47b") if goals[i] else MUTED
+	# Fase 9: as 2 próximas missões de aventura completam o painel.
+	for line in game.quest_lines():
+		if labels.size() >= objective_rows.size():
+			break
+		labels.append(String(line.get("label", "")))
+		goals.append(bool(line.get("done", false)))
+	for i in objective_rows.size():
+		if i < goals.size():
+			objective_rows[i].text = labels[i]
+			objective_icons[i].symbol = "check" if goals[i] else "square"
+			objective_icons[i].tint = Color("#a6c47b") if goals[i] else MUTED
+		else:
+			objective_rows[i].text = ""
+			objective_icons[i].symbol = "square"
+			objective_icons[i].tint = MUTED
 		objective_icons[i].queue_redraw()
 
 func short_count(count: int) -> String:
