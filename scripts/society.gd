@@ -637,12 +637,16 @@ func act(person: Dictionary, dt: float, observer: Vector3, sawyer: int) -> float
 				person.last_extra_meal=day
 				return reconsider(person)
 		"family":
-			var relative: Dictionary = people[person.decision_target]
-			if not relative.alive: return reconsider(person)
+			var family_id: int=person.get("decision_target",-1)
+			if family_id<0 or family_id>=people.size() or not people[family_id].alive: return reconsider(person)
+			var relative: Dictionary = people[family_id]
+			if not is_instance_valid(relative.actor): return reconsider(person)
 			return move(person,dry_refuge(actor.position,relative.actor.position),dt)
 		"visit_family":
-			var relative: Dictionary = people[person.decision_target]
-			if not relative.alive: return reconsider(person)
+			var visit_id: int=person.get("decision_target",-1)
+			if visit_id<0 or visit_id>=people.size() or not people[visit_id].alive: return reconsider(person)
+			var relative: Dictionary = people[visit_id]
+			if not is_instance_valid(relative.actor): return reconsider(person)
 			var near: Vector3 = relative.actor.position
 			if not economy.dry(near): return reconsider(person)
 			if flat_distance(actor.position,near)>1.9:
