@@ -12,6 +12,7 @@ const Quests = preload("res://scripts/quests.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const ExplorationZones = preload("res://scripts/exploration_zones.gd")
 const Taming = preload("res://scripts/ecosystem/taming.gd")
+const Cave = preload("res://scripts/cave.gd")
 
 const WORLD_FIELDS = ["day","clock","world_time","bag","discoveries","rate","zoom","inland_target","tide_target","hydro_clock","erosion_elapsed","erosion_real_clock","tides_enabled","water_motion_enabled","erosion_enabled","torch_enabled"]
 const WEATHER_FIELDS = ["climate","storm","rain_amount","soil_wetness","puddle_storage"]
@@ -94,6 +95,7 @@ static func snapshot(world) -> Dictionary:
 		"tutorial":world.tutorial_state.duplicate(true),
 		"exploration_zones":world.exploration_state.duplicate(true),
 		"taming":world.taming_state.duplicate(true),
+		"cave":world.cave_state.duplicate(true),
 		"random": [world.rng.state, village.rng.state, world.forest.rng.state, world.fish_ecology.rng.state],
 	}
 
@@ -262,6 +264,10 @@ static func valid(data: Dictionary) -> bool:
 	# e comeca sem montaria; campo presente mas invalido rejeita.
 	# Os campos por animal (tamed/nome/progresso) viajam dentro dos
 	# habitats do ecossistema e sao saneados no restore dele.
+	# Fase 14: estado da gruta (camaras, loot, Cristal). Save
+	# antigo nao tem o campo e comeca com a gruta inexplorada.
+	if data.has("cave") and not Cave.valid(data.cave):
+		return false
 	if data.has("taming") and not Taming.valid(data.taming):
 		return false
 	return true
@@ -325,6 +331,11 @@ static func restore(world, data: Dictionary) -> void:
 	# o mundo limpa a montaria no primeiro frame (update_taming).
 	if data.has("taming") and Taming.valid(data.taming):
 		world.taming_state = data.taming.duplicate(true)
+	# Fase 14: restaura a gruta; save antigo comeca inexplorado.
+	# Quem salvou dentro acorda na boca — world.setup_cave()
+	# reposiciona o jogador depois que a gruta nasce.
+	if data.has("cave") and Cave.valid(data.cave):
+		world.cave_state = data.cave.duplicate(true)
 	set_properties(village.sandbox,data.sandbox,SANDBOX_FIELDS)
 	if data.has("economy"):
 		set_properties(village.economy,data.economy,village.economy.FIELDS)
