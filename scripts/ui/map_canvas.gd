@@ -197,10 +197,13 @@ func draw_poi_markers(coverage: Rect2, metre: float, font: Font, with_labels: bo
 		elif not Rect2(Vector2(8, 12), size - Vector2(16, 24)).has_point(at):
 			continue
 		var diamond := PackedVector2Array([at + Vector2(0, -6), at + Vector2(5, 0), at + Vector2(0, 6), at + Vector2(-5, 0)])
-		draw_colored_polygon(diamond, Color("#7fd4c1"))
+		# Fase 14: gruta explorada (fundo alcançado) ganha cor e
+		# selo próprios — descoberto é a boca, explorado é o fundo.
+		var explored := bool(marker.get("explored", false))
+		draw_colored_polygon(diamond, Color("#ffd98a") if explored else Color("#7fd4c1"))
 		draw_polyline(PackedVector2Array([diamond[0], diamond[1], diamond[2], diamond[3], diamond[0]]), Color("#1d2b26"), 1.0, true)
 		if with_labels and span <= 560.0:
-			draw_string(font, at + Vector2(8, 4), String(marker["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#bfe8dc"))
+			draw_string(font, at + Vector2(8, 4), String(marker["name"]) + (" · explorada" if explored else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#ffe9b8") if explored else Color("#bfe8dc"))
 
 func draw_lots(houses: Array, coverage: Rect2, metre: float) -> void:
 	for house in houses:
