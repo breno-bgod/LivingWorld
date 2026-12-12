@@ -110,10 +110,16 @@ func advance_sleeping(day: int,rain: float,temp: float) -> void:
 		ecosystem.last_day=d
 		cursor=d
 	last_day=day
-func tick(observer: Vector3,dt: float,overview: bool,hour: float,daylight: float) -> void:
+func tick(observer: Vector3,dt: float,overview: bool,hour: float,daylight: float) -> Array:
 	visuals.tick(regions,observer,dt,overview,hour,daylight)
 	visuals.tick_caravans(civilization.trade.shipments,observer,dt,overview,last_day,hour,daylight)
 	ecosystem.visuals.tick(ecosystem.habitats,observer,dt,overview,hour,daylight)
+	# Fase 9: o loop de decisão dos animais roda junto com o visual e
+	# devolve eventos (ataque de predador ao jogador) para o mundo
+	# aplicar. Sem overview: com a câmera longe, os animais não decidem.
+	if overview:
+		return []
+	return ecosystem.tick(dt,observer,last_day)
 func population(r: Dictionary) -> int:
 	var count:=0
 	for p in r.people:
