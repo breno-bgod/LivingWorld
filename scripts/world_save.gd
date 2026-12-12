@@ -11,6 +11,7 @@ const Exploration = preload("res://scripts/exploration.gd")
 const Quests = preload("res://scripts/quests.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
 const ExplorationZones = preload("res://scripts/exploration_zones.gd")
+const Taming = preload("res://scripts/ecosystem/taming.gd")
 
 const WORLD_FIELDS = ["day","clock","world_time","bag","discoveries","rate","zoom","inland_target","tide_target","hydro_clock","erosion_elapsed","erosion_real_clock","tides_enabled","water_motion_enabled","erosion_enabled","torch_enabled"]
 const WEATHER_FIELDS = ["climate","storm","rain_amount","soil_wetness","puddle_storage"]
@@ -92,6 +93,7 @@ static func snapshot(world) -> Dictionary:
 		"quests":world.quests_state.duplicate(true),
 		"tutorial":world.tutorial_state.duplicate(true),
 		"exploration_zones":world.exploration_state.duplicate(true),
+		"taming":world.taming_state.duplicate(true),
 		"random": [world.rng.state, village.rng.state, world.forest.rng.state, world.fish_ecology.rng.state],
 	}
 
@@ -256,6 +258,12 @@ static func valid(data: Dictionary) -> bool:
 	# campo e comeca sem descobertas; invalido rejeita o save.
 	if data.has("exploration_zones") and not ExplorationZones.valid(data.exploration_zones):
 		return false
+	# Fase 12: estado de doma/montaria. Save antigo nao tem o campo
+	# e comeca sem montaria; campo presente mas invalido rejeita.
+	# Os campos por animal (tamed/nome/progresso) viajam dentro dos
+	# habitats do ecossistema e sao saneados no restore dele.
+	if data.has("taming") and not Taming.valid(data.taming):
+		return false
 	return true
 
 static func valid_index(index, count: int) -> bool:
@@ -312,6 +320,11 @@ static func restore(world, data: Dictionary) -> void:
 	# Fase 11: restaura descobertas; save antigo comeca do zero.
 	if data.has("exploration_zones") and ExplorationZones.valid(data.exploration_zones):
 		world.exploration_state = data.exploration_zones.duplicate(true)
+	# Fase 12: restaura doma/montaria; save antigo comeca do zero.
+	# Se o animal montado nao existir mais nos habitats restaurados,
+	# o mundo limpa a montaria no primeiro frame (update_taming).
+	if data.has("taming") and Taming.valid(data.taming):
+		world.taming_state = data.taming.duplicate(true)
 	set_properties(village.sandbox,data.sandbox,SANDBOX_FIELDS)
 	if data.has("economy"):
 		set_properties(village.economy,data.economy,village.economy.FIELDS)
