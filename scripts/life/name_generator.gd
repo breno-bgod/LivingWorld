@@ -34,8 +34,29 @@ const TRIBES: Array[String] = [
 ]
 
 
+# Fase 13: sabor de nomes por raça (só o primeiro nome muda; o
+# sobrenome continua o da tribo/família, como antes).
+const FIRST_NAMES_BY_RACE: Dictionary = {
+	"elf": ["Aelina", "Lirien", "Cael", "Sylva", "Elowen", "Faelar", "Nimue", "Maelis", "Vael", "Ithila", "Orin", "Selune", "Aerin", "Lóris", "Thessa", "Elarion", "Naiara", "Fenris", "Aluna", "Corvin"],
+	"dwarf": ["Borin", "Dagra", "Thrum", "Bofra", "Norin", "Dwal", "Kilda", "Filna", "Ondra", "Glona", "Bifra", "Bomba", "Thora", "Disa", "Frera", "Grima", "Haldor", "Rúna", "Sten", "Bruna"],
+}
+
+
 static func first_name(rng: RandomNumberGenerator) -> String:
 	return FIRST_NAMES[rng.randi_range(0, FIRST_NAMES.size() - 1)]
+
+
+static func first_name_for_race(rng: RandomNumberGenerator, race_id: String) -> String:
+	var list: Array = FIRST_NAMES_BY_RACE.get(race_id, [])
+	if list.is_empty():
+		return first_name(rng)
+	return String(list[rng.randi_range(0, list.size() - 1)])
+
+
+## Nome completo com sabor da raça: primeiro nome da raça,
+## sobrenome da tribo (identidade de família/lugar não muda).
+static func full_name_race(rng: RandomNumberGenerator, tribe: String, race_id: String) -> String:
+	return first_name_for_race(rng, race_id) + " " + surname(rng, tribe)
 
 
 static func surname(rng: RandomNumberGenerator, tribe: String = "central") -> String:
