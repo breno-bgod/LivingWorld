@@ -13,6 +13,7 @@ extends RefCounted
 
 const Regions = preload("res://scripts/regions.gd")
 const NameGenerator = preload("res://scripts/life/name_generator.gd")
+const Races = preload("res://scripts/life/races.gd")
 
 const TRIBES_FIRST_SCALE := 40
 const TRIBES_FINAL_SCALE := 80
@@ -59,9 +60,12 @@ static func spawn_plan(region_id: String, npc_count: int = TRIBES_FIRST_SCALE, s
 	var plan: Array = []
 	for i in range(npc_count):
 		var age: float = rng.randf_range(1.0, 70.0)
+		# Fase 13: raça sorteada pela região, nome com sabor da raça.
+		var race_id: String = Races.roll_for_region(rng, region_id)
 		plan.append({
 			"id": i,
-			"name": NameGenerator.full_name(rng, region_id),
+			"race_id": race_id,
+			"name": NameGenerator.full_name_race(rng, region_id, race_id),
 			"age": age,
 			"sex": rng.randi_range(0, 1),
 			"career": String(identity.get("profession", "morador")),
