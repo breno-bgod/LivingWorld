@@ -378,14 +378,17 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 	family.daily(self,day)
 	life.daily(self,day)
 	sandbox.apply_policy()
-	# Fase 8 (Fase 5): visita do tigre — evento abstrato, sem tigre com
-	# corpo no mapa. A cada ~30 dias um tigre ronda a vila; os
-	# moradores sobrevivem e desbloqueiam "armas_brancas" nível 0, e o
-	# estágio de armas da vila sobe (mãos -> espadas -> escudos ->
-	# armas de fogo/magia). Não há morte nem luta real aqui.
-	if frontier == null and not tiger_state.is_empty() and Tiger.should_visit(tiger_state, day):
-		var attack: Dictionary = Tiger.record_attack(tiger_state, day, true)
-		events.append("Um tigre rondou a vila. Os moradores começaram a se preparar: " + String(attack.get("stage_name", "")) + ".")
+	# Fase 9: visita do tigre — agora com corpo de verdade. A cada ~30
+	# dias um tigre nasce no habitat mais próximo da vila (world.gd
+	# advance_day chama ecosystem.spawn_tiger quando spawn_pending está
+	# ligado) e ronda por até 5 dias: ou o jogador o derrota (o mundo
+	# regista o ataque e a missão "Pele de tigre"), ou ele vai embora
+	# sozinho. O registo da visita (Tiger.record_attack) só acontece no
+	# fim — na morte ou na partida — e não mais no dia da chegada, para
+	# a escalada de armas não subir antes da luta existir.
+	if frontier == null and not tiger_state.is_empty() and Tiger.should_visit(tiger_state, day) and not bool(tiger_state.get("spawn_pending", false)):
+		tiger_state["spawn_pending"] = true
+		events.append("Um tigre ronda a vila. Os moradores começaram a se preparar: " + Tiger.stage_name(Tiger.stage_for_visit(int(tiger_state.get("tiger_visits", 0)) + 1)) + ".")
 		for p in live:
 			DecisionFilter.apply_trigger(p, "vila_atacada", day)
 
