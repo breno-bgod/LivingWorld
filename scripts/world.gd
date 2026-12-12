@@ -203,6 +203,12 @@ func _ready() -> void:
 	var interactive := get_tree().current_scene == self
 	if resume.is_empty() and requested_seed < 0 and interactive:
 		resume = WorldSave.latest(WorldSave.SaveFile.AUTOSAVE, WorldSave.SaveFile.FRONTIER_AUTOSAVE)
+	# P0 (Fase 9): o modo padrão de um jogo novo é a campanha Frontier.
+	# Um jogo novo interativo, sem save para retomar e sem semente
+	# pedida, sempre começa em Frontier (frontier_start = true aqui).
+	# O modo clássico da vila inicial só aparece ao carregar um save
+	# sem dados de Frontier. Isso é uma decisão de design, não um
+	# acidente — NÃO inverter o padrão sem discutir com o Breno.
 	var frontier_start: bool = requested_seed >= 0 or (not resume.is_empty() and resume.data.has("frontier")) or (resume.is_empty() and interactive)
 	if not resume.is_empty():
 		seed_value = resume.data.seed
@@ -646,9 +652,19 @@ func _physics_process(dt: float) -> void:
 	mass_metrics.record("player_world",Time.get_ticks_usec()-stage_start)
 	stage_start=Time.get_ticks_usec()
 	forest.simulate(sim_dt)
-	if campaign != null or continent.scheduler.home_active(): society.simulate(sim_dt,clock/60.,observer_position(),storm,npc_visual_radius()+12.0,camera_overview)
-	if second_village_enabled and society2 != null: society2.simulate(sim_dt,clock/60.,observer_position(),storm,npc_visual_radius()+12.0,camera_overview)
-	else: processing_manager.begin_tick()
+	# P0: exatamente UM begin_tick() por frame. Society.simulate() já
+	# começa o tick do gerenciador (society.gd simulate()), então o
+	# else abaixo chamava begin_tick() uma segunda vez com a 2ª vila
+	# desligada — zerando lanes e contando o ciclo duas vezes. O
+	# begin_tick() de reserva só roda quando nenhuma simulação rodou.
+	var residents_simulated := false
+	if campaign != null or continent.scheduler.home_active():
+		society.simulate(sim_dt,clock/60.,observer_position(),storm,npc_visual_radius()+12.0,camera_overview)
+		residents_simulated = true
+	if second_village_enabled and society2 != null:
+		society2.simulate(sim_dt,clock/60.,observer_position(),storm,npc_visual_radius()+12.0,camera_overview)
+	elif not residents_simulated:
+		processing_manager.begin_tick()
 	mass_metrics.record("residents",Time.get_ticks_usec()-stage_start)
 	stage_start=Time.get_ticks_usec()
 	weather.update(sim_dt,sim_dt,day,clock,terrain,seed_value)
@@ -983,14 +999,23 @@ func nearest_speaker() -> Dictionary:
 		if distance < nearest:
 			nearest = distance
 			var community := "Vila inicial"
-			if campaign != null:
+			# P0: person.camp vem do save e pode estar fora do alcance.
+			if campaign != null and person.get("camp") is int and person.camp >= 0 and person.camp < campaign.camps.size():
 				var camp: Dictionary = campaign.camps[person.camp]
 				community = camp.name if campaign.population(society, camp.id).size() > 1 else ""
 			result = {"person":person, "people":society.people, "community":community}
 	for id in continent.visuals.active:
+		# P0: id e local_id vêm de estruturas que o save pode ter
+		# deixado inconsistentes — nunca indexar sem verificar.
+		if not continent.regions.has(id):
+			continue
 		var region: Dictionary = continent.regions[id]
+		if not region.get("people") is Array:
+			continue
 		var sprites: Dictionary = continent.visuals.active[id].sprites
 		for local_id in sprites:
+			if not local_id is int or local_id < 0 or local_id >= region.people.size():
+				continue
 			var person: Dictionary = region.people[local_id]
 			if not person.alive or person.age < 6.0:
 				continue
