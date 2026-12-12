@@ -8,6 +8,7 @@ const Migration=preload("res://scripts/ecosystem/migration.gd")
 const Visuals=preload("res://scripts/ecosystem/visuals.gd")
 const AnimalTriggers=preload("res://scripts/ecosystem/animal_triggers.gd")
 const AnimalCombat=preload("res://scripts/ecosystem/combat.gd")
+const Taming=preload("res://scripts/ecosystem/taming.gd")
 const ExplorationZones=preload("res://scripts/exploration_zones.gd")
 var population:=Population.new()
 var visuals:=Visuals.new()
@@ -97,6 +98,11 @@ func tick(dt: float, observer: Vector3, day: int) -> Array:
 			continue
 		for animal in h.animals:
 			AnimalTriggers.ensure_animal_fields(animal)
+			# Fase 12: animal domado nao decide sozinho aqui — o
+			# mundo o move (segue o jogador ou espera). Ele continua
+			# podendo ser presa de predador no calculo abaixo.
+			if bool(animal.get("tamed", false)):
+				continue
 			var kind:=String(animal.kind)
 			var pos:=Vector2(animal.position)
 			var player_d2:=pos.distance_squared_to(center)
@@ -160,7 +166,12 @@ func tick(dt: float, observer: Vector3, day: int) -> Array:
 					if tick_rng.randf()<0.3:
 						_move_animal(h,animal,pos+Vector2.from_angle(tick_rng.randf()*TAU)*0.5,day)
 	for kill in pending_kills:
-		population.remove(kill["habitat"],kill["prey"],"predation")
+		var prey_animal: Dictionary=kill["prey"]
+		if bool(prey_animal.get("tamed", false)):
+			# Fase 12: morte de domado e permanente e visivel —
+			# o mundo deixa a carcaca com loot e avisa o jogador.
+			events.append({"type":"tamed_killed","kind":String(prey_animal.kind),"name":Taming.display_name(prey_animal),"position":Vector2(prey_animal.position)})
+		population.remove(kill["habitat"],prey_animal,"predation")
 	return events
 
 
@@ -243,7 +254,7 @@ func prey_near(origin: Vector2, limit: float, reachable: Callable) -> Dictionary
 				reserve[animal.kind] = int(reserve.get(animal.kind, 0))+1
 		for animal in h.animals:
 			var spec: Dictionary = Species.DATA[animal.kind]
-			if animal.domestic or spec.meat <= 0 or animal.age < spec.adult or animal.due >= 0:
+			if animal.domestic or bool(animal.get("tamed", false)) or spec.meat <= 0 or animal.age < spec.adult or animal.due >= 0:
 				continue
 			if int(reserve.get(animal.kind, 0)) <= maxi(3, ceili(spec.cap*.28)):
 				continue
@@ -288,6 +299,11 @@ func restore(data: Dictionary) -> void:
 	last_day=int(data.last_day)
 	population.next_id=int(data.next_id)
 	habitats=data.habitats.duplicate(true)
+	# Fase 12: campos de doma vindos do save sao saneados aqui —
+	# tipo errado volta a selvagem em vez de quebrar o load.
+	for h in habitats.values():
+		for animal in h.animals:
+			Taming.sanitize_animal(animal)
 static func valid(data: Dictionary) -> bool:
 	if data.get("version")!=1 or not data.get("habitats") is Dictionary or not data.get("next_id") is int or not data.get("last_day") is int: return false
 	if data.habitats.size()>13: return false
