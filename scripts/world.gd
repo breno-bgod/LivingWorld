@@ -37,6 +37,7 @@ const Society = preload("res://scripts/society.gd")
 const CameraObserver = preload("res://scripts/camera_observer.gd")
 const Regions = preload("res://scripts/regions.gd")
 const Quests = preload("res://scripts/quests.gd")
+const Tutorial = preload("res://scripts/tutorial.gd")
 const Tiger = preload("res://scripts/ecosystem/tiger.gd")
 const AnimalCombat = preload("res://scripts/ecosystem/combat.gd")
 const Geo = preload("res://scripts/geometry.gd")
@@ -180,6 +181,14 @@ var action_target: Dictionary = {}
 var bag: Dictionary = {}
 # Fase 9: progresso das 5 missões iniciais (quests.gd, guardado no save).
 var quests_state: Dictionary = Quests.initial_state()
+# Fase 10: tutorial guiado dos primeiros 2 minutos (tutorial.gd,
+# guardado no save). Mira de treino + placa-guia sao primitivas
+# criadas por codigo perto do spawn, so enquanto o tutorial dura.
+var tutorial_state: Dictionary = Tutorial.initial_state()
+var tutorial_dummy: Node3D
+var tutorial_signpost: Node3D
+var tutorial_lock := false
+var last_input_kind := "desktop"
 # Fase 9: carcaças com loot à espera de recolha com E. Não vão para o
 # save — somem ao carregar (documentado na Fase 9).
 var loot_piles: Array = []
@@ -380,6 +389,7 @@ func _ready() -> void:
 		status.text = "Partida recuperada da cópia de segurança." if resume.backup else "Partida carregada."
 	elif campaign != null:
 		status.text = "Você chegou sem abrigo. E coleta, H bebe e P abre as obras."
+	setup_tutorial()
 	update_ground_rain()
 	forest.update_visible(player.position)
 	flora.visible = not camera_overview
@@ -608,6 +618,8 @@ func _physics_process(dt: float) -> void:
 		desired=direction*speed*survival.strength()
 	if not lock_target.is_empty() and body_actions.state == "":
 		player.orient(lock_target_point() - player.position)
+	elif tutorial_lock and is_instance_valid(tutorial_dummy) and body_actions.state == "":
+		player.orient(tutorial_dummy.position - player.position)
 	if water_motion_enabled:
 		desired+=terrain.water_current(old.x,old.z,world_time,storm)
 	if body_actions.state=="dive":
@@ -669,6 +681,8 @@ func _physics_process(dt: float) -> void:
 		body_actions.struck=true
 		resolve_punch()
 	var traveled=Vector2(player.position.x-old.x,player.position.z-old.z).length()
+	if tutorial_active() and traveled > 0.0:
+		Tutorial.record_move(tutorial_state, traveled)
 	wake_strength=lerpf(wake_strength,clampf(traveled/maxf(sim_dt,.001),0.0,1.0)*smoothstep(.12,.7,now_depth),1.0-exp(-sim_dt*6.0))
 	update_player_work_pose(sim_dt)
 	var effort := .32 if now_depth > 1.1 else 0.0
@@ -728,9 +742,14 @@ func _physics_process(dt: float) -> void:
 	var eco_events: Array = continent.tick(observer_position(),dt,camera_overview,clock/60.0,clampf(solar_energy,.12,1.0))
 	for eco_event in eco_events:
 		if String(eco_event.get("type",""))=="predator_attack":
-			var harm := take_combat_hit(float(eco_event.get("damage",0.0)))
 			var foe := "tigre" if String(eco_event.get("kind",""))=="tiger" else "lobo"
-			status.text = ("Você evitou o ataque do %s." % foe) if harm <= 0 else "Um %s atacou você · −%d de vida" % [foe, harm]
+			if tutorial_active():
+				# Fase 10: primeira sessao segura — durante o tutorial
+				# o predador avisa (wind-up) mas nao fere o jogador.
+				status.text = "O %s recuou. Durante o tutorial ele só avisa." % foe
+			else:
+				var harm := take_combat_hit(float(eco_event.get("damage",0.0)))
+				status.text = ("Você evitou o ataque do %s." % foe) if harm <= 0 else "Um %s atacou você · −%d de vida" % [foe, harm]
 		elif String(eco_event.get("type",""))=="predator_windup":
 			status.text = "O %s se prepara para atacar — esquive (Espaço/toque) ou defenda (F/toque)!" % ("tigre" if String(eco_event.get("kind",""))=="tiger" else "lobo")
 	sun_shafts.sync(dt,world_time,player.position,solar_direction,sun.light_color,solar_energy,fog_strength,storm,shaft_mode,camera_overview,detail_radius)
@@ -992,6 +1011,7 @@ func combat_verb(verb: String) -> void:
 	match verb:
 		"interact":
 			interact()
+			tutorial_event("interact")
 		"lock_on":
 			toggle_lock_on()
 		"block_start":
@@ -999,6 +1019,7 @@ func combat_verb(verb: String) -> void:
 				return
 			blocking = true
 			parry_until_msec = Time.get_ticks_msec() + int(AnimalCombat.PARRY_WINDOW * 1000.0)
+			tutorial_event("block")
 		"light", "heavy":
 			if action != "" or body_actions.state != "" or depth > .45:
 				return
@@ -1015,6 +1036,7 @@ func combat_verb(verb: String) -> void:
 					heading = heading.normalized()
 					player.orient(heading)
 			body_actions.enter("fight", float(timing.duration), heading)
+			tutorial_event(verb)
 		"dodge":
 			if action != "" or body_actions.state != "" or depth > .45:
 				return
@@ -1031,6 +1053,7 @@ func combat_verb(verb: String) -> void:
 			dodge_direction = dodge_direction.normalized()
 			player.orient(dodge_direction)
 			body_actions.enter("dodge", AnimalCombat.DODGE_DURATION, dodge_direction)
+			tutorial_event("dodge")
 
 
 func spend_stamina(cost: float) -> bool:
@@ -1043,6 +1066,10 @@ func spend_stamina(cost: float) -> bool:
 
 
 func toggle_lock_on() -> void:
+	if tutorial_lock:
+		tutorial_lock = false
+		status.text = "Mira solta."
+		return
 	if not lock_target.is_empty():
 		lock_target = {}
 		status.text = "Mira solta."
@@ -1058,7 +1085,16 @@ func toggle_lock_on() -> void:
 				if d < best_d:
 					best_d = d
 					best = {"habitat": habitat, "animal": animal}
+	if best.is_empty() and tutorial_active() and is_instance_valid(tutorial_dummy):
+		# Fase 10: sem predador por perto, a mira trava na mira de
+		# treino — o passo ensina o verbo sem exigir um tigre.
+		tutorial_lock = true
+		status.text = "Mira travada na mira de treino."
+		tutorial_event("lock_on")
+		return
 	lock_target = best
+	if not best.is_empty():
+		tutorial_event("lock_on")
 	status.text = "Mira travada no %s." % AnimalCombat.label_for(String(best.animal.get("kind", ""))) if not best.is_empty() else "Nenhum predador por perto para mirar."
 
 
@@ -1080,6 +1116,16 @@ func _update_lock_on() -> void:
 		lock_target = {}
 
 func resolve_punch() -> void:
+	# Fase 10: a mira de treino e o alvo seguro dos ataques leve e
+	# pesado — acerta nela antes de qualquer morador/animal.
+	if tutorial_active() and is_instance_valid(tutorial_dummy):
+		var to_dummy: Vector3 = tutorial_dummy.position - player.position
+		to_dummy.y = 0.0
+		if to_dummy.length() < 1.9 and to_dummy.length() > .01 and to_dummy.normalized().dot(body_actions.direction) >= .5:
+			riposte_until_msec = 0
+			status.text = "Acertou a mira de treino."
+			tutorial_event(attack_kind)
+			return
 	var nearest: Dictionary={}
 	var sword := loadout.has_equipped("Espada curta", bag)
 	var best := 1.82 if sword else 1.35
@@ -1171,6 +1217,93 @@ func quest_lines() -> Array:
 	return lines
 
 
+## Fase 10: tutorial guiado. O estado puro vive em tutorial.gd;
+## aqui ficam os eventos do mundo, a mira de treino e a placa-guia
+## (primitivas por codigo, sem modelo esculpido), o prompt para a UI
+## e a seguranca da primeira sessao (sem tigre, sem dano de
+## predador, morte volta ao spawn sem perder progresso).
+func tutorial_active() -> bool:
+	return Tutorial.is_active(tutorial_state)
+
+
+func tutorial_current_id() -> String:
+	return String(Tutorial.current_step(tutorial_state).get("id", ""))
+
+
+func setup_tutorial() -> void:
+	if tutorial_active():
+		spawn_tutorial_props()
+
+
+func tutorial_event(event: String) -> void:
+	if not tutorial_active():
+		return
+	if Tutorial.record(tutorial_state, event).is_empty():
+		return
+	if not tutorial_active():
+		remove_tutorial_props()
+		status.text = "Tutorial completo. Primeiro objetivo: cortar uma árvore."
+
+
+func tutorial_objectives_opened() -> void:
+	if not tutorial_active():
+		return
+	if tutorial_current_id() == "handoff":
+		tutorial_event("handoff")
+	else:
+		tutorial_event("objectives")
+
+
+func finish_tutorial() -> void:
+	if tutorial_current_id() == "handoff":
+		tutorial_event("handoff")
+
+
+func skip_tutorial() -> void:
+	if not tutorial_active():
+		return
+	Tutorial.skip(tutorial_state)
+	remove_tutorial_props()
+	status.text = "Tutorial pulado. Primeiro objetivo: cortar uma árvore (objetivos no painel)."
+
+
+func restart_tutorial() -> void:
+	tutorial_state = Tutorial.initial_state()
+	spawn_tutorial_props()
+	if menu_open:
+		toggle_menu()
+	status.text = "Tutorial reiniciado. Siga o passo no topo da tela."
+
+
+func tutorial_prompt() -> Dictionary:
+	if not tutorial_active():
+		return {"visible": false}
+	var step := Tutorial.current_step(tutorial_state)
+	var device := last_input_kind
+	if is_instance_valid(expedition_ui) and expedition_ui.touch_controls:
+		device = "touch"
+	return {
+		"visible": true,
+		"step": Tutorial.current_index(tutorial_state) + 1,
+		"total": Tutorial.STEPS.size(),
+		"title": String(step.get("title", "")),
+		"prompt": Tutorial.prompt_for(step, device),
+		"can_finish": String(step.get("id", "")) == "handoff",
+	}
+
+
+func spawn_tutorial_props() -> void:
+	if is_instance_valid(tutorial_dummy):
+		return
+	var props := Tutorial.spawn_props(self)
+	tutorial_dummy = props.dummy
+	tutorial_signpost = props.signpost
+
+
+func remove_tutorial_props() -> void:
+	tutorial_lock = false
+	Tutorial.remove_props(self)
+
 func nearest_loot_pile(point: Vector3, radius: float) -> Dictionary:
 	# Fase 9: carcaça mais próxima para recolher com E.
 	var best: Dictionary = {}
@@ -1192,6 +1325,7 @@ func collect_loot(pile: Dictionary) -> void:
 		parts.append("+%d %s" % [int(loot[item]), item])
 	loot_piles.erase(pile)
 	status.text = " ".join(parts) if not parts.is_empty() else "Nada para recolher."
+	tutorial_event("interact")
 
 
 func _handle_tiger_visit() -> void:
@@ -1201,6 +1335,10 @@ func _handle_tiger_visit() -> void:
 	# de armas avança). Se o jogador o matar, resolve_punch já fecha
 	# a visita — aqui só resta o caso de ele ainda estar vivo.
 	if campaign != null or not is_instance_valid(continent):
+		return
+	if tutorial_active():
+		# Fase 10: nenhuma visita do tigre durante o tutorial. O
+		# spawn_pending fica guardado e a visita acontece depois.
 		return
 	if bool(society.tiger_state.get("spawn_pending", false)):
 		if continent.ecosystem.find_tiger().is_empty():
@@ -1439,6 +1577,25 @@ func land_player() -> void:
 		status.text = "Queda forte · −%d de vida" % damage
 
 func end_life() -> void:
+	if tutorial_active():
+		# Fase 10: morrer no tutorial nao encerra a jornada nem
+		# perde o progresso — volta ao spawn com metade da vida.
+		survival.health = 50.0
+		survival.energy = maxf(survival.energy, 50.0)
+		survival.food = maxf(survival.food, 50.0)
+		survival.hydration = maxf(survival.hydration, 50.0)
+		stamina = AnimalCombat.STAMINA_MAX
+		blocking = false
+		lock_target = {}
+		tutorial_lock = false
+		action = ""
+		action_target = {}
+		body_actions.reset()
+		player.position = Vector3(frontier_spawn.x, base_height(frontier_spawn.x, frontier_spawn.y), frontier_spawn.y)
+		player.activity = "idle"
+		reset_movement_input()
+		status.text = "Você caiu, mas o tutorial continua. Sem perder o progresso."
+		return
 	paused = true
 	close_hud_panels()
 	reset_movement_input()
@@ -2053,6 +2210,7 @@ func create_ui() -> void:
 	button(box,"Retomar campanha",switch_campaign_saved.bind(true))
 	button(box,"Retomar Vila inicial",switch_campaign_saved.bind(false))
 	button(box,"Salvar partida",save_game)
+	button(box,"Repetir tutorial",restart_tutorial)
 	button(box,"Carregar partida",load_game)
 	button(box,"Salvar e voltar ao menu principal",save_and_return_to_title)
 	button(box,"Salvar e sair",save_and_quit)
@@ -2472,6 +2630,13 @@ func show_campaign(tab: int = 0) -> void:
 		campaign.panel.open(tab)
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Fase 10: o prompt do tutorial segue o ultimo dispositivo usado.
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		last_input_kind = "touch"
+	elif event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		last_input_kind = "gamepad"
+	elif event is InputEventMouseButton or event is InputEventKey:
+		last_input_kind = "desktop"
 	# Fase 9.1: verbos Souls por acao de input (mouse/teclado/controle).
 	# Botoes de toque chamam combat_verb() direto, sem passar por aqui.
 	if not interface_open() and not paused and not camera_overview:
@@ -2501,6 +2666,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		last_input_kind = "desktop"
 		if expedition_ui.conversation.visible:
 			if event.physical_keycode in [KEY_ESCAPE, KEY_E]:
 				expedition_ui.conversation.close()
@@ -2525,6 +2691,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				campaign.cancel_placement()
 				status.text = "Modo de marcação encerrado."
 			else:
+				if event.physical_keycode==KEY_J:
+					tutorial_objectives_opened()
 				show_campaign(0 if event.physical_keycode==KEY_P else 2)
 			get_viewport().set_input_as_handled()
 			return
