@@ -184,6 +184,20 @@ var quests_state: Dictionary = Quests.initial_state()
 # save — somem ao carregar (documentado na Fase 9).
 var loot_piles: Array = []
 var last_danger_level := -1
+# Fase 9.1: combate estilo Souls. Uma camada de verbos so: teclado,
+# mouse, controle e botoes de toque chamam combat_verb() — nunca uma
+# implementacao paralela. Stamina e separada da energia de sobrevivencia.
+var stamina := 100.0
+var stamina_delay := 0.0
+var attack_kind := "light"
+var attack_contact := 0.18
+var blocking := false
+var parry_until_msec := 0
+var riposte_until_msec := 0
+var dodge_direction := Vector3.ZERO
+var lock_target: Dictionary = {}
+var last_move_vector := Vector2.ZERO
+var touch_sprint := false
 var loadout := preload("res://scripts/inventory/player_loadout.gd").new()
 var furnishings := preload("res://scripts/inventory/furnishings.gd").new()
 var ui_timer = 0.0
@@ -558,6 +572,10 @@ func _physics_process(dt: float) -> void:
 	# Fase 8: com a câmera livre ligada, WASD move o foco da câmera
 	# (em update_camera), não o jogador.
 	if free_camera_enabled: v=Vector2.ZERO
+	last_move_vector = v
+	stamina_delay = maxf(0.0, stamina_delay - dt)
+	stamina = AnimalCombat.regen_stamina(stamina, dt, stamina_delay)
+	_update_lock_on()
 	refresh_simulation_activity(false)
 	var sim_dt=dt*rate
 	world_time+=sim_dt
@@ -573,16 +591,23 @@ func _physics_process(dt: float) -> void:
 	var old=player.position
 	body_actions.advance(dt)
 	var depth: float=terrain.walking_depth(old.x,old.z)
-	var run: bool = survival.can_sprint() and (running or Input.is_physical_key_pressed(KEY_SHIFT))
+	var run: bool = survival.can_sprint() and stamina > 0.0 and (running or touch_sprint or Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_action_pressed("combat_sprint"))
 	var desired=Vector3.ZERO
-	if v.length()>.1 and not menu_open and action=="" and body_actions.state not in ["trip","land","fight","dive"]:
+	if body_actions.state == "dodge":
+		desired = dodge_direction * 7.5
+	elif v.length()>.1 and not menu_open and action=="" and body_actions.state not in ["trip","land","fight","dive"]:
 		var angle=snappedf(atan2(v.y,v.x),PI/4)
 		var precise=Vector2(cos(angle),sin(angle))
 		var direction=screen_direction(precise)
 		# Facing comes from the intended camera-relative direction, not slope correction.
 		player.orient(Vector3(precise.x+precise.y,0,-precise.x+precise.y))
-		var speed=(4.6 if run else 2.0)*minf(v.length(),1.)*(.65 if depth>1.1 else (.82 if depth>.12 else 1.))
+		var speed=(4.6 if run else 2.0)*minf(v.length(),1.)*(.65 if depth>1.1 else (.82 if depth>.12 else 1.))*(0.35 if blocking else 1.0)
+		if run and v.length() > .1:
+			stamina = maxf(0.0, stamina - AnimalCombat.STAMINA_SPRINT_PER_SECOND * dt)
+			stamina_delay = AnimalCombat.STAMINA_REGEN_DELAY
 		desired=direction*speed*survival.strength()
+	if not lock_target.is_empty() and body_actions.state == "":
+		player.orient(lock_target_point() - player.position)
 	if water_motion_enabled:
 		desired+=terrain.water_current(old.x,old.z,world_time,storm)
 	if body_actions.state=="dive":
@@ -640,7 +665,7 @@ func _physics_process(dt: float) -> void:
 	player.position.y = maxf(player.position.y, terrain.height(player.position.x, player.position.z))
 	exploration.explore(player.position)
 	player.pose_progress=body_actions.progress()
-	if body_actions.state=="fight" and not body_actions.struck and body_actions.elapsed>=body_actions.FIGHT_CONTACT:
+	if body_actions.state=="fight" and not body_actions.struck and body_actions.elapsed>=attack_contact:
 		body_actions.struck=true
 		resolve_punch()
 	var traveled=Vector2(player.position.x-old.x,player.position.z-old.z).length()
@@ -704,7 +729,10 @@ func _physics_process(dt: float) -> void:
 	for eco_event in eco_events:
 		if String(eco_event.get("type",""))=="predator_attack":
 			var harm := take_combat_hit(float(eco_event.get("damage",0.0)))
-			status.text = "Um %s atacou você · −%d de vida" % ["tigre" if String(eco_event.get("kind",""))=="tiger" else "lobo", harm]
+			var foe := "tigre" if String(eco_event.get("kind",""))=="tiger" else "lobo"
+			status.text = ("Você evitou o ataque do %s." % foe) if harm <= 0 else "Um %s atacou você · −%d de vida" % [foe, harm]
+		elif String(eco_event.get("type",""))=="predator_windup":
+			status.text = "O %s se prepara para atacar — esquive (Espaço/toque) ou defenda (F/toque)!" % ("tigre" if String(eco_event.get("kind",""))=="tiger" else "lobo")
 	sun_shafts.sync(dt,world_time,player.position,solar_direction,sun.light_color,solar_energy,fog_strength,storm,shaft_mode,camera_overview,detail_radius)
 	local_lights.sync(dt,world_time,player.position,player.facing,solar_energy,rain_amount,storm,local_light_mode,torch_enabled,camera_overview,shadow_mode==2)
 	contact_ao.sync(dt,contact_ao_enabled and not camera_overview,player.position,terrain,forest,society)
@@ -948,8 +976,108 @@ func begin_body_action(kind: String) -> void:
 				return
 			if spend_player_energy(kind): body_actions.enter("dive",.80,player.facing)
 		"fight":
-			if depth>.45: return
-			if spend_player_energy(kind): body_actions.enter("fight",body_actions.FIGHT_DURATION,player.facing)
+			combat_verb("light")
+
+## Fase 9.1: camada unica de verbos de combate. Desktop (mouse/
+## teclado), controle e botoes de toque (mobile) chamam esta funcao —
+## input -> verbo -> combate. Verbos: light, heavy, dodge,
+## block_start, block_end, lock_on, interact.
+func combat_verb(verb: String) -> void:
+	if verb == "block_end":
+		blocking = false
+		return
+	if paused or interface_open() or camera_overview:
+		return
+	var depth: float = terrain.depth(player.position.x, player.position.z)
+	match verb:
+		"interact":
+			interact()
+		"lock_on":
+			toggle_lock_on()
+		"block_start":
+			if action != "" or body_actions.state != "":
+				return
+			blocking = true
+			parry_until_msec = Time.get_ticks_msec() + int(AnimalCombat.PARRY_WINDOW * 1000.0)
+		"light", "heavy":
+			if action != "" or body_actions.state != "" or depth > .45:
+				return
+			if not spend_stamina(AnimalCombat.stamina_cost(verb)):
+				return
+			attack_kind = verb
+			var timing := AnimalCombat.attack_timing(verb)
+			attack_contact = float(timing.contact)
+			var heading := player.facing
+			if not lock_target.is_empty():
+				heading = (lock_target_point() - player.position)
+				heading.y = 0.0
+				if heading.length() > .01:
+					heading = heading.normalized()
+					player.orient(heading)
+			body_actions.enter("fight", float(timing.duration), heading)
+		"dodge":
+			if action != "" or body_actions.state != "" or depth > .45:
+				return
+			if not spend_stamina(AnimalCombat.stamina_cost(verb)):
+				return
+			blocking = false
+			if last_move_vector.length() > .1:
+				dodge_direction = screen_direction(last_move_vector.normalized())
+			else:
+				dodge_direction = player.facing
+			dodge_direction.y = 0.0
+			if dodge_direction.length() < .01:
+				dodge_direction = Vector3(0, 0, 1)
+			dodge_direction = dodge_direction.normalized()
+			player.orient(dodge_direction)
+			body_actions.enter("dodge", AnimalCombat.DODGE_DURATION, dodge_direction)
+
+
+func spend_stamina(cost: float) -> bool:
+	if stamina < cost:
+		status.text = "Sem fôlego. Recue e respire."
+		return false
+	stamina -= cost
+	stamina_delay = AnimalCombat.STAMINA_REGEN_DELAY
+	return true
+
+
+func toggle_lock_on() -> void:
+	if not lock_target.is_empty():
+		lock_target = {}
+		status.text = "Mira solta."
+		return
+	var best: Dictionary = {}
+	var best_d := 18.0
+	if is_instance_valid(continent):
+		for habitat in continent.ecosystem.habitats.values():
+			for animal in habitat.animals:
+				if String(animal.get("kind", "")) not in ["tiger", "wolf"]:
+					continue
+				var d := Vector2(animal.position).distance_to(Vector2(player.position.x, player.position.z))
+				if d < best_d:
+					best_d = d
+					best = {"habitat": habitat, "animal": animal}
+	lock_target = best
+	status.text = "Mira travada no %s." % AnimalCombat.label_for(String(best.animal.get("kind", ""))) if not best.is_empty() else "Nenhum predador por perto para mirar."
+
+
+func lock_target_point() -> Vector3:
+	if lock_target.is_empty():
+		return player.position + player.facing
+	var pos: Vector2 = Vector2(lock_target.animal.position)
+	return Vector3(pos.x, player.position.y, pos.y)
+
+
+func _update_lock_on() -> void:
+	if lock_target.is_empty():
+		return
+	var animal: Dictionary = lock_target.get("animal", {})
+	if animal.is_empty() or not lock_target.habitat.animals.has(animal):
+		lock_target = {}
+		return
+	if Vector2(animal.position).distance_to(Vector2(player.position.x, player.position.z)) > 22.0:
+		lock_target = {}
 
 func resolve_punch() -> void:
 	var nearest: Dictionary={}
@@ -966,24 +1094,27 @@ func resolve_punch() -> void:
 		if not get_world_3d().direct_space_state.intersect_ray(query).is_empty(): continue
 		best=distance
 		nearest=p
+	var riposte := Time.get_ticks_msec() <= riposte_until_msec
+	var damage := AnimalCombat.player_attack_damage(attack_kind, sword, riposte)
 	if nearest.is_empty():
 		# Fase 9: sem morador à frente, o golpe pode atingir um animal.
-		if not _resolve_animal_punch(sword):
+		if not _resolve_animal_punch(sword, damage):
 			status.text="Golpe no ar."
 		return
 	var can_parry: bool = nearest.energy >= 26.0 and best <= 1.35
-	nearest.energy = maxf(0.0, float(nearest.energy)-(13.0 if sword else 5.0))
+	riposte_until_msec = 0
+	nearest.energy = maxf(0.0, float(nearest.energy)-damage*.45)
 	nearest.actor.react("hurt",.55)
 	nearest.actor.orient(player.position-nearest.actor.position)
 	society.sandbox.remember(nearest,"Fui agredido pelo jogador.",-2)
 	nearest.task="avoid_player"
 	nearest.decision_wait=1.0
-	status.text = ("Espada atingiu %s." if sword else "Golpe atingiu %s.") % nearest.name
+	status.text = "%s atingiu %s." % ["Ataque pesado" if attack_kind == "heavy" else ("Espada" if sword else "Golpe leve"), nearest.name]
 	if can_parry:
 		var harm := take_combat_hit(8.0)
 		status.text = "%s revidou · −%d de vida" % [nearest.name, harm]
 
-func _resolve_animal_punch(sword: bool) -> bool:
+func _resolve_animal_punch(sword: bool, damage: float = 12.0) -> bool:
 	# Fase 9: combate com animais. Devolve false quando não há animal
 	# ao alcance — aí o golpe é "no ar". O animal morre com dano
 	# acumulado (combat_health) e deixa uma carcaça com loot para
@@ -996,9 +1127,10 @@ func _resolve_animal_punch(sword: bool) -> bool:
 	var animal: Dictionary = prey.animal
 	var kind := String(animal.get("kind", ""))
 	var label := AnimalCombat.label_for(kind)
-	var died := AnimalCombat.hit_animal(animal, AnimalCombat.hit_damage(sword))
+	var died := AnimalCombat.hit_animal(animal, damage)
+	riposte_until_msec = 0
 	if not died:
-		status.text = ("Espada atingiu %s." if sword else "Golpe atingiu %s.") % label
+		status.text = "%s atingiu %s." % ["Ataque pesado" if attack_kind == "heavy" else ("Espada" if sword else "Golpe leve"), label]
 		return true
 	continent.ecosystem.population.remove(prey.habitat, animal, "hunt")
 	loot_piles.append({
@@ -1013,9 +1145,9 @@ func _resolve_animal_punch(sword: bool) -> bool:
 			var attack: Dictionary = Tiger.record_attack(society.tiger_state, day, true)
 			society.tiger_state["spawn_pending"] = false
 			society.events.append("Você derrotou o tigre! A vila avançou: " + String(attack.get("stage_name", "")) + ".")
-		status.text = "Você derrotou o tigre! Recolha a pele com E."
+		status.text = "Você derrotou o tigre! Recolha a pele com E/toque Pegar."
 	else:
-		status.text = "Abateu %s. Recolha o loot com E." % label
+		status.text = "Abateu %s. Recolha o loot com E/toque Pegar." % label
 	return true
 
 
@@ -1088,7 +1220,7 @@ func _handle_tiger_visit() -> void:
 			society.events.append("O tigre foi embora depois de rondar a vila. Os moradores avançaram: " + String(attack.get("stage_name", "")) + ".")
 
 
-const ACTION_KEYS := {"chop":"C", "gather":"E", "fish":"F"}
+const ACTION_KEYS := {"chop":"C", "gather":"E", "fish":"R"}
 const ACTION_NAMES := {"chop":"Cortar", "gather":"Coletar", "fish":"Pescar"}
 const ACTION_PROGRESS := {"chop":"Cortando", "gather":"Coletando", "fish":"Pescando"}
 
@@ -1452,7 +1584,29 @@ func buy_inventory_leather() -> String:
 	return "Comprado · Couro"
 
 func take_combat_hit(amount: float) -> int:
-	var impact := maxi(1, roundi(amount*(1.0-loadout.protection(bag))))
+	# Fase 9.1: i-frames da esquiva e parry anulam; bloqueio reduz e
+	# drena stamina; sem stamina o bloqueio quebra (guard break).
+	var now := Time.get_ticks_msec()
+	var resolved := AnimalCombat.resolve_incoming(amount, {
+		"iframes": body_actions.state == "dodge" and AnimalCombat.dodge_has_iframes(body_actions.elapsed),
+		"parry": blocking and now <= parry_until_msec,
+		"blocking": blocking,
+		"stamina": stamina,
+	})
+	stamina = maxf(0.0, stamina - float(resolved.stamina_cost))
+	if float(resolved.stamina_cost) > 0.0:
+		stamina_delay = AnimalCombat.STAMINA_REGEN_DELAY
+	match String(resolved.outcome):
+		"evaded":
+			return 0
+		"parried":
+			riposte_until_msec = now + int(AnimalCombat.RIPOSTE_WINDOW * 1000.0)
+			status.text = "Parry! Ataque leve agora para o contra-ataque."
+			return 0
+		"guard_break":
+			blocking = false
+			status.text = "Bloqueio quebrado — sem fôlego!"
+	var impact := maxi(1, roundi(float(resolved.damage)*(1.0-loadout.protection(bag))))
 	survival.health = maxf(0, survival.health-impact)
 	player.react("hurt", .4)
 	return impact
@@ -2318,6 +2472,25 @@ func show_campaign(tab: int = 0) -> void:
 		campaign.panel.open(tab)
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Fase 9.1: verbos Souls por acao de input (mouse/teclado/controle).
+	# Botoes de toque chamam combat_verb() direto, sem passar por aqui.
+	if not interface_open() and not paused and not camera_overview:
+		for verb in ["light", "heavy", "dodge", "lock_on", "interact"]:
+			if event.is_action_pressed("combat_" + verb):
+				# Na marcacao de obra da campanha, o clique esquerdo marca.
+				if verb == "light" and campaign != null and not campaign.placement.is_empty():
+					break
+				combat_verb(verb)
+				get_viewport().set_input_as_handled()
+				return
+		if event.is_action_pressed("combat_block") or event.is_action_pressed("combat_parry"):
+			combat_verb("block_start")
+			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_released("combat_block") or event.is_action_released("combat_parry"):
+			combat_verb("block_end")
+			get_viewport().set_input_as_handled()
+			return
 	if campaign == null or campaign.placement.is_empty() or interface_open():
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -2363,10 +2536,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_H: drink_water()
 			KEY_C: begin_action("chop")
 			KEY_E: interact()
-			KEY_F: begin_action("fish")
-			KEY_SPACE: begin_body_action("jump")
-			KEY_Q: begin_body_action("dive")
-			KEY_R: begin_body_action("fight")
+			KEY_R: begin_action("fish")
+			KEY_Z: begin_body_action("jump")
+			KEY_X: begin_body_action("dive")
+			# Espaco = esquiva, F = bloqueio/parry, Q/botao do meio =
+			# mira: tratados como acoes em _unhandled_input (Fase 9.1).
 			KEY_M: toggle_exploration()
 			KEY_I,KEY_ESCAPE: toggle_menu()
 			KEY_V: toggle_village()
