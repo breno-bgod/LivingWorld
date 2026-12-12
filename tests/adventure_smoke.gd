@@ -30,7 +30,7 @@ func check(value: bool, label: String) -> void:
 
 func run() -> void:
 	# 5 objetivos iniciais, em ordem, com eventos distintos.
-	check(Quests.OBJECTIVES.size() == 12, "sao 12 objetivos (Fases 9, 11 e 12)")
+	check(Quests.OBJECTIVES.size() == 14, "sao 14 objetivos (Fases 9, 11, 12 e 13)")
 	var state: Dictionary = Quests.initial_state()
 	check(not Quests.is_complete(state), "nada feito no inicio")
 	var done: Array = Quests.record(state, "chop")
