@@ -176,7 +176,7 @@ func build_player_strip() -> void:
 	var portrait := Medallion.new()
 	place(portrait, PRESET_TOP_LEFT, Rect2(17, 16, 78, 78))
 	portrait.setup(game.player)
-	var identity := frame(self, PRESET_TOP_LEFT, Rect2(102, 16, 254, 143), 8)
+	var identity := frame(self, PRESET_TOP_LEFT, Rect2(102, 16, 254, 166), 8)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 3)
 	column.mouse_filter = MOUSE_FILTER_IGNORE
@@ -186,6 +186,7 @@ func build_player_strip() -> void:
 	column.add_child(location)
 	add_vital(column, "heart", "Vida", Color("#e66559"))
 	add_vital(column, "bolt", "Energia", Color("#50c8c6"))
+	add_vital(column, "bolt", "Fôlego", Color("#9fd356"))
 	add_vital(column, "food", "Fome", Color("#ecb250"), "G", game.eat_carried_food)
 	add_vital(column, "water", "Sede", Color("#62bdec"), "H", game.drink_water)
 	add_vital(column, "bolt", "Sono", Color("#b8a4e8"))
@@ -229,7 +230,7 @@ func add_vital(parent: VBoxContainer, symbol: String, title: String, color: Colo
 
 func update_vitals() -> void:
 	var state = game.survival
-	var amounts: Array[float] = [state.health, state.energy, state.food, state.hydration, state.sleep_reserve]
+	var amounts: Array[float] = [state.health, state.energy, game.stamina, state.food, state.hydration, state.sleep_reserve]
 	for index in amounts.size():
 		var value := amounts[index]
 		vital_bars[index].value = value / 100.0
@@ -237,7 +238,7 @@ func update_vitals() -> void:
 		vital_counts[index].modulate = Color("#ffb48d") if value < 25.0 else Color.WHITE
 
 func build_objectives() -> void:
-	objectives_frame = frame(self, PRESET_TOP_LEFT, Rect2(18, 170, 238, 0), 8)
+	objectives_frame = frame(self, PRESET_TOP_LEFT, Rect2(18, 196, 238, 0), 8)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 5)
 	objectives_frame.add_child(column)
@@ -345,10 +346,10 @@ func build_dock() -> void:
 	dock.add_child(toolbar)
 	slot(toolbar, "gather", "hand", "Coletar", "E", "1", Color("#edcf99"), func(): game.begin_action("gather"))
 	slot(toolbar, "chop", "axe", "Cortar", "C", "2", Color("#d9c2a2"), func(): game.begin_action("chop"))
-	slot(toolbar, "fish", "fish", "Pescar", "F", "3", Color("#abd4ce"), func(): game.begin_action("fish"))
-	slot(toolbar, "jump", "jump", "Pular", "Espaço", "4", Color("#d9cc98"), func(): game.begin_body_action("jump"))
-	slot(toolbar, "dive", "dive", "Mergulhar", "Q", "5", Color("#a7c9e9"), func(): game.begin_body_action("dive"))
-	slot(toolbar, "fight", "fight", "Brigar", "R", "6", Color("#dfa990"), func(): game.begin_body_action("fight"))
+	slot(toolbar, "fish", "fish", "Pescar", "R", "3", Color("#abd4ce"), func(): game.begin_action("fish"))
+	slot(toolbar, "dodge", "jump", "Esquiva", "Espaço", "4", Color("#d9cc98"), func(): game.combat_verb("dodge"))
+	slot(toolbar, "fight", "fight", "Ataque leve", "Mouse esq.", "5", Color("#dfa990"), func(): game.combat_verb("light"))
+	slot(toolbar, "heavy", "fight", "Ataque pesado", "Mouse dir.", "6", Color("#c97b5a"), func(): game.combat_verb("heavy"))
 	sprint_button = slot(toolbar, "sprint", "run", "Correr", "Shift", "7", Color("#d6ddb0"), func(): game.running = not game.running)
 	var torch := slot(toolbar, "", "torch", "Tocha", "T", "8", Color("#ffc279"), toggle_torch)
 	torch.toggle_mode = true
@@ -573,6 +574,7 @@ func handle_hud_key(key: int) -> bool:
 	if game.interface_open():
 		return false
 	match key:
+		KEY_F9: toggle_touch_controls()
 		KEY_J: toggle_objectives()
 		KEY_T: toggle_torch()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0:
@@ -627,24 +629,53 @@ func mobile_button(parent: Control, title: String, callback: Callable) -> Button
 	return button
 
 func build_mobile_actions() -> void:
+	# Fase 9.1: botoes de toque no layout Souls, lado direito, alvos
+	# grandes e semitransparentes. Todos chamam os MESMOS verbos do
+	# desktop (game.combat_verb) — nenhuma implementacao paralela.
+	# Joystick virtual fica a esquerda (build_joystick) e alimenta
+	# game.input_vector, que tambem da a direcao da esquiva.
 	mobile_actions = GridContainer.new()
-	mobile_actions.columns = 2
+	mobile_actions.columns = 3
 	mobile_actions.add_theme_constant_override("h_separation", 8)
 	mobile_actions.add_theme_constant_override("v_separation", 8)
-	place(mobile_actions, PRESET_BOTTOM_RIGHT, Rect2(-172, -225, 154, 144), self)
+	place(mobile_actions, PRESET_BOTTOM_RIGHT, Rect2(-262, -318, 244, 238), self)
 	for entry in [
-		["Correr", func(): game.running = not game.running],
-		["Pular", func(): game.begin_body_action("jump")],
-		["Brigar", func(): game.begin_body_action("fight")],
-		["Mergulhar", func(): game.begin_body_action("dive")],
+		["Leve", func(): game.combat_verb("light")],
+		["Pesado", func(): game.combat_verb("heavy")],
+		["Esquiva", func(): game.combat_verb("dodge")],
+		["Defesa", Callable()],
+		["Mira", func(): game.combat_verb("lock_on")],
+		["Pegar", func(): game.combat_verb("interact")],
+		["Correr", func(): game.touch_sprint = not game.touch_sprint],
 		["Cortar", func(): game.begin_action("chop")],
 		["Pescar", func(): game.begin_action("fish")],
+		["Pular", func(): game.begin_body_action("jump")],
+		["Mergulhar", func(): game.begin_body_action("dive")],
 	]:
 		var button := mobile_button(mobile_actions, entry[0], entry[1])
-		button.custom_minimum_size = Vector2(72, 44)
+		button.custom_minimum_size = Vector2(76, 52)
+		button.modulate = Color(1, 1, 1, .88)
+		if entry[0] == "Defesa":
+			# Segurar = bloquear; toque no timing = parry (world.gd).
+			button.button_down.connect(func(): game.combat_verb("block_start"))
+			button.button_up.connect(func(): game.combat_verb("block_end"))
 		if entry[0] == "Correr":
 			button.toggle_mode = true
-			sprint_button = button
+
+
+## Fase 9.1: forcar os controles de toque (teste no desktop, tecla
+## F9). No celular eles ja aparecem sozinhos (touch_controls).
+func toggle_touch_controls() -> void:
+	touch_controls = not touch_controls
+	if touch_controls and mobile_actions == null:
+		build_mobile_actions()
+	joystick.visible = touch_controls
+	if mobile_actions != null:
+		mobile_actions.visible = touch_controls
+	if not touch_controls:
+		joystick.reset()
+		game.touch_sprint = false
+		game.combat_verb("block_end")
 
 func build_map() -> void:
 	atlas_overlay = ColorRect.new()
@@ -712,7 +743,7 @@ func tick() -> void:
 	if touch_controls:
 		var interactive: bool = not game.interface_open() and not game.paused
 		joystick.visible = interactive
-		mobile_actions.visible = interactive
+		if mobile_actions != null: mobile_actions.visible = interactive
 		if not interactive:
 			joystick.reset()
 
