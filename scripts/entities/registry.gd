@@ -1,4 +1,5 @@
 extends RefCounted
+const Races=preload("res://scripts/life/races.gd")
 # Derived index; simulation owners retain authoritative records.
 var entries: Dictionary={}
 var collisions: Array[String]=[]
@@ -7,11 +8,12 @@ var revision: int=0
 
 static func valid_race(person: Dictionary) -> bool:
 	if not person.has("race_id"): return true
-	var value: Variant=person.race_id
-	return value is String and not value.is_empty() and value.length()<=64
+	return Races.is_known(person.race_id)
 
 static func ensure_race(person: Dictionary) -> void:
-	if not person.has("race_id"): person.race_id="human"
+	# Fase 13: raça desconhecida/ausente vira humano — save antigo
+	# (antes das raças) carrega limpo, todo mundo humano.
+	person.race_id=Races.sanitize(person.get("race_id","human"))
 
 func register(kind: String,uid: String,region: String,record: Dictionary) -> bool:
 	if uid.is_empty() or kind.is_empty(): return false
