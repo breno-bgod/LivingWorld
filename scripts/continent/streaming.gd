@@ -7,6 +7,7 @@ const GroundSprite = preload("res://scripts/animation/ground_sprite.gd")
 const RpgVisual = preload("res://scripts/animation/rpg_actor_visual.gd")
 const SurfaceSupport = preload("res://scripts/surface_support.gd")
 const Campfire = preload("res://scripts/frontier/campfire.gd")
+const Races=preload("res://scripts/life/races.gd")
 const CAP:=18
 const TARGET_INTERVAL := .35
 
@@ -26,6 +27,7 @@ class Traveler extends GroundSprite:
 	var frame_key := ""
 	var humanoid: RpgVisual
 	var model_age := -1
+	var race_id := "human"
 	var model_facing := Vector3.BACK
 var skinned_residents := false
 var terrain
@@ -131,7 +133,9 @@ func update(region: Dictionary,entry: Dictionary,hour: float) -> void:
 		if terrain.depth(dest.x,dest.y)>.10: dest=home
 		if terrain.depth(dest.x,dest.y)>.10: dest=center
 		s.age_group = 0 if p.age < 6 else (1 if p.age < 18 else (3 if p.age >= 65 else 2))
-		s.height = 1.46 * clampf(float(p.age) / 22.0 + .35, .35, 1.0)
+		# Fase 13: altura do sprite/modelo segue a raça do morador.
+		s.race_id = Races.race_of_person(p)
+		s.height = 1.46 * clampf(float(p.age) / 22.0 + .35, .35, 1.0) * Races.modifier(s.race_id, "height")
 		s.task = "gather" if p.task in ["agricultor", "coletor", "cozinheiro"] and hour >= 8 and hour < 18 else "idle"
 		s.skin = Pixel.SKIN[id % Pixel.SKIN.size()]
 		s.hair = Color("#b7b0a3") if s.age_group == 3 else Pixel.HAIR[id % Pixel.HAIR.size()]
@@ -165,11 +169,12 @@ func animate_traveler(sprite: Traveler, dt: float, tint: Color, observer: Vector
 			sprite.humanoid = RpgVisual.new()
 			sprite.add_child(sprite.humanoid)
 			sprite.humanoid.top_level = true
-			sprite.humanoid.setup(sprite.shirt, sprite.skin, sprite.hair, sprite.style, sprite.sex, sprite.age_group, sprite.height / 1.46)
+			sprite.humanoid.setup(sprite.shirt, sprite.skin, sprite.hair, sprite.style, sprite.sex, sprite.age_group, sprite.height / 1.46 / Races.modifier(sprite.race_id, "height"))
+			sprite.humanoid.set_race(sprite.race_id)
 			sprite.humanoid.orient(sprite.model_facing, true)
 			sprite.model_age = sprite.age_group
 		sprite.humanoid.show()
-		sprite.humanoid.set_body_size(sprite.height / 1.46)
+		sprite.humanoid.set_body_size(sprite.height / 1.46 / Races.modifier(sprite.race_id, "height"))
 		var ground := walk_height(point.x, point.y, terrain.height(point.x, point.y))
 		sprite.humanoid.global_position = Vector3(point.x, ground, point.y)
 		sprite.humanoid.orient(sprite.model_facing)
