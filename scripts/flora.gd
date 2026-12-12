@@ -139,6 +139,8 @@ func choose_kind(p: Vector2, roll: float) -> String:
 		return "Graveto"
 	match biome:
 		"shore":
+			# Fase 11: a margem entrega Sal (recurso da costa).
+			if roll>.82: return "Sal"
 			return "Junco" if roll>.18 else "Pedra"
 		"mountain":
 			return "Capim-dourado" if roll>.53 else "Pedra"
