@@ -758,7 +758,7 @@ func build_map() -> void:
 	atlas.setup(game.exploration, game, false)
 	var footer := HBoxContainer.new()
 	column.add_child(footer)
-	var legend := text_label("◉ Você     ● Vila     ░ Área desconhecida", 13, MUTED)
+	var legend := text_label("◉ Você     ● Vila     ◆ Lugar descoberto     ● Perigo da região (verde→vermelho)     ░ Desconhecido", 13, MUTED)
 	legend.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(legend)
 	small_button(footer, "−", func(): atlas.zoom_by(1.25))
@@ -783,7 +783,7 @@ func tick() -> void:
 	mini_map.update_player(game.player.position, game.player.facing)
 	if map_open():
 		atlas.update_player(game.player.position, game.player.facing)
-		map_percent.text = "%.1f%% explorado   ·   Arraste para navegar" % game.exploration.percent()
+		map_percent.text = "%.1f%% explorado   ·   Lugares %d/%d   ·   Arraste para navegar · M/View fecha" % [game.exploration.percent(), game.discovered_poi_count(), game.poi_total_count()]
 	if bag_open():
 		backpack.refresh(game.bag)
 	modal_scrim.visible = game.menu_open or game.village_panel.visible or (game.campaign != null and game.campaign.panel.visible)
