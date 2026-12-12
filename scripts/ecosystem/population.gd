@@ -86,9 +86,13 @@ func daily(h: Dictionary,day: int,rng: RandomNumberGenerator) -> void:
 		else: a.hunger=minf(100.0,a.hunger+1.8)
 		# Fase 12: animal domado e cuidado pelo jogador — a fome
 		# nao passa do ponto de dano enquanto ele acompanha.
-		if bool(a.get("tamed", false)): a.hunger=minf(float(a.hunger),40.0)
+		# Fase 14: o covil da gruta e um encontro fixo, nao uma
+		# teia alimentar — os lobos cacam fora da gruta e o coelho
+		# vive da boca da caverna; sem isso o covil se extinguia
+		# sozinho (predacao + fome) antes de o jogador chegar.
+		if bool(a.get("tamed", false)) or bool(h.get("cave", false)): a.hunger=minf(float(a.hunger),40.0)
 		a.health=clampf(a.health+(1.0 if a.hunger<45 else -2.0)-maxf(0.0,a.hunger-75.0)*.07,0,100)
-		if a.health<=0 or a.age>=info.life:
+		if a.health<=0 or (a.age>=info.life and not bool(h.get("cave", false))):
 			dead.append(a)
 			continue
 		var key: String=a.kind+str(a.domestic)
@@ -100,7 +104,8 @@ func daily(h: Dictionary,day: int,rng: RandomNumberGenerator) -> void:
 				counts[key]+=1
 			a.due=-1
 		# Fase 12: domado nao reproduz nesta fase (criacao adiada).
-		if a.sex==1 and not bool(a.get("tamed", false)) and a.age>=info.adult and a.age<info.life*.75 and a.due<0 and a.health>65 and a.hunger<25 and males.has(key) and int(counts[key])<cap:
+		# Fase 14: o covil tem exatamente 2 lobos + 1 coelho.
+		if a.sex==1 and not bool(a.get("tamed", false)) and not bool(h.get("cave", false)) and a.age>=info.adult and a.age<info.life*.75 and a.due<0 and a.health>65 and a.hunger<25 and males.has(key) and int(counts[key])<cap:
 			var density: float=float(counts[key])/float(cap)
 			if rng.randf()<float(info.chance)*(1.0-density):
 				a.due=day+int(info.gestation)

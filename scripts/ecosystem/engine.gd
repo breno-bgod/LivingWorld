@@ -246,7 +246,9 @@ func daily(regions: Dictionary,routes,day: int,rain: float,temp: float,main: Dic
 		rng.seed=int(h.seed)+day*65537
 		Habitat.grow(h,rain,temp,houses)
 		population.daily(h,day,rng)
-		FoodWeb.predation(h,population,rng)
+		# Fase 14: sem predacao dentro do covil (encontro fixo).
+		if not bool(h.get("cave", false)):
+			FoodWeb.predation(h,population,rng)
 		var hunt := FoodWeb.hunt(h,population,day,food<live*2,workers) if not bool(main.get("frontier", false)) or not r.is_empty() else 0
 		h.yield = Husbandry.daily(h,day,workers,rng)
 		if r.get("frontier", false):

@@ -19,17 +19,37 @@ func run() -> void:
 	var e=world.continent
 	var eco=e.ecosystem
 	var start: Dictionary=e.snapshot()
-	check(eco.habitats.size()==e.regions.size()+1,"regional habitats")
+	# Fase 11/14: além das regiões e da vila, o ecossistema tem
+	# habitats selvagens (frontier) e o habitat da gruta — a
+	# contagem é maior que regiões+1 por desenho.
+	var regions_present: bool = eco.habitats.has("vila_inicial")
+	for region_id in e.regions.keys():
+		regions_present = regions_present and eco.habitats.has(region_id)
+	check(regions_present and eco.habitats.size() >= e.regions.size() + 1, "regional habitats")
 	var h: Dictionary=eco.habitats["vila_inicial"]
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=43
 	var count: int=h.animals.size()
 	check(Husbandry.tame(h,"goat",rng),"domestication")
 	check(h.animals.size()==count,"domestication preserves individuals")
-	var wolf: Dictionary=h.animals.filter(func(a): return a.kind=="wolf")[0]
-	wolf.hunger=90.0
-	FoodWeb.predation(h,eco.population,rng)
-	check(h.animals.size()==count-1 and h.predation==1,"predation consumes prey")
+	# Fase 11: fauna por perigo — a vila (perigo 0) não tem lobos.
+	# A predação é testada num habitat selvagem com lobo e presa
+	# (rabbit/deer/goat/hen não-domésticos, regra do FoodWeb).
+	var wolf_habitat: Dictionary = {}
+	var wolf: Dictionary = {}
+	for habitat in eco.habitats.values():
+		var wolves: Array = habitat.animals.filter(func(a): return a.kind == "wolf")
+		var prey: Array = habitat.animals.filter(func(a): return not a.domestic and a.kind in ["rabbit", "deer", "goat", "hen"])
+		if not wolves.is_empty() and not prey.is_empty():
+			wolf_habitat = habitat
+			wolf = wolves[0]
+			break
+	check(not wolf_habitat.is_empty(), "wild habitat with wolf and prey")
+	if not wolf_habitat.is_empty():
+		wolf.hunger = 90.0
+		var wolf_count: int = wolf_habitat.animals.size()
+		FoodWeb.predation(wolf_habitat, eco.population, rng)
+		check(wolf_habitat.animals.size() == wolf_count - 1 and wolf_habitat.predation == 1, "predation consumes prey")
 	var ids: Array=eco.habitats.keys()
 	var target: Dictionary=eco.habitats[ids[1]]
 	var rabbit: Dictionary=h.animals.filter(func(a): return a.kind=="rabbit")[0]
