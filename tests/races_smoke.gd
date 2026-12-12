@@ -123,7 +123,7 @@ func _init() -> void:
 	check(Races.describe("elf").contains("+12%"), "descricao mostra velocidade do elfo")
 	check(Races.describe("dwarf").contains("Armas brancas"), "descricao mostra biblioteca do anao")
 	# Missões de raças: eventos fecham as duas novas (total 14).
-	check(Quests.OBJECTIVES.size() == 14, "sao 14 objetivos")
+	check(Quests.OBJECTIVES.size() == 16, "sao 16 objetivos")
 	var qs := Quests.initial_state()
 	Quests.record(qs, "meet_race", 1)
 	Quests.record(qs, "learn_race", 1)
