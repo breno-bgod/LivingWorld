@@ -1,6 +1,6 @@
 # LivingWorld — Universo primeiro: auditoria e plano
 
-Data: 2026-12-12 · Base: main `ba75d0a6` (Fase 15) · Estado: **plano aguardando o livro-jogo do Breno**
+Data: 2026-12-12 · Base: main `ba75d0a6` (Fase 15) · Estado: **livro recebido e U1 concluída (2026-12-12)** — bíblia e mapeamento em `docs/livingworld-universo-biblia.md` e `docs/livingworld-universo-mapeamento.md`; este plano segue como auditoria + estrutura. Decisões do Breno registradas: o jogo continua **LivingWorld** (EIDEN é o universo) e todo interior é uma **cena separada** (seção 3.6)
 
 ## 0. A virada (decisão do Breno, 2026-12-12)
 
@@ -246,6 +246,10 @@ U3), seguindo o padrão das receitas atuais (`modular_recipes.gd`:
   colisão, props e NPCs físicos; fora, volta a dado/silhueta. Mesmo
   padrão de `building_district.refresh()` e `continent/streaming.gd`
   (72 m entra / 92 m sai).
+- **Interiores não fazem streaming no mundo**: pela regra das cenas
+  separadas (3.6), o streaming 72/92 m vale para a **casca externa** da
+  capital; cidade murada e interiores são cenas próprias, carregadas
+  na transição do portão/porta.
 - **Orçamento**: teto de primitivas por capital declarado na fase U3
   (meta: capital rica completa na casa das centenas de primitivas, não
   milhares), materiais/malhas compartilhados, nada de alocação por frame.
@@ -260,6 +264,9 @@ U3), seguindo o padrão das receitas atuais (`modular_recipes.gd`:
   ancião/governante (missões e lore), artesão (reparo/ferramentas).
   Nenhum sistema novo de IA: são ações novas nas bibliotecas existentes,
   desbloqueadas por gatilhos (chegar à capital, falar com o mercador...).
+- **Onde acontece**: guardas patrulham a cena da cidade murada e o
+  portão; mercador, artesão e governante vivem nos **interiores**
+  (loja, ferraria, keep) — cenas separadas pela regra da seção 3.6.
 - **Mercado**: a praça usa as bancas dos kits modulares; comprar/vender
   reusa a economia local do continente, com multiplicador por nível.
   Caravanas da Civilization Engine já ligam os assentamentos — a capital
@@ -270,8 +277,10 @@ U3), seguindo o padrão das receitas atuais (`modular_recipes.gd`:
 - **Masmorras por região**: cada região ganha uma entrada de masmorra no
   padrão da Gruta Fria (POI → interior em primitivas → câmaras por perigo →
   recurso raro → voltar vivo), com tema do livro **[livro]** (mina, ruína,
-  tumba, covil...). A Gruta Fria vira a masmorra da sua região; as outras
-  reusam o gerador com tabelas próprias.
+  tumba, covil...). Pela regra das cenas (3.6), cada masmorra é uma **cena
+  própria** com entrada no POI. A Gruta Fria é anterior à regra (interior
+  no mundo aberto, cutaway): a migração dela para cena própria é proposta
+  para a U5, a decidir pelo Breno (detalhe no mapeamento, §10.5).
 
 ### 3.5 Save e compatibilidade
 
@@ -281,6 +290,37 @@ U3), seguindo o padrão das receitas atuais (`modular_recipes.gd`:
   Save antigo carrega com capitais geradas no estado inicial.
 - Jogador salvo dentro de uma capital carrega na praça (ponto seguro),
   mesmo padrão do "acorda na boca" da gruta.
+- Com a regra das cenas (3.6), o save guarda também a **cena atual** e o
+  estado mutável por cena (estoque, missões locais, loot), validado; load
+  dentro de cena acorda na entrada dela (porta/portão/praça).
+
+---
+
+### 3.6 Regra dos interiores: cenas separadas (decisão do Breno, 2026-12-12)
+
+Todo ambiente interno é uma **cena separada** — casa, castelo, masmorra,
+loja — para não pesar no mundo aberto. Fluxo: o jogador, na região externa,
+entra pelos portões do castelo e carrega a cena do ambiente novo (o
+vilarejo dentro das muralhas, com lojas, ferreiros e bares); cada lugar
+desses tem a sua própria cena; entrar no castelo carrega a cena do keep.
+
+Grafo de cenas: mundo externo (como hoje) → casca externa da capital
+(muralha/portão/silhueta no mundo aberto) → **[portão]** cena da cidade
+murada (ruas, praça, mercado) → **[portas]** interiores (loja, ferraria,
+taverna, templo, guilda, casa) e cena do keep (governante, guardas).
+Masmorras idem: POI → cena da masmorra.
+
+Consequências de desenho (detalhe completo no mapeamento, §10):
+transições pelo verbo interagir com carregamento curto; estado do jogador
+(inventário, missões, relógio) atravessa cenas; companheiros e montaria
+esperam no portão/estábulo e não entram em interiores; o relógio do mundo
+não pausa e a simulação externa continua virtual enquanto o jogador está
+dentro (a cena atual é a zona física); save guarda cena atual + estado por
+cena, com load seguro na entrada; orçamentos por tipo de cena para o
+moto g04s (cidade murada 18–24 NPCs físicos + figurantes leves; interior
+1–4; keep 4–8); interiores gerados por template orientado a dados com os
+estilos arquitetônicos do livro. A Gruta Fria (Fase 14) é anterior à regra
+e sua migração para cena própria é proposta para a U5.
 
 ---
 
@@ -290,9 +330,9 @@ U3), seguindo o padrão das receitas atuais (`modular_recipes.gd`:
 |---|---|---|
 | **U1 — Ingestão do livro** | `docs/livingworld-universo-biblia.md` completa, com referências de origem e lista de ambiguidades | Breno confirma que a bíblia representa o livro; nenhuma seção inventada |
 | **U2 — Dados das capitais** | `regions.gd` com nomes/povos/níveis do livro; `races.gd` refeito com os povos do livro (placeholders aposentados); centros verificados no editor pelo Breno | Criador mostra os povos do livro; save antigo migra; smokes de raças/regiões verdes no editor |
-| **U3 — Gerador de estruturas** | `capital_generator.gd`: peças, layout por seed, siting, silhueta distante, streaming 72/92 m; capitais visíveis no mapa | Chegar a pé a cada capital; FPS no moto g04s dentro do orçamento; mesma seed = mesmo layout |
-| **U4 — Gameplay de capital** | Papéis (guarda/mercador/governante), mercado com preços por nível, missões de capital, caravanas visíveis no portão | Comprar/vender em 2 capitais com preços diferentes; missão de entrega entre capitais completa |
-| **U5 — Masmorras por região** | 1 entrada por região no padrão da Gruta Fria, temas do livro, recurso raro por região | Entrar, chegar ao fundo e voltar vivo em cada masmorra; save/load dentro e fora |
+| **U3 — Gerador de cenas** | `capital_generator.gd`: casca externa no mundo (siting, silhueta, streaming 72/92 m) + cena da cidade murada + interiores por template; transições por portão/porta com estado do jogador e espera de companheiros/montaria | Entrar e sair de cada capital e de cada tipo de interior; save/load dentro de cena acorda na entrada; smoke test de transição verde no CI; FPS por cena no moto g04s dentro do orçamento; mesma seed = mesmo layout |
+| **U4 — Gameplay de capital** | Papéis nos interiores (mercador, ferreiro, taverneiro, sacerdote, mestre de guilda, governante, guardas), mercado com preços por capital, contratos/missões, caravanas no portão | Comprar na loja de 2 capitais com preços diferentes; falar com o governante no keep; companheiro espera no portão e volta a seguir; missão de entrega entre capitais completa |
+| **U5 — Masmorras nomeadas** | Masmorras do livro em cenas próprias (Biblioteca, Astranor, Fenda, Buraco Fundo), recurso raro por região; migração da Gruta Fria para cena própria se aprovada | Entrar, chegar ao fundo e voltar vivo em cada masmorra; save/load dentro e fora; save da Fase 14 carrega compatível |
 | **Retomada** | Áudio → polish/performance → exportação → página Steam | Como já estava na auditoria |
 
 Cada fase: um commit snapshot na main, smoke test próprio, doc de fase com
@@ -309,9 +349,10 @@ checklist de editor, e a seção da bíblia que ela implementa citada no doc.
 2. **A capital rica**: no teu livro, qual região/cidade é a extremamente
    rica, e qual é a pobrezinha? Ou prefere que eu proponha a distribuição
    depois de ler o livro?
-3. **Interior do castelo**: o jogador entra no castelo (salão, quartos) ou
-   o castelo é só estrutura externa com praça e mercado em volta? Interior
-   navegável é uma fase a mais; exterior primeiro é mais rápido.
+3. ~~**Interior do castelo**~~ — **Resolvido (2026-12-12):** interiores
+   navegáveis, sempre como cenas separadas (seção 3.6): portão → cidade
+   murada → interior de cada prédio → keep. O jogo também continua
+   **LivingWorld**; EIDEN é o nome do universo.
 4. **Tamanho da cidade grande**: quantas casas/estruturas você imagina na
    capital principal — um vilarejo grande (15–20 casas) ou cidade mesmo
    (40+)? Isso decide o orçamento de performance.

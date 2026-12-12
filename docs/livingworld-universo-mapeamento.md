@@ -36,7 +36,7 @@ têm olhos claros descritos) e mantêm o equilíbrio 0.82–1.20 da Fase 13.
 | **Cársticos** | 1.00 / 1.05 / 0.98 [inferido] | `stone_skin` (cinza, "escavados na rocha") | damage_taken 0.85 (quase não sentem dor), speed 0.95; **não sonham** (imunes a eventos de sonho); memória fragmentada = teto de conhecimento menor [inferido] | `sobrevivencia` [inferido] | `trabalho` 1.15 | ruínas/POIs; pesos de nascimento mínimos em todo lugar ("solitários, nunca em grupos") |
 
 - **Migração de save**: `race_id` "elf" → "sibilante", "dwarf" → "tunel"
-  (sanitize com mapa de legado); perfil sobe para v4 (ver §10).
+  (sanitize com mapa de legado); perfil sobe para v4 (ver §11).
 - **Pesos por região** derivados dos territórios do livro: Sibilantes dominam a
   floresta; Túneis, montanha e subterrâneo; Humanos, planícies e costa;
   Ressonantes raros em todo lugar; Cársticos quase zero (encontros em ruínas).
@@ -197,7 +197,10 @@ Fauna de culinária sem bestiário: Urso do Norte, Salmão de Gelo, tubarão
 
 ## 8. Masmorras, POIs e a Ruína
 
-- **Gruta Fria** (Fase 14) vira o molde das masmorras do livro:
+- **Gruta Fria** (Fase 14) vira o molde das masmorras do livro — com a
+  ressalva da §10.5: ela nasceu no mundo aberto (cutaway), antes da regra
+  das cenas separadas; a migração para cena própria é proposta para a U5,
+  a decidir pelo Breno:
   - **Biblioteca dos Antigos** (sob Ferro Caído): masmorra principal — Lina
     aprisionada, **dragão protetor = boss** (o Guardião da Gruta do relatório
     comparativo ganha nome e lugar), Flor da Memória, Pedras de Eldrin, runas
@@ -234,7 +237,139 @@ Fauna de culinária sem bestiário: Urso do Norte, Salmão de Gelo, tubarão
   runas tatuadas, número de registro AV-xxxx, rank/reputação, histórico/medos.
   O perfil v4 guarda atributos derivados da raça+classe [inferido: derivação].
 
-## 10. Desenho da U2 — dados do universo no jogo
+## 10. Arquitetura de cenas — a regra dos interiores (decisão do Breno, 2026-12-12)
+
+**Regra (palavras do Breno, em substância):** todo ambiente interno é uma
+**cena separada** — casa, castelo, masmorra, qualquer interior. Assim o
+interior não pesa no mundo aberto. O jogador está na região externa, entra
+pelos portões do castelo e carrega a cena do ambiente novo: o vilarejo
+dentro das muralhas, cheio de lojas, ferreiros e bares — e cada um desses
+lugares tem a sua própria cena. Ao decidir entrar no castelo, carrega a cena
+do castelo. **Interiores são navegáveis, sempre como cena própria.**
+
+### 10.1 Grafo de cenas
+
+```
+Mundo externo (Main/world.gd — continente 1024×1024, como hoje)
+└── Casca externa da capital (no mundo aberto: muralha, torres, portão,
+    silhueta do keep — sem interior, sem NPCs de dentro)
+    └── [portão: verbo interagir → loading]
+        Cena da cidade murada (ruas, praça, mercado, NPCs físicos)
+        ├── [porta da loja]  Cena interior: loja
+        ├── [porta da forja] Cena interior: ferraria
+        ├── [porta da taverna] Cena interior: taverna
+        ├── [porta do templo/guilda] Cena interior: templo / salão de guilda
+        ├── [porta de casa] Cena interior: casa (template por tipo/riqueza)
+        └── [porta do keep] Cena do castelo (salão, governante, guardas)
+Masmorras: cena própria por masmorra (Biblioteca dos Antigos, Astranor,
+Fenda de Ur-Tahn, Buraco Fundo social subterrâneo), entrada pelo POI.
+```
+
+- **Casca externa**: no mundo aberto a capital é estrutura + silhueta
+  (seção 3.3 do plano continua valendo para o exterior). Nada do interior
+  existe no mundo aberto: nem geometria, nem NPCs, nem luzes.
+- **Cena da cidade murada**: o "vilarejo dentro do castelo" do Breno —
+  ruas, praça de mercado, bancas, poço, estábulo junto ao portão, fachadas
+  dos prédios com portas interativas. É uma cena por capital, gerada por
+  seed + tier + estilo arquitetônico do livro (§2).
+- **Interiores**: um template por tipo de prédio (loja, ferraria, taverna,
+  templo, salão de guilda, casa, keep), parametrizado por capital/tier/
+  estilo. Entrar é sempre transição de cena; sair volta à cidade murada
+  (ou ao exterior, no caso de masmorra/POI).
+- **Masmorras** seguem a mesma regra: POI no mundo → cena da masmorra.
+  Buraco Fundo é o caso social: a "cidade" dele já é a cena subterrânea,
+  com interiores próprios dentro dela (salão do Mercado Negro, facções).
+
+### 10.2 Transições, estado e save
+
+- **Pontos de transição**: portões e portas são pontos de interação do
+  verbo existente (E / toque Pegar / X), com prompt contextual ("Entrar:
+  Ferraria"). Transição = troca de cena com tela de carregamento curta
+  (cena pequena carrega rápido; meta < 2 s no moto g04s).
+- **Estado do jogador atravessa**: inventário, missões, vida/Fôlego,
+  relógio do mundo e reputação são do jogador, não da cena — viajam
+  intactos. **Companheiros e montaria não entram em interiores**: ficam no
+  ponto de espera/estábulo junto ao portão (montaria desmonta com aviso,
+  como na boca da gruta hoje) e voltam a seguir ao sair. Na cidade murada,
+  companheiros seguem; montaria fica no estábulo do portão.
+- **Tempo contínuo**: o relógio do mundo não pausa dentro de cena. A
+  simulação externa continua em modo dado/virtual (o padrão câmera-
+  observador já faz isso): dentro de uma cena, **aquela cena é a zona
+  física**; o resto do mundo roda virtual e faz catch-up ao sair, como já
+  acontece com regiões distantes. Festivais e eventos com data (§8)
+  disparam pelo relógio, dentro ou fora de cena.
+- **Pontos de retorno**: cada transição guarda o ponto de saída (porta/
+  portão de origem); sair recoloca o jogador ali, de frente para a rua.
+  Masmorra: sair volta à boca/POI.
+- **Save**: guarda `current_scene_id` + estado mutável por cena validado
+  (estoque de loja, missões locais, NPCs mortos/permanentes, loot
+  recolhido), no padrão validado do save atual. Save antigo (sem o campo)
+  carrega no mundo externo. **Load seguro**: quem salva dentro de uma cena
+  acorda na entrada dela (porta/portão/praça), nunca dentro da geometria —
+  mesmo padrão do "acorda na boca" da Gruta Fria.
+- **Morte dentro de cena**: segue a regra de morte vigente (hoje: fim da
+  jornada fora do tutorial; a morte de sandbox com pontos de descanso do
+  relatório comparativo, se aprovada, usa a entrada da cena como ponto de
+  retorno). Loot de carcaça dentro de cena segue a regra atual (não
+  persiste no load, documentado na Fase 9) até decisão contrária.
+
+### 10.3 Orçamentos por cena (moto g04s)
+
+Cada cena carrega só o que o jogador pode ver — é o ganho da regra. Tetos
+declarados por tipo de cena (valores de partida, medidos no editor):
+
+| Cena | Primitivas (teto) | NPCs físicos | Figurantes bulk | Luz |
+|---|---|---|---|---|
+| Casca externa (no mundo) | centenas (silhueta + muralha/portão com colisão) | 0 de interior | 0 | sol do mundo |
+| Cidade murada | ~600–900 | 18–24 (papéis: guardas, mercadores, artesãos) | 30–60 leves (sem física, rotas simples) | sol + tochas de rua à noite |
+| Interior (loja/forja/taverna/templo/casa) | ~80–200 | 1–4 (dono + ajudantes/clientes) | 0 | ambiente interno + 1–2 luzes locais |
+| Keep (castelo) | ~200–350 | 4–8 (governante, guardas, conselheiro) | 0 | ambiente interno + luzes de salão |
+| Masmorra | ~200–400 por câmara-setor | inimigos da câmara ativa | 0 | escuridão + tocha (padrão Fase 14) |
+
+- Materiais/malhas compartilhados e cache por template (mesmo orçamento
+  da fábrica de humanoide, Fase 15): o mesmo interior de ferraria serve a
+  todas as capitais, mudando estilo/props por região.
+- Interiores de masmorra e Buraco Fundo reusam a escuridão real da Fase
+  14 (ambiente baixo, tocha como luz do jogador, raio útil sem tocha);
+  interiores civis têm luz ambiente própria (janelas/lareira), sem custo
+  de sol do mundo externo.
+
+### 10.4 Geração (U3) e papéis (U4)
+
+- O gerador modular (U3) passa a gerar **cenas**, não só estruturas no
+  terreno: casca externa no mundo + cena da cidade + interiores por
+  template, tudo determinístico por seed + região + tier, com os 6 estilos
+  arquitetônicos do livro [Parte VII]: Costeiro (Porto das Muralhas),
+  Planícies (Ponte Nova), Norte Gelado (Cabo Frio), Florestal/Sibilantes
+  (plataformas), Pântanos (Vila do Sal, palafitas brancas), Subterrâneo
+  (Buraco Fundo, escavado).
+- **Interiores orientados a dados**: tipo de prédio → template + papéis de
+  NPC das bibliotecas/gatilhos existentes — mercador (`comercio`),
+  ferreiro (`trabalho`), taverneiro (`comercio`/`social`), sacerdote
+  (culto da região), mestre de guilda (ensino, §3), governante (missões/
+  lore), guardas (`armas_brancas`, patrulha do portão e do keep). Nenhum
+  sistema novo de IA: são ações e locais novos nas bibliotecas.
+- Preços por capital (§6) vivem no interior da loja: o estoque é estado
+  da cena, guardado no save por cena.
+
+### 10.5 A Gruta Fria (Fase 14) diante da regra
+
+A gruta foi construída **antes** desta regra: o interior dela vive no
+mundo aberto, atrás da boca, com paredes baixas do lado da câmera
+(cutaway ortográfico). Funciona, mas é a exceção: a geometria da gruta
+pesa no mundo externo e o truque de cutaway só existe nela.
+
+**Proposta (decisão do Breno, não assumida):** migrar a Gruta Fria para
+cena própria na U5, junto com as masmorras nomeadas — a boca no POI vira
+ponto de transição, o interior atual (câmaras, covil, loot, escuridão/
+tocha) é reaproveitado como cena, e o save mantém compatibilidade (campo
+`cave` atual vira o estado da cena da gruta; save da Fase 14 carrega com
+a gruta no mesmo estado, acordando na boca como hoje). Ganhos: regra
+uniforme, mundo externo mais leve, câmera livre dentro da gruta sem
+cutaway. Custo: uma fase de migração com teste de compatibilidade de
+save. Alternativa: manter a gruta como exceção permanente documentada.
+
+## 11. Desenho da U2 — dados do universo no jogo
 
 **Ordem de implementação** (cada passo: dados + smoke test + CI verde):
 
@@ -267,13 +402,32 @@ Fauna de culinária sem bestiário: Urso do Norte, Salmão de Gelo, tubarão
    patrulhas; crimes e penas por foro. Aceite: roubar em Porto gera multa/
    prisão; contrato quebrado perde rank.
 
-Depois da U2 (dados), U3 constrói as estruturas (capitais por tier com os
-estilos arquitetônicos do livro: pedra cinzenta e muralhas em Porto, ponte-cidade
-em Ponte Nova, casas enterradas no Norte, palafitas brancas em Vila do Sal,
-plataformas na floresta, escavado em Buraco Fundo), U4 o gameplay de capital
-(guardas, mercadores, governantes, contratos) e U5 as masmorras nomeadas.
+Depois da U2 (dados), as fases de construção seguem a **regra dos
+interiores em cenas separadas** (§10, decisão do Breno de 2026-12-12):
 
-## 11. Perguntas abertas para Breno
+- **U3 — Gerador de cenas**: casca externa de cada capital no mundo aberto
+  (muralha, portão, silhueta) + cena da cidade murada + interiores por
+  template (loja, ferraria, taverna, templo, guilda, casa, keep), gerados
+  por seed com os estilos do livro (pedra cinzenta e muralhas em Porto,
+  ponte-cidade em Ponte Nova, casas enterradas no Norte, palafitas brancas
+  em Vila do Sal, plataformas na floresta, escavado em Buraco Fundo);
+  sistema de transição por portões/portas com estado do jogador, espera de
+  companheiros/montaria e load seguro. Aceite: entrar e sair de cada
+  capital e de cada tipo de interior sem erro; save/load dentro de cena
+  acorda na entrada; smoke test de transição de cenas verde no CI; FPS por
+  cena dentro do orçamento da §10.3 no moto g04s.
+- **U4 — Gameplay de capital**: papéis nos interiores (mercador, ferreiro,
+  taverneiro, sacerdote, mestre de guilda, governante, guardas), mercado
+  com preços por capital, contratos da Câmara, caravanas no portão.
+  Aceite: comprar na loja de 2 capitais com preços diferentes; falar com o
+  governante no keep; companheiro espera no portão e volta a seguir.
+- **U5 — Masmorras nomeadas**: Biblioteca dos Antigos (boss dragão),
+  Astranor, Fenda de Ur-Tahn e Buraco Fundo social, cada uma em cena
+  própria com entrada no POI; migração da Gruta Fria para cena própria se
+  o Breno aprovar (§10.5). Aceite: entrar, chegar ao fundo e voltar vivo
+  em cada masmorra; save da Fase 14 carrega compatível.
+
+## 12. Perguntas abertas para Breno
 
 **Contradições do livro que bloqueiam decisões de design:**
 1. Cosmogonia: versão A (Vazio Primevo/Três Primordiais) ou B (Abismo/Primeiro
@@ -298,10 +452,11 @@ plataformas na floresta, escavado em Buraco Fundo), U4 o gameplay de capital
    não diz).
 10. Os 3 meses que faltam e a ordem dos 12 meses (o relógio do mundo precisa).
 11. Membros do Conselho dos Cinco Nobres e sede da Câmara dos Aventureiros.
-12. Interiores de castelo navegáveis: Fortaleza Cinza e muralhas de Porto por
-    dentro, ou só exterior com cidade jogável?
-13. Nome do jogo: o universo é **EIDEN** e o reino é o **Reino Unido das
-    Planícies** — o jogo continua "LivingWorld" ou vira EIDEN?
+12. ~~Interiores de castelo navegáveis?~~ **Resolvido (2026-12-12):** sim,
+    navegáveis — todo interior é uma cena separada (§10): portão → cidade
+    murada → interior de cada prédio → keep.
+13. ~~Nome do jogo?~~ **Resolvido (2026-12-12):** o jogo continua
+    **LivingWorld**; EIDEN é o nome do universo/mundo dentro do jogo.
 14. Escala: o continente do livro tem 3.000×2.000 km; o mapa do jogo tem
     1024×1024 m. Mantemos a abstração (cada região = um pedaço do continente)
     ou o mapa vira uma província nomeada?
