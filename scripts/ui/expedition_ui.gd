@@ -40,6 +40,10 @@ var shelter_label: Label
 var objectives_frame: PanelContainer
 var objectives_body: VBoxContainer
 var objectives_key: Label
+var tutorial_frame: PanelContainer
+var tutorial_title: Label
+var tutorial_prompt: Label
+var tutorial_finish: Button
 var objective_icons: Array[Icon] = []
 var objective_rows: Array[Label] = []
 var mini_zoom_in: Button
@@ -150,6 +154,7 @@ func build_hud() -> void:
 	build_compass()
 	build_player_strip()
 	build_objectives()
+	build_tutorial()
 	build_navigation()
 	build_joystick()
 	build_resources()
@@ -277,6 +282,46 @@ func build_objectives() -> void:
 	information = text_label("", 13, PAPER)
 	diagnostics.add_child(information)
 	diagnostics.hide()
+
+## Fase 10: painel do tutorial no topo, centro, abaixo da bussola.
+## Nao cobre objetivos (esquerda), minimapa (direita), joystick
+## (baixo, esquerda) nem botoes de toque (baixo, direita).
+func build_tutorial() -> void:
+	tutorial_frame = frame(self, PRESET_CENTER_TOP, Rect2(-300, 58, 600, 108), 10)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 4)
+	column.mouse_filter = MOUSE_FILTER_IGNORE
+	tutorial_frame.add_child(column)
+	tutorial_title = text_label("", 16, GOLD, true)
+	column.add_child(tutorial_title)
+	tutorial_prompt = text_label("", 15, PAPER)
+	tutorial_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tutorial_prompt.custom_minimum_size.y = 36
+	column.add_child(tutorial_prompt)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	column.add_child(row)
+	tutorial_finish = small_button(row, "Concluir", func(): game.finish_tutorial())
+	tutorial_finish.focus_mode = FOCUS_NONE
+	tutorial_finish.custom_minimum_size = Vector2(120, 30)
+	var skip := small_button(row, "Pular tutorial", func(): game.skip_tutorial())
+	skip.focus_mode = FOCUS_NONE
+	skip.custom_minimum_size = Vector2(140, 30)
+	tutorial_frame.hide()
+
+
+func update_tutorial() -> void:
+	if tutorial_frame == null or not is_instance_valid(game):
+		return
+	var info: Dictionary = game.tutorial_prompt()
+	tutorial_frame.visible = bool(info.get("visible", false))
+	if not tutorial_frame.visible:
+		return
+	tutorial_title.text = "Tutorial · passo %d/%d — %s" % [int(info.get("step", 1)), int(info.get("total", 1)), String(info.get("title", ""))]
+	tutorial_prompt.text = String(info.get("prompt", ""))
+	tutorial_finish.visible = bool(info.get("can_finish", false))
+
 
 func build_navigation() -> void:
 	mini_map = MapCanvas.new()
@@ -542,6 +587,7 @@ func toggle_objectives() -> void:
 	if game.interface_open():
 		return
 	objectives_body.visible = not objectives_body.visible
+	game.tutorial_objectives_opened()
 	objectives_frame.set_deferred("size", Vector2(objectives_frame.size.x, objectives_frame.get_combined_minimum_size().y))
 	update_objectives_key()
 
@@ -551,6 +597,7 @@ func update_objectives_key() -> void:
 
 func show_journal() -> void:
 	if game.campaign != null:
+		game.tutorial_objectives_opened()
 		game.show_campaign(2)
 	else:
 		toggle_objectives()
@@ -761,6 +808,7 @@ func tick() -> void:
 		button.set_pressed_no_signal(game.torch_enabled)
 	refresh_shortcuts()
 	update_interaction()
+	update_tutorial()
 
 func update_readouts() -> void:
 	var clock: float = game.clock
