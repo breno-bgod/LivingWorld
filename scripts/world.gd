@@ -36,6 +36,9 @@ const Actor = preload("res://scripts/actor.gd")
 const Society = preload("res://scripts/society.gd")
 const CameraObserver = preload("res://scripts/camera_observer.gd")
 const Regions = preload("res://scripts/regions.gd")
+const Quests = preload("res://scripts/quests.gd")
+const Tiger = preload("res://scripts/ecosystem/tiger.gd")
+const AnimalCombat = preload("res://scripts/ecosystem/combat.gd")
 const Geo = preload("res://scripts/geometry.gd")
 const BuildingDistrict = preload("res://scripts/building_district.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
@@ -175,6 +178,12 @@ var action = ""
 var action_timer = 0.0
 var action_target: Dictionary = {}
 var bag: Dictionary = {}
+# Fase 9: progresso das 5 missões iniciais (quests.gd, guardado no save).
+var quests_state: Dictionary = Quests.initial_state()
+# Fase 9: carcaças com loot à espera de recolha com E. Não vão para o
+# save — somem ao carregar (documentado na Fase 9).
+var loot_piles: Array = []
+var last_danger_level := -1
 var loadout := preload("res://scripts/inventory/player_loadout.gd").new()
 var furnishings := preload("res://scripts/inventory/furnishings.gd").new()
 var ui_timer = 0.0
@@ -689,7 +698,13 @@ func _physics_process(dt: float) -> void:
 	stage_start=Time.get_ticks_usec()
 	flora.visible = not camera_overview
 	if flora.visible: flora.refresh(observer_position())
-	continent.tick(observer_position(),dt,camera_overview,clock/60.0,clampf(solar_energy,.12,1.0))
+	# Fase 9: o loop de decisão dos animais roda junto com o visual e
+	# devolve eventos (ataque de predador ao jogador) para aplicar aqui.
+	var eco_events: Array = continent.tick(observer_position(),dt,camera_overview,clock/60.0,clampf(solar_energy,.12,1.0))
+	for eco_event in eco_events:
+		if String(eco_event.get("type",""))=="predator_attack":
+			var harm := take_combat_hit(float(eco_event.get("damage",0.0)))
+			status.text = "Um %s atacou você · −%d de vida" % ["tigre" if String(eco_event.get("kind",""))=="tiger" else "lobo", harm]
 	sun_shafts.sync(dt,world_time,player.position,solar_direction,sun.light_color,solar_energy,fog_strength,storm,shaft_mode,camera_overview,detail_radius)
 	local_lights.sync(dt,world_time,player.position,player.facing,solar_energy,rain_amount,storm,local_light_mode,torch_enabled,camera_overview,shadow_mode==2)
 	contact_ao.sync(dt,contact_ao_enabled and not camera_overview,player.position,terrain,forest,society)
@@ -952,7 +967,9 @@ func resolve_punch() -> void:
 		best=distance
 		nearest=p
 	if nearest.is_empty():
-		status.text="Golpe no ar."
+		# Fase 9: sem morador à frente, o golpe pode atingir um animal.
+		if not _resolve_animal_punch(sword):
+			status.text="Golpe no ar."
 		return
 	var can_parry: bool = nearest.energy >= 26.0 and best <= 1.35
 	nearest.energy = maxf(0.0, float(nearest.energy)-(13.0 if sword else 5.0))
@@ -966,6 +983,111 @@ func resolve_punch() -> void:
 		var harm := take_combat_hit(8.0)
 		status.text = "%s revidou · −%d de vida" % [nearest.name, harm]
 
+func _resolve_animal_punch(sword: bool) -> bool:
+	# Fase 9: combate com animais. Devolve false quando não há animal
+	# ao alcance — aí o golpe é "no ar". O animal morre com dano
+	# acumulado (combat_health) e deixa uma carcaça com loot para
+	# recolher com E; não cai loot direto na mochila.
+	if not is_instance_valid(continent):
+		return false
+	var prey: Dictionary = AnimalCombat.nearest_animal(continent.ecosystem.habitats, player.global_position, body_actions.direction, sword)
+	if prey.is_empty():
+		return false
+	var animal: Dictionary = prey.animal
+	var kind := String(animal.get("kind", ""))
+	var label := AnimalCombat.label_for(kind)
+	var died := AnimalCombat.hit_animal(animal, AnimalCombat.hit_damage(sword))
+	if not died:
+		status.text = ("Espada atingiu %s." if sword else "Golpe atingiu %s.") % label
+		return true
+	continent.ecosystem.population.remove(prey.habitat, animal, "hunt")
+	loot_piles.append({
+		"kind": kind, "label": label,
+		"point": Vector3(animal.position.x, player.position.y, animal.position.y),
+		"loot": AnimalCombat.loot_for(kind),
+	})
+	record_quest("hunt")
+	if kind == "tiger":
+		record_quest("tiger")
+		if not society.tiger_state.is_empty():
+			var attack: Dictionary = Tiger.record_attack(society.tiger_state, day, true)
+			society.tiger_state["spawn_pending"] = false
+			society.events.append("Você derrotou o tigre! A vila avançou: " + String(attack.get("stage_name", "")) + ".")
+		status.text = "Você derrotou o tigre! Recolha a pele com E."
+	else:
+		status.text = "Abateu %s. Recolha o loot com E." % label
+	return true
+
+
+func record_quest(event: String, amount: int = 1) -> void:
+	# Fase 9: regista um evento nas missões e anuncia as que se
+	# concluem agora. O painel Objetivos (tecla J) mostra o progresso.
+	for quest_id in Quests.record(quests_state, event, amount):
+		var objective := Quests.objective_by_id(quest_id)
+		status.text = "Objetivo cumprido: %s (%s)" % [String(objective.get("title", quest_id)), String(objective.get("reward", ""))]
+		if Quests.is_complete(quests_state):
+			status.text += " · Aventura completa!"
+
+
+## Fase 9: próximas missões para o painel Objetivos (expedition_ui).
+func quest_lines() -> Array:
+	if Quests.is_complete(quests_state):
+		return [{"label": "Aventura completa ✓", "done": true}]
+	var lines: Array = []
+	for objective in Quests.next_objectives(quests_state, 2):
+		lines.append({"label": Quests.display_line(objective), "done": false})
+	return lines
+
+
+func nearest_loot_pile(point: Vector3, radius: float) -> Dictionary:
+	# Fase 9: carcaça mais próxima para recolher com E.
+	var best: Dictionary = {}
+	var best_d2 := radius * radius
+	for pile in loot_piles:
+		var d2 := Vector2(pile.point.x - point.x, pile.point.z - point.z).length_squared()
+		if d2 < best_d2:
+			best_d2 = d2
+			best = pile
+	return best
+
+
+func collect_loot(pile: Dictionary) -> void:
+	# Fase 9: recolhe a carcaça com E — cada item vai para a mochila.
+	var loot: Dictionary = pile.get("loot", {})
+	var parts: Array[String] = []
+	for item in loot:
+		bag[item] = int(bag.get(item, 0)) + int(loot[item])
+		parts.append("+%d %s" % [int(loot[item]), item])
+	loot_piles.erase(pile)
+	status.text = " ".join(parts) if not parts.is_empty() else "Nada para recolher."
+
+
+func _handle_tiger_visit() -> void:
+	# Fase 9: agenda e encerra a visita do tigre. O spawn acontece
+	# quando society.daily marcou spawn_pending; o tigre fica até 5
+	# dias e depois vai embora sozinho (a vila sobrevive e a escalada
+	# de armas avança). Se o jogador o matar, resolve_punch já fecha
+	# a visita — aqui só resta o caso de ele ainda estar vivo.
+	if campaign != null or not is_instance_valid(continent):
+		return
+	if bool(society.tiger_state.get("spawn_pending", false)):
+		if continent.ecosystem.find_tiger().is_empty():
+			var tiger: Dictionary = continent.ecosystem.spawn_tiger(day)
+			if not tiger.is_empty():
+				status.text = "Um tigre ronda perto da vila. Cuidado!"
+		society.tiger_state["spawn_pending"] = false
+		return
+	var found: Dictionary = continent.ecosystem.find_tiger()
+	if found.is_empty():
+		return
+	var animal: Dictionary = found.animal
+	if day - int(animal.get("spawn_day", day)) >= 5:
+		continent.ecosystem.population.remove(found.habitat, animal, "hunt")
+		if not society.tiger_state.is_empty():
+			var attack: Dictionary = Tiger.record_attack(society.tiger_state, day, true)
+			society.events.append("O tigre foi embora depois de rondar a vila. Os moradores avançaram: " + String(attack.get("stage_name", "")) + ".")
+
+
 const ACTION_KEYS := {"chop":"C", "gather":"E", "fish":"F"}
 const ACTION_NAMES := {"chop":"Cortar", "gather":"Coletar", "fish":"Pescar"}
 const ACTION_PROGRESS := {"chop":"Cortando", "gather":"Coletando", "fish":"Pescando"}
@@ -973,6 +1095,10 @@ const ACTION_PROGRESS := {"chop":"Cortando", "gather":"Coletando", "fish":"Pesca
 func action_candidate(kind: String) -> Dictionary:
 	match kind:
 		"gather":
+			# Fase 9: a carcaça com loot tem prioridade sobre plantas.
+			var pile := nearest_loot_pile(player.position, 3.0)
+			if not pile.is_empty():
+				return {"target": pile, "point": pile.point, "name": pile.label, "loot": true}
 			var log_record: Dictionary = forest.nearest(player.position, 3.0, "fallen")
 			if not log_record.is_empty():
 				return {"target":log_record, "point":Vector3(log_record.x, player.position.y, log_record.z), "name":"Tronco caído", "fallen":true}
@@ -1148,6 +1274,13 @@ func begin_action(kind: String) -> void:
 		if collected > 0:
 			record_practice("field")
 		status.text = "+%d Madeira" % collected
+		return
+	# Fase 9: recolher a carcaça com E é imediato, como o tronco caído.
+	if candidate.get("loot", false):
+		collect_loot(candidate.target)
+		action_target = {}
+		action = ""
+		player.activity = "idle"
 		return
 	action_target = candidate.target
 	action_timer = action_duration(kind, action_target)
@@ -1392,11 +1525,13 @@ func update_action(dt: float) -> void:
 			forest.cut(action_target,player.position)
 			record_practice("craft")
 			status.text="Árvore cortada."
+			record_quest("chop")
 	elif action=="fish":
 		var species: String=fish_ecology.catch_at(action_target.get("water",Vector2(player.position.x,player.position.z)))
 		if species!="":
 			add_item(species)
 			record_practice("field")
+			record_quest("fish")
 		else:
 			status.text="Nenhum peixe fisgado. Tente outra margem."
 	elif action=="gather":
@@ -1404,6 +1539,7 @@ func update_action(dt: float) -> void:
 		if not crop.is_empty():
 			add_item(crop)
 			record_practice("field")
+			record_quest("gather")
 			if crop == "Pedra" and loadout.has_equipped("Picareta", bag):
 				bag[crop] += 1
 				status.text = "+2 Pedra · Picareta"
@@ -1425,6 +1561,8 @@ func advance_day() -> void:
 	if campaign != null or not is_instance_valid(continent) or continent.scheduler.home_active():
 		society.daily(day, rainfall(), temperature())
 		if second_village_enabled and society2 != null: society2.daily(day, rainfall(), temperature())
+		# Fase 9: nasce o tigre da visita agendada, ou ele vai embora.
+		_handle_tiger_visit()
 	salina.daily()
 	if is_instance_valid(continent):
 		var main: Dictionary={}
@@ -1581,6 +1719,13 @@ func update_hud() -> void:
 	var live=0
 	for p in society.people:
 		if p.alive: live+=1
+	# Fase 9: avisa ao entrar numa zona de perigo (regions.gd). O aviso
+	# só dispara quando o nível muda — não a cada frame.
+	var danger := Regions.danger_at(player.position.x, player.position.z)
+	if danger != last_danger_level:
+		last_danger_level = danger
+		if danger > 0:
+			status.text = "Você entrou em território perigoso: " + Regions.danger_label(danger)
 	if show_simulation_telemetry:
 		hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,WeatherCycle.SEASON_NAMES[WeatherCycle.season(day)],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
 		if is_instance_valid(continent):
