@@ -31,6 +31,33 @@ func remove(h: Dictionary,a: Dictionary,cause: String) -> void:
 	h.deaths+=1
 	if cause=="predation": h.predation+=1
 	if cause=="hunt": h.hunted+=1
+
+## Fase 9: quantos tigres existem em TODOS os habitats (teto global 1).
+static func count_tigers(habitats: Dictionary) -> int:
+	var total := 0
+	for h in habitats.values():
+		total += Species.count(h, "tiger")
+	return total
+
+## Fase 9: gera o tigre de verdade, uma única vez (teto 1), no habitat
+## mais próximo da vila inicial. Só chamado quando Tiger.should_visit()
+## abriu uma visita (society.gd daily marca spawn_pending e world.gd
+## advance_day chama isto). Devolve o animal ou {} quando já existe um.
+func spawn_tiger(habitats: Dictionary, home: Vector2, day: int, rng: RandomNumberGenerator) -> Dictionary:
+	if count_tigers(habitats) > 0:
+		return {}
+	var best: Dictionary = {}
+	var best_d2 := INF
+	for h in habitats.values():
+		var d2 := Vector2(h.center).distance_squared_to(home)
+		if d2 < best_d2:
+			best_d2 = d2
+			best = h
+	if best.is_empty():
+		return {}
+	var tiger := add(best, "tiger", Species.DATA["tiger"]["adult"], 0, false, rng, day)
+	tiger["spawn_day"] = day
+	return tiger
 func daily(h: Dictionary,day: int,rng: RandomNumberGenerator) -> void:
 	var dead: Array=[]
 	var births: Array=[]
