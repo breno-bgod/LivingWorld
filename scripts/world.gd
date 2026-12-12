@@ -38,6 +38,7 @@ const CameraObserver = preload("res://scripts/camera_observer.gd")
 const Regions = preload("res://scripts/regions.gd")
 const Quests = preload("res://scripts/quests.gd")
 const Tutorial = preload("res://scripts/tutorial.gd")
+const ExplorationZones = preload("res://scripts/exploration_zones.gd")
 const Tiger = preload("res://scripts/ecosystem/tiger.gd")
 const AnimalCombat = preload("res://scripts/ecosystem/combat.gd")
 const Geo = preload("res://scripts/geometry.gd")
@@ -193,6 +194,13 @@ var last_input_kind := "desktop"
 # save — somem ao carregar (documentado na Fase 9).
 var loot_piles: Array = []
 var last_danger_level := -1
+# Fase 11: exploração — lugares descobertos (save), nós dos lugares
+# no mundo e relógio da checagem de zona/descoberta (0,5 s).
+var exploration_state: Dictionary = ExplorationZones.initial_state()
+var poi_nodes: Dictionary = {}
+var exploration_clock := 0.0
+var last_zone_id := ""
+var night_warned := false
 # Fase 9.1: combate estilo Souls. Uma camada de verbos so: teclado,
 # mouse, controle e botoes de toque chamam combat_verb() — nunca uma
 # implementacao paralela. Stamina e separada da energia de sobrevivencia.
@@ -355,6 +363,7 @@ func _ready() -> void:
 	if resume.is_empty():
 		exploration.restore(terrain, PackedByteArray())
 	exploration.explore(player.position)
+	setup_exploration_pois()
 	continent.chronicles.capture_home(society,society.day)
 	refresh_entity_registry()
 	refresh_simulation_activity()
@@ -676,6 +685,7 @@ func _physics_process(dt: float) -> void:
 		player.activity=body_actions.state if body_actions.state!="" else ("swim" if now_depth>1.1 else "idle")
 	player.position.y = maxf(player.position.y, terrain.height(player.position.x, player.position.z))
 	exploration.explore(player.position)
+	update_exploration(sim_dt)
 	player.pose_progress=body_actions.progress()
 	if body_actions.state=="fight" and not body_actions.struck and body_actions.elapsed>=attack_contact:
 		body_actions.struck=true
@@ -689,7 +699,12 @@ func _physics_process(dt: float) -> void:
 	if traveled > .003 and v.length() > .1:
 		effort = (1.12 if run else .72) if now_depth > 1.1 else (1.0 if run else 0.0)
 	var resting: bool = v.length() <= .1 and traveled < .003 and action == "" and body_actions.state == "" and now_depth < .35
-	survival.advance(sim_dt, effort*(1.0-.07*skill_rank("vigor")), resting, temperature(), player.wetness, nearby_warmth())
+	# Fase 11: pressão do ambiente por zona (frio/calor/noite/água
+	# funda). No tutorial nada muda — primeira sessão segura.
+	var pressure := {"drain": 1.0, "temp_offset": 0.0, "warning": ""}
+	if not tutorial_active():
+		pressure = ExplorationZones.pressure(ExplorationZones.zone_at(player.position.x, player.position.z), is_night(), now_depth)
+	survival.advance(sim_dt, effort*float(pressure["drain"])*(1.0-.07*skill_rank("vigor")), resting, temperature() + float(pressure["temp_offset"]), player.wetness, nearby_warmth())
 	if survival.health <= 0.0:
 		end_life()
 		return
@@ -1328,6 +1343,96 @@ func collect_loot(pile: Dictionary) -> void:
 	tutorial_event("interact")
 
 
+## Fase 11: cria os lugares descobríveis (primitivas por código,
+## posição determinística pela seed; sem terra seca, não nasce).
+func setup_exploration_pois() -> void:
+	poi_nodes = ExplorationZones.spawn_pois(self, seed_value)
+	last_zone_id = String(ExplorationZones.zone_at(player.position.x, player.position.z)["region"])
+
+
+func is_night() -> bool:
+	return clock < 360.0 or clock >= 1140.0
+
+
+func discovered_poi_count() -> int:
+	return int(exploration_state.get("discovered", []).size())
+
+
+func poi_total_count() -> int:
+	return ExplorationZones.POIS.size()
+
+
+## Marcadores para o mapa (map_canvas.gd): só descoberto aparece.
+func poi_markers() -> Array:
+	var markers: Array = []
+	for poi_id in poi_nodes:
+		var poi := ExplorationZones.poi_by_id(String(poi_id))
+		var point: Vector3 = poi_nodes[poi_id]["point"]
+		markers.append({"id": poi_id, "name": String(poi.get("name", poi_id)), "point": Vector2(point.x, point.z), "discovered": ExplorationZones.is_discovered(exploration_state, String(poi_id))})
+	return markers
+
+
+func nearest_poi(radius: float) -> Dictionary:
+	var best: Dictionary = {}
+	var best_d2 := radius * radius
+	for poi_id in poi_nodes:
+		var point: Vector3 = poi_nodes[poi_id]["point"]
+		var d2 := Vector2(point.x - player.position.x, point.z - player.position.z).length_squared()
+		if d2 < best_d2:
+			best_d2 = d2
+			best = ExplorationZones.poi_by_id(String(poi_id))
+	return best
+
+
+## Recolhe o loot do lugar descoberto mais perto (uma vez só).
+func collect_poi_loot() -> bool:
+	var poi := nearest_poi(ExplorationZones.LOOT_RADIUS)
+	if poi.is_empty():
+		return false
+	var loot := ExplorationZones.take_loot(exploration_state, String(poi["id"]))
+	if loot.is_empty():
+		return false
+	var parts: Array[String] = []
+	for item in loot:
+		bag[item] = int(bag.get(item, 0)) + int(loot[item])
+		parts.append("+%d %s" % [int(loot[item]), item])
+	status.text = "%s: %s" % [String(poi["name"]), " ".join(parts)]
+	tutorial_event("interact")
+	return true
+
+
+## Fase 11: checagem de exploração a cada 0,5 s de simulação —
+## descoberta de lugar, chegada à montanha, volta com recurso raro
+## e aviso de noite em zona perigosa. Barato: 6 lugares + 1 zona.
+func update_exploration(sim_dt: float) -> void:
+	exploration_clock += sim_dt
+	if exploration_clock < 0.5:
+		return
+	exploration_clock = 0.0
+	var zone := ExplorationZones.zone_at(player.position.x, player.position.z)
+	# Descoberta por proximidade (vale também no tutorial: é só lore).
+	var poi := nearest_poi(ExplorationZones.DISCOVER_RADIUS)
+	if not poi.is_empty() and ExplorationZones.discover(exploration_state, String(poi["id"])):
+		status.text = "Lugar descoberto: %s — %s (loot com E/toque Pegar/X)" % [String(poi["name"]), String(poi["lore"])]
+		record_quest("poi")
+		if String(poi["kind"]) == "cave":
+			record_quest("cave")
+	# Chegar ao chão de pedra da montanha.
+	if terrain.biome(player.position.x, player.position.z) == "mountain":
+		record_quest("mountain")
+	# Voltar vivo à Vila Central carregando recurso raro.
+	if bool(exploration_state.get("carrying_rare", false)) and String(zone["region"]) == "central":
+		exploration_state["carrying_rare"] = false
+		record_quest("rare_return")
+	# Aviso ao cair a noite em zona perigosa (uma vez por noite).
+	if is_night() and int(zone["danger"]) >= 2 and not night_warned and not tutorial_active():
+		night_warned = true
+		status.text = String(ExplorationZones.pressure(zone, true, terrain.depth(player.position.x, player.position.z))["warning"])
+	elif not is_night():
+		night_warned = false
+	last_zone_id = String(zone["region"])
+
+
 func _handle_tiger_visit() -> void:
 	# Fase 9: agenda e encerra a visita do tigre. O spawn acontece
 	# quando society.daily marcou spawn_pending; o tigre fica até 5
@@ -1439,6 +1544,9 @@ func try_conversation() -> bool:
 	return true
 
 func interact() -> void:
+	# Fase 11: loot de lugar descoberto tem prioridade (E/toque Pegar).
+	if collect_poi_loot():
+		return
 	if campaign != null and furnishings.pending.is_empty() and campaign.placement.is_empty() and furnishings.prop_in_reach("Cama de madeira") and not interface_open():
 		begin_action("sleep")
 		return
@@ -1455,9 +1563,10 @@ func interaction_hint() -> Dictionary:
 		return {"kind":"gather", "name":"Marcar neste local"}
 	if campaign != null and furnishings.prop_in_reach("Cama de madeira"):
 		return {"kind":"sleep", "name":"Cama de madeira"}
+	var poi := nearest_poi(ExplorationZones.LOOT_RADIUS)
+	if not poi.is_empty() and ExplorationZones.is_discovered(exploration_state, String(poi["id"])) and not (String(poi["id"]) in exploration_state.get("looted", [])):
+		return {"kind":"gather", "name":String(poi["name"])}
 	var speaker := nearest_speaker()
-	if not speaker.is_empty():
-		return {"kind":"talk", "name":speaker.person.name}
 	var closest := {}
 	var distance := INF
 	for kind in ["gather", "chop", "fish"]:
@@ -1596,6 +1705,8 @@ func end_life() -> void:
 		reset_movement_input()
 		status.text = "Você caiu, mas o tutorial continua. Sem perder o progresso."
 		return
+	# Fase 11: morrer com recurso raro não fecha "voltar vivo".
+	exploration_state["carrying_rare"] = false
 	paused = true
 	close_hud_panels()
 	reset_movement_input()
@@ -1854,6 +1965,14 @@ func update_action(dt: float) -> void:
 			if crop == "Pedra" and loadout.has_equipped("Picareta", bag):
 				bag[crop] += 1
 				status.text = "+2 Pedra · Picareta"
+			# Fase 11: achado extra pela tabela do bioma (costa=Sal,
+			# montanha=Pedra/Ferramentas raras, mata/campo=Erva).
+			var bonus := ExplorationZones.bonus_for_biome(terrain.biome(player.position.x, player.position.z), rng.randf())
+			if not bonus.is_empty() and bonus != crop:
+				bag[bonus] = int(bag.get(bonus, 0)) + 1
+				status.text += " · +%s do bioma" % bonus
+				if bonus in ExplorationZones.RARE_ITEMS:
+					exploration_state["carrying_rare"] = true
 		else:
 			status.text = "O recurso já não está disponível."
 	action=""
@@ -2035,8 +2154,9 @@ func update_hud() -> void:
 	var danger := Regions.danger_at(player.position.x, player.position.z)
 	if danger != last_danger_level:
 		last_danger_level = danger
-		if danger > 0:
-			status.text = "Você entrou em território perigoso: " + Regions.danger_label(danger)
+		if danger > 0 and not tutorial_active():
+			var zone := ExplorationZones.zone_at(player.position.x, player.position.z)
+			status.text = "%s (%s) · %s Recomendado: %s (nível %d). %s" % [String(zone["name"]), String(zone["region_name"]), Regions.danger_label(danger), String(zone["gear"]), int(zone["level"]), String(zone["hint"])]
 	if show_simulation_telemetry:
 		hud.text="Ano %d · Dia %d · %s  %02d:%02d\n%d°C · Habitantes %d · Cortes %d" % [floori(day/360.)+1,day%360+1,WeatherCycle.SEASON_NAMES[WeatherCycle.season(day)],floori(clock/60.),floori(fmod(clock,60.)),int(temperature()),live,forest.harvested]
 		if is_instance_valid(continent):
@@ -2637,6 +2757,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		last_input_kind = "gamepad"
 	elif event is InputEventMouseButton or event is InputEventKey:
 		last_input_kind = "desktop"
+	# Fase 11: mapa de exploração — M (teclado) ou View/Select
+	# (controle); no toque é o botão Mapa. Fecha se já estiver aberto.
+	if event.is_action_pressed("exploration_map"):
+		toggle_exploration()
+		get_viewport().set_input_as_handled()
+		return
 	# Fase 9.1: verbos Souls por acao de input (mouse/teclado/controle).
 	# Botoes de toque chamam combat_verb() direto, sem passar por aqui.
 	if not interface_open() and not paused and not camera_overview:
