@@ -8,6 +8,7 @@ const Migration=preload("res://scripts/ecosystem/migration.gd")
 const Visuals=preload("res://scripts/ecosystem/visuals.gd")
 const AnimalTriggers=preload("res://scripts/ecosystem/animal_triggers.gd")
 const AnimalCombat=preload("res://scripts/ecosystem/combat.gd")
+const ExplorationZones=preload("res://scripts/exploration_zones.gd")
 var population:=Population.new()
 var visuals:=Visuals.new()
 var habitats: Dictionary={}
@@ -28,7 +29,8 @@ func setup(terrain,regions: Dictionary,home: Vector2,seed_value: int,day: int,fr
 	if frontier:
 		add_wild_habitats(terrain,regions,home,seed_value)
 	for h in habitats.values():
-		population.seed(h,day,not frontier,.70 if frontier else 1.0)
+		# Fase 11: fauna pela zona do centro do habitat (perigo 0..3).
+		population.seed(h,day,not frontier,.70 if frontier else 1.0,ExplorationZones.creature_counts_at(h.center.x,h.center.y))
 		h.last_day=day
 	last_day=day
 func add_wild_habitats(terrain, regions: Dictionary, home: Vector2, seed_value: int) -> void:
