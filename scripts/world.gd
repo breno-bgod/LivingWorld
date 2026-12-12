@@ -42,6 +42,8 @@ const ExplorationZones = preload("res://scripts/exploration_zones.gd")
 const Tiger = preload("res://scripts/ecosystem/tiger.gd")
 const AnimalCombat = preload("res://scripts/ecosystem/combat.gd")
 const Taming = preload("res://scripts/ecosystem/taming.gd")
+const Races = preload("res://scripts/life/races.gd")
+const Knowledge = preload("res://scripts/life/knowledge.gd")
 const Geo = preload("res://scripts/geometry.gd")
 const BuildingDistrict = preload("res://scripts/building_district.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
@@ -318,12 +320,17 @@ func _ready() -> void:
 	var start: Vector2 = Campaign.beginning(terrain) if frontier_start else Terrain.VILLAGE
 	frontier_spawn = start
 	player.position=Vector3(start.x,terrain.height(start.x,start.y),start.y)
+	# Fase 13: raça antes do setup para o rig nascer com as proporções.
+	player.race_id = player_race()
 	player.setup(true,25.,Color(PlayerProfile.SHIRTS[character_profile.shirt]),not skinned_characters)
 	player.skin = Color(PlayerProfile.SKIN[character_profile.skin])
 	if skinned_characters:
 		player.enable_skinned(25.0,PlayerProfile.clothing(character_profile),character_profile.body,Color(PlayerProfile.HAIR[character_profile.hair]))
 	elif pixel_characters: player.enable_pixel(25.0)
 	else: player.enable_wet_visual()
+	# Fase 13: raça do jogador (criador ou save antigo = humano).
+	player.set_race(player_race())
+	stamina = stamina_max()
 	player.orient(Vector3(1,0,1))
 	society=Society.new()
 	add_child(society)
@@ -600,7 +607,7 @@ func _physics_process(dt: float) -> void:
 	if free_camera_enabled: v=Vector2.ZERO
 	last_move_vector = v
 	stamina_delay = maxf(0.0, stamina_delay - dt)
-	stamina = AnimalCombat.regen_stamina(stamina, dt, stamina_delay)
+	stamina = AnimalCombat.regen_stamina(stamina, dt, stamina_delay, stamina_max())
 	_update_lock_on()
 	refresh_simulation_activity(false)
 	var sim_dt=dt*rate
@@ -627,7 +634,8 @@ func _physics_process(dt: float) -> void:
 		var direction=screen_direction(precise)
 		# Facing comes from the intended camera-relative direction, not slope correction.
 		player.orient(Vector3(precise.x+precise.y,0,-precise.x+precise.y))
-		var speed=(4.6 if run else 2.0)*minf(v.length(),1.)*(.65 if depth>1.1 else (.82 if depth>.12 else 1.))*(0.35 if blocking else 1.0)
+		# Fase 13: velocidade a pé da raça (montado usa a do animal).
+		var speed=(4.6 if run else 2.0)*minf(v.length(),1.)*(.65 if depth>1.1 else (.82 if depth>.12 else 1.))*(0.35 if blocking else 1.0)*Races.modifier(player_race(), "speed")
 		if is_mounted():
 			# Fase 12: montado, quem corre e o animal. Shift vira
 			# galope e drena o folego da montaria, nao o do jogador.
@@ -729,8 +737,13 @@ func _physics_process(dt: float) -> void:
 	# funda). No tutorial nada muda — primeira sessão segura.
 	var pressure := {"drain": 1.0, "temp_offset": 0.0, "warning": ""}
 	if not tutorial_active():
-		pressure = ExplorationZones.pressure(ExplorationZones.zone_at(player.position.x, player.position.z), is_night(), now_depth)
-	survival.advance(sim_dt, effort*float(pressure["drain"])*(1.0-.07*skill_rank("vigor")), resting, temperature() + float(pressure["temp_offset"]), player.wetness, nearby_warmth())
+		var zone_now := ExplorationZones.zone_at(player.position.x, player.position.z)
+		pressure = ExplorationZones.pressure(zone_now, is_night(), now_depth)
+		# Fase 13: afinidade de zona da raça (elfo na mata, anão na pedra).
+		pressure["drain"] = float(pressure["drain"]) * Races.zone_drain(player_race(), String(zone_now.get("region", "")))
+	# Fase 13: "carry" vira cansaço de viagem — quem carrega melhor
+	# (anão) cansa menos com a mochila; recuperação é a da raça.
+	survival.advance(sim_dt, effort*float(pressure["drain"])*(1.0-.07*skill_rank("vigor"))/Races.modifier(player_race(), "carry"), resting, temperature() + float(pressure["temp_offset"]), player.wetness, nearby_warmth(), Races.modifier(player_race(), "health_regen"))
 	if survival.health <= 0.0:
 		end_life()
 		return
@@ -1133,6 +1146,16 @@ func combat_verb(verb: String) -> void:
 			tutorial_event("dodge")
 
 
+## Fase 13: raça do jogador a partir do perfil do criador/save.
+func player_race() -> String:
+	return PlayerProfile.race_id(character_profile)
+
+
+## Fôlego máximo da raça do jogador (base do combate Souls).
+func stamina_max() -> float:
+	return Races.stamina_max(player_race(), AnimalCombat.STAMINA_MAX)
+
+
 func spend_stamina(cost: float) -> bool:
 	if stamina < cost:
 		status.text = "Sem fôlego. Recue e respire."
@@ -1218,7 +1241,8 @@ func resolve_punch() -> void:
 		best=distance
 		nearest=p
 	var riposte := Time.get_ticks_msec() <= riposte_until_msec
-	var damage := AnimalCombat.player_attack_damage(attack_kind, sword, riposte)
+	# Fase 13: dano causado da raça (anão +10%).
+	var damage := AnimalCombat.player_attack_damage(attack_kind, sword, riposte) * Races.modifier(player_race(), "damage_dealt")
 	if nearest.is_empty():
 		# Fase 9: sem morador à frente, o golpe pode atingir um animal.
 		if not _resolve_animal_punch(sword, damage):
@@ -1608,6 +1632,13 @@ func try_conversation() -> bool:
 	if speaker.person.has("actor"):
 		speaker.person.actor.orient(player.position-speaker.person.actor.position)
 	expedition_ui.conversation.open(speaker)
+	# Fase 13: missões de raças — conhecer outro povo e ouvir um
+	# mestre de outra raça (título de Mestre/Ancião da Fase 4).
+	var speaker_race := Races.race_of_person(speaker.person)
+	if speaker_race != player_race():
+		record_quest("meet_race")
+		if Knowledge.title_of(speaker.person) != "":
+			record_quest("learn_race")
 	return true
 
 func interact() -> void:
@@ -1774,7 +1805,7 @@ func end_life() -> void:
 		survival.energy = maxf(survival.energy, 50.0)
 		survival.food = maxf(survival.food, 50.0)
 		survival.hydration = maxf(survival.hydration, 50.0)
-		stamina = AnimalCombat.STAMINA_MAX
+		stamina = stamina_max()
 		blocking = false
 		lock_target = {}
 		if is_mounted():
@@ -1959,7 +1990,8 @@ func take_combat_hit(amount: float) -> int:
 		"guard_break":
 			blocking = false
 			status.text = "Bloqueio quebrado — sem fôlego!"
-	var impact := maxi(1, roundi(float(resolved.damage)*(1.0-loadout.protection(bag))))
+	# Fase 13: dano sofrido da raça (elfo +10%, anão −10%).
+	var impact := maxi(1, roundi(float(resolved.damage)*(1.0-loadout.protection(bag))*Races.modifier(player_race(), "damage_taken")))
 	survival.health = maxf(0, survival.health-impact)
 	player.react("hurt", .4)
 	# Fase 12: dano montado derruba o jogador, com espera para
