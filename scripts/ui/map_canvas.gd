@@ -3,6 +3,7 @@ extends Control
 const MAP_RIM = preload("res://assets/third_party/kenney_ui/adventure/minimap_ring_brown_detail.png")
 const MAP_ARROW = preload("res://assets/third_party/kenney_ui/adventure/minimap_arrow_a.png")
 const Discovery = preload("res://scripts/exploration.gd")
+const Regions = preload("res://scripts/regions.gd")
 const GOLD := Color("#e6ca8b")
 const PAPER := Color("#eee3c6")
 var discovery: Discovery
@@ -91,6 +92,22 @@ func _draw() -> void:
 		draw_lots(world.society.houses, coverage, metre)
 		for region in world.continent.visuals.active.values():
 			draw_lots(region.houses, coverage, metre)
+	# Fase 11: lugares descobertos (losango) + perigo por regiao ja
+	# conhecida. Lugar nao descoberto nao aparece — e descoberta.
+	draw_poi_markers(coverage, metre, font, true)
+	for region_id in Regions.REGIONS:
+		var region: Dictionary = Regions.REGIONS[region_id]
+		var center: Vector2 = region["center"]
+		if not discovery.contains(center):
+			continue
+		var mark := (center - coverage.position) / metre
+		if not Rect2(Vector2(10, 14), size - Vector2(20, 28)).has_point(mark):
+			continue
+		var danger := int(region.get("danger", 0))
+		var tint := Color("#a6c47b") if danger == 0 else (Color("#e6ca8b") if danger == 1 else (Color("#e09a5a") if danger == 2 else Color("#d96a5a")))
+		draw_circle(mark, 3.0, tint, true, -1, true)
+		if span <= 560.0:
+			draw_string(font, mark + Vector2(6, -6), "%s · perigo %d" % [String(region["name"]), danger], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tint)
 	var you := (position_on_map - coverage.position) / metre
 	var village_mark := (village - coverage.position) / metre
 	if discovery.contains(village) and Rect2(Vector2(8, 12), size - Vector2(16, 24)).has_point(village_mark):
@@ -151,6 +168,7 @@ func draw_minimap(ground_side: float, metre: float, coverage: Rect2) -> void:
 	if discovery.contains(village) and village_mark.distance_to(center) < inner_radius - 6 and village_mark.distance_to(center) > 13:
 		draw_circle(village_mark, 4.4, Color("#34281e"), true, -1, true)
 		draw_circle(village_mark, 2.6, rim, true, -1, true)
+	draw_poi_markers(coverage, metre, get_theme_default_font(), false)
 	var diameter := Vector2.ONE * (radius+1.0) * 2.0
 	draw_texture_rect(MAP_RIM, Rect2(center-diameter*.5, diameter), false)
 	draw_player_arrow(center, 25.0)
@@ -164,6 +182,25 @@ func draw_player_arrow(center: Vector2, diameter: float) -> void:
 	draw_set_transform(center, Vector2.UP.angle_to(heading))
 	draw_texture_rect(MAP_ARROW, Rect2(-extent*.5, extent), false, GOLD)
 	draw_set_transform(Vector2.ZERO)
+
+## Fase 11: marcadores dos lugares descobertos (world.poi_markers).
+func draw_poi_markers(coverage: Rect2, metre: float, font: Font, with_labels: bool) -> void:
+	if world == null or not world.has_method("poi_markers"):
+		return
+	for marker in world.poi_markers():
+		if not bool(marker.get("discovered", false)):
+			continue
+		var at: Vector2 = (Vector2(marker["point"]) - coverage.position) / metre
+		if local_map:
+			if at.distance_to(size * .5) > minf(size.x, size.y) * .5 - 8:
+				continue
+		elif not Rect2(Vector2(8, 12), size - Vector2(16, 24)).has_point(at):
+			continue
+		var diamond := PackedVector2Array([at + Vector2(0, -6), at + Vector2(5, 0), at + Vector2(0, 6), at + Vector2(-5, 0)])
+		draw_colored_polygon(diamond, Color("#7fd4c1"))
+		draw_polyline(PackedVector2Array([diamond[0], diamond[1], diamond[2], diamond[3], diamond[0]]), Color("#1d2b26"), 1.0, true)
+		if with_labels and span <= 560.0:
+			draw_string(font, at + Vector2(8, 4), String(marker["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#bfe8dc"))
 
 func draw_lots(houses: Array, coverage: Rect2, metre: float) -> void:
 	for house in houses:
