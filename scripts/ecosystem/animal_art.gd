@@ -7,7 +7,7 @@ const GROUND := 34.0
 const STEPS := 12
 const PALETTE := {
 	"rabbit": Color("#a09179"), "deer": Color("#ad7958"), "wolf": Color("#768487"),
-	"goat": Color("#d9cdb0"), "hen": Color("#b7714b"),
+	"goat": Color("#d9cdb0"), "hen": Color("#b7714b"), "tiger": Color("#c07a2e"),
 }
 const EYE := Color("#3a3230")
 const CREAM := Color("#eee0bd")
@@ -31,6 +31,8 @@ static func texture(kind: String, frame: int, direction: int, gait: String) -> T
 				rabbit(art, tint, phase, breath, moving, forage)
 			"hen":
 				hen(art, tint, phase, breath, moving, forage)
+			"tiger":
+				tiger(art, tint, phase, breath, moving, forage)
 			_:
 				quadruped(art, kind, tint, phase, breath, moving, forage)
 		art.end_transform()
@@ -92,6 +94,56 @@ static func quadruped(art: Brush, kind: String, tint: Color, phase: float, breat
 		grazer_head(art, tint, goat)
 	art.end_transform()
 	art.end_transform()
+
+static func tiger_head(art: Brush, tint: Color) -> void:
+	# Orelhas redondas, focinho curto, listras na testa.
+	art.path("M-3 -2 L.4 -7.3 L4.3 -7.1 L7.8 -5.3 L9.3 -2.8 L14.1 -1.5 L13 1.1 L8.1 2.1 Q5.5 3.4 1.3 2 L-.8 4.5Z", tint)
+	art.oval(Vector2(1.0, -7.6), Vector2(2.2, 2.0), tint.darkened(.22))
+	art.oval(Vector2(6.8, -7.1), Vector2(2.2, 2.0), tint.darkened(.22))
+	art.oval(Vector2(1.0, -7.6), Vector2(1.2, 1.1), CREAM)
+	art.oval(Vector2(6.8, -7.1), Vector2(1.2, 1.1), CREAM)
+	art.stroke([Vector2(3.0, -5.5), Vector2(3.0, -3.2)], 1.0, Color("#2e2018"))
+	art.stroke([Vector2(5.5, -5.5), Vector2(5.5, -3.2)], 1.0, Color("#2e2018"))
+	art.path("M-.4 .3 Q3 2 6.6 -.1 L9 .4 L13.1 -.3 L12.2 1.6 L8 2.4 L5.2 3.4 L1.8 4.4Z", CREAM.lerp(tint, .44))
+	art.oval(Vector2(13.4, -1.15), Vector2(.82, .82), EYE)
+	art.oval(Vector2(6.4, -3.3), Vector2(.72, .57), EYE)
+	art.oval(Vector2(12.6, .4), Vector2(.7, .45), Color("#2e2018"))
+
+
+## Fase 9: o tigre de lado — corpo esguio como o lobo, laranja com
+## listras, cabeça própria. Reaproveita pernas/cauda do quadrúpede.
+static func tiger(art: Brush, tint: Color, phase: float, breath: float, moving: bool, forage: float) -> void:
+	var underside := tint.darkened(.27)
+	var stripe := Color("#2e2018")
+	var hip := Vector2(13, 22.0)
+	var shoulder := Vector2(30.0, 21.2)
+	var body_y := absf(sin(phase * TAU)) * .85 if moving else breath * .36
+	hip.y += body_y
+	shoulder.y += body_y
+	var cycle := phase if moving else .30
+	for i in range(4):
+		var far := i < 2
+		var hind := i % 2 == 0
+		var root := (hip if hind else shoulder) + Vector2(-.75 if far else 1.4, -1.0 if far else 0.0)
+		var stride := Person.step(cycle + ([.08, .53, .57, .02][i] if moving else 0.0))
+		var foot := Vector2(root.x + stride.x * 4.6, GROUND - (.9 if far else 0.0) + stride.y * 4.2)
+		leg(art, root, foot, -2.2 if hind else 1.7, underside.darkened(.14) if far else tint.darkened(.13), false)
+	art.transform(Vector2(12, hip.y - 3.0), breath * 8.0)
+	art.path("M1 -1 Q-2 -3 -5 2 Q-8.2 8 -11 7 L-11 9 Q-6 11 -2 6 L2 2Z", underside)
+	art.end_transform()
+	art.transform(Vector2(0, body_y))
+	art.path("M9 18 Q12 13 20 16 Q25 16 28 13 Q32 13 35 18 Q38 22 32 26 Q26 26 23 23 Q16 25 11 23Z", underside)
+	art.path("M9.7 17.9 Q13 14.2 19.7 17 Q26 17.2 28 14 Q31 13.7 34 17.8 L32 21.8 L27 23.6 L24 21.2 Q17 23.1 12.2 21.8Z", tint)
+	for i in range(4):
+		var x := 13.0 + float(i) * 5.2
+		art.stroke([Vector2(x, 15.5), Vector2(x + 1.2, 19.5)], 1.1, stripe)
+	art.path("M22 16.9 Q28 13 32 14.7 L33 18 L27 20.8 L25.9 18.8 L19 18.7Z", tint.lightened(.22))
+	var pivot := Vector2(29.5, 18.6)
+	art.transform(pivot, forage * 45.0 + breath * (5.0 if moving else 2.9))
+	tiger_head(art, tint)
+	art.end_transform()
+	art.end_transform()
+
 
 static func wolf_head(art: Brush, tint: Color) -> void:
 	art.path("M-3 -2 L.4 -7.3 L4.3 -7.1 L7.8 -5.3 L9.3 -2.8 L14.1 -1.5 L13 1.1 L8.1 2.1 Q5.5 3.4 1.3 2 L-.8 4.5Z", tint)
@@ -182,7 +234,7 @@ static func projected_pose(art: Brush, kind: String, tint: Color, direction: int
 	var wolf := kind == "wolf"
 	var hop := pow(maxf(0, sin(phase * PI)), 1.5) * 3.1 if moving and kind == "rabbit" else 0.0
 	var lift := hop + (absf(breath) * .52 if moving else breath * .25)
-	var body_height := (7.2 if small else (12.1 if wolf else 15.0)) + lift
+	var body_height := (7.2 if small else (12.1 if wolf or kind == "tiger" else 15.0)) + lift
 	var body_width := 4.2 if small else (4.4 if wolf else 4.6)
 	var half_length := 5.7 if small else 9.8
 	var dark := tint.darkened(.24)
@@ -208,10 +260,10 @@ static func projected_pose(art: Brush, kind: String, tint: Color, direction: int
 	var near_joint := project(Vector3(0, (1.0 if front else -1.0) * half_length * .61, body_height + .10), heading)
 	pose_mass(art, near_joint, Vector2(body_width*.96, extent.y*.93), tint.lightened(.05) if front else tint.darkened(.04))
 
-	var head_height := body_height + (3.6 if kind == "rabbit" else (5.3 if kind == "hen" else (4.1 if wolf else 8.7)))
+	var head_height := body_height + (3.6 if kind == "rabbit" else (5.3 if kind == "hen" else (4.1 if wolf or kind == "tiger" else 8.7)))
 	var head_point := Vector3(0, half_length+1.0 + forage*1.2, head_height - forage*(3.2 if small else 6.3))
 	var head := project(head_point, heading)
-	var head_width := 3.65 if kind == "rabbit" or wolf else (2.25 if kind == "hen" else 3.1)
+	var head_width := 3.65 if kind == "rabbit" or wolf or kind == "tiger" else (2.25 if kind == "hen" else 3.1)
 	var head_radius := Vector2(head_width, 2.6 if small else 3.6)
 	if not small:
 		var neck := project(Vector3(0, half_length*.69, body_height+1.5), heading)
@@ -231,6 +283,12 @@ static func projected_pose(art: Brush, kind: String, tint: Color, direction: int
 			for ear in [-1.0, 1.0]:
 				var root := head + Vector2(ear*2.38,-1.4)
 				art.stroke([root, root + Vector2(ear*.75,-3.9)], 2.0, dark)
+		"tiger":
+			# Orelhas redondas e listras na testa — sem chifres.
+			for ear in [-1.0, 1.0]:
+				art.oval(head + Vector2(ear*2.1,-2.6), Vector2(1.4, 1.3), dark)
+			art.stroke([head + Vector2(-1.5,-2.5), head + Vector2(-1.0,-.5)], 1.0, Color("#2e2018"))
+			art.stroke([head + Vector2(1.5,-2.5), head + Vector2(1.0,-.5)], 1.0, Color("#2e2018"))
 		_:
 			for horn in [-1.0, 1.0]:
 				var root := head + Vector2(horn*1.9,-2.1)
