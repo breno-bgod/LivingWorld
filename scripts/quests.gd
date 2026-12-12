@@ -16,6 +16,11 @@ extends RefCounted
 ## "mountain", "cave", "rare_return") antes do tigre — o arco
 ## agora é: aprender na vila, explorar fundo, voltar, enfrentar.
 ##
+## Fase 12 acrescenta 3 objetivos de doma/montaria (eventos "tame",
+## "mount_poi", "mount_return") — total de 12 missões. O arco vira:
+## aprender, domar um companheiro, explorar fundo montado, voltar
+## vivo com ele, enfrentar o tigre.
+##
 ## Estado guardado no save (world_save.gd):
 ##   {"progress": {"cut_tree": 1, ...}, "done": ["cut_tree", ...]}
 ## Eventos que o mundo registra (world.gd): "chop", "gather", "fish",
@@ -46,6 +51,14 @@ const OBJECTIVES: Array[Dictionary] = [
 		"hint": "Ataque leve: mouse esquerdo (ou toque Leve) perto de um coelho, cervo ou lobo. Espaço/toque Esquiva rola.",
 		"reward": "Carne e couro",
 	},
+	# Fase 12: doma e montaria (taming.gd). Domar abre pelo gatilho
+	# de colher/caçar; montar muda a exploração das missões acima.
+	{
+		"id": "tame_first", "event": "tame", "need": 1,
+		"title": "Domar seu primeiro animal",
+		"hint": "Aproxime-se devagar de uma cabra ou cervo adulto e ofereça comida com U (toque Oferecer, Y no controle). Cabra: Hortaliças/Maçã. Cervo: Maçã/Amora. Repetir com calma — correr espanta.",
+		"reward": "Um companheiro que segue você",
+	},
 	# Fase 11: exploração — sair da zona segura, descobrir lugares e
 	# voltar vivo. Eventos registados em world.gd update_exploration()
 	# e collect_poi_loot(). Dicas com desktop + toque + controle.
@@ -72,6 +85,18 @@ const OBJECTIVES: Array[Dictionary] = [
 		"title": "Voltar vivo com um recurso raro",
 		"hint": "Pegue Ferramentas ou Sal num lugar descoberto (E/toque Pegar/X) e volte à Vila Central sem morrer.",
 		"reward": "Prova de explorador da vila",
+	},
+	{
+		"id": "mount_poi", "event": "mount_poi", "need": 1,
+		"title": "Chegar longe montado",
+		"hint": "Monte com Y (toque Montar, A no controle) e descubra um lugar novo ou chegue à Pedra Alta montado. Shift galopa — o fôlego é da montaria.",
+		"reward": "Viagem rápida entre zonas",
+	},
+	{
+		"id": "mount_return", "event": "mount_return", "need": 1,
+		"title": "Voltar vivo com sua montaria",
+		"hint": "Saia da Vila Central montado e volte montado, com o animal vivo. Dano derruba você da montaria — desmonte para lutar.",
+		"reward": "Companheiro de viagem provado",
 	},
 	{
 		"id": "tiger_hide", "event": "tiger", "need": 1,
