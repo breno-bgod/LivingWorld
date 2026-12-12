@@ -3,6 +3,7 @@ extends RefCounted
 const PlayerProfile = preload("res://scripts/life/player_profile.gd")
 const Memory = preload("res://scripts/social_memory.gd")
 const Goals = preload("res://scripts/life/goals.gd")
+const Races = preload("res://scripts/life/races.gd")
 
 const BACKGROUNDS := [
 	["Parti quando a colheita acabou. Na estrada, aprendi a reconhecer o que ainda dava para comer.", 3],
@@ -31,7 +32,9 @@ static func opening(person: Dictionary) -> String:
 		return "Espero que desta vez você respeite meu espaço."
 	if trust >= 12:
 		return "Que bom ver você. Como vão as coisas?"
-	return "Oi. Tudo bem por aí?"
+	# Fase 13: cada povo cumprimenta do seu jeito (só a abertura;
+	# confiança e tópicos não mudam).
+	return String(Races.data_of(Races.race_of_person(person)).get("greeting", "Oi. Tudo bem por aí?"))
 
 static func answer(person: Dictionary, crowd: Array, topic: String, day: int, community: String, player_profile: Dictionary = {}) -> String:
 	Memory.prune(person, day)
