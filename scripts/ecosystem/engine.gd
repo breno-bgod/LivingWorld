@@ -136,8 +136,16 @@ func tick(dt: float, observer: Vector3, day: int) -> Array:
 					_move_animal(h,animal,pos.move_toward(target_pos,2.5),day)
 					if pos.distance_to(target_pos)<=2.0:
 						if prey.is_empty():
+							# Fase 9.1: telegraph — o predador se prepara
+							# (wind-up) antes de bater, para esquiva/parry
+							# serem legiveis. Dano/cooldown inalterados.
 							var now:=Time.get_ticks_msec()
-							if now-last_attack_msec>=2000:
+							var windup_until:=int(animal.get("windup_until_msec",0))
+							if windup_until==0:
+								animal["windup_until_msec"]=now+AnimalCombat.ENEMY_WINDUP_MSEC
+								events.append({"type":"predator_windup","kind":kind})
+							elif now>=windup_until and now-last_attack_msec>=2000:
+								animal["windup_until_msec"]=0
 								last_attack_msec=now
 								events.append({"type":"predator_attack","kind":kind,"damage":AnimalCombat.attack_damage(kind)})
 						else:
