@@ -17,7 +17,9 @@ extends RefCounted
 ## agora é: aprender na vila, explorar fundo, voltar, enfrentar.
 ##
 ## Fase 12 acrescenta 3 objetivos de doma/montaria (eventos "tame",
-## "mount_poi", "mount_return") — total de 12 missões. O arco vira:
+## "mount_poi", "mount_return") — total de 12 missões. Fase 13
+## acrescenta 2 de raças ("meet_race", "learn_race") — total 14.
+## O arco vira:
 ## aprender, domar um companheiro, explorar fundo montado, voltar
 ## vivo com ele, enfrentar o tigre.
 ##
@@ -97,6 +99,20 @@ const OBJECTIVES: Array[Dictionary] = [
 		"title": "Voltar vivo com sua montaria",
 		"hint": "Saia da Vila Central montado e volte montado, com o animal vivo. Dano derruba você da montaria — desmonte para lutar.",
 		"reward": "Companheiro de viagem provado",
+	},
+	# Fase 13: raças — conhecer outro povo e aprender com um mestre
+	# de outra raça. Eventos registados em world.gd try_conversation().
+	{
+		"id": "meet_other_race", "event": "meet_race", "need": 1,
+		"title": "Conhecer outro povo",
+		"hint": "Converse (V/toque Falar) com um morador de outra raça — elfos na mata, anões na pedra, humanos nas margens.",
+		"reward": "Um nome e um costume novos",
+	},
+	{
+		"id": "learn_other_race", "event": "learn_race", "need": 1,
+		"title": "Ouvir um mestre de outro povo",
+		"hint": "Converse com um morador de outra raça que tenha título de Mestre ou Ancião (ele aprendeu 3 habilidades numa biblioteca).",
+		"reward": "Conselho de quem viveu outra vida",
 	},
 	{
 		"id": "tiger_hide", "event": "tiger", "need": 1,
