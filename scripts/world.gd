@@ -42,6 +42,7 @@ const ExplorationZones = preload("res://scripts/exploration_zones.gd")
 const Tiger = preload("res://scripts/ecosystem/tiger.gd")
 const AnimalCombat = preload("res://scripts/ecosystem/combat.gd")
 const Taming = preload("res://scripts/ecosystem/taming.gd")
+const Cave = preload("res://scripts/cave.gd")
 const Races = preload("res://scripts/life/races.gd")
 const Knowledge = preload("res://scripts/life/knowledge.gd")
 const Geo = preload("res://scripts/geometry.gd")
@@ -204,6 +205,14 @@ var exploration_state: Dictionary = ExplorationZones.initial_state()
 # aqui (montaria atual, seguir/esperar, folego da montaria); cada
 # animal guarda tamed/nome/progresso na propria ficha do habitat.
 var taming_state: Dictionary = Taming.initial_state()
+# Fase 14: interior da Gruta Fria (cave.gd). cave_info guarda a
+# gruta construida (centro, limites, pontos); cave_inside diz se
+# o jogador esta la dentro agora (espelha cave_state["inside"]).
+var cave_state: Dictionary = Cave.initial_state()
+var cave_info: Dictionary = {}
+var cave_inside := false
+var cave_chamber := ""
+var cave_clock := 0.0
 var recent_speed := 0.0
 var fell_from_mount := false
 var poi_nodes: Dictionary = {}
@@ -378,6 +387,7 @@ func _ready() -> void:
 		exploration.restore(terrain, PackedByteArray())
 	exploration.explore(player.position)
 	setup_exploration_pois()
+	setup_cave()
 	continent.chronicles.capture_home(society,society.day)
 	refresh_entity_registry()
 	refresh_simulation_activity()
@@ -714,6 +724,7 @@ func _physics_process(dt: float) -> void:
 		player.position.y += Taming.mount_height(String(mounted_animal().animal.get("kind", "")))
 	exploration.explore(player.position)
 	update_exploration(sim_dt)
+	update_cave(sim_dt)
 	update_taming(dt)
 	player.pose_progress=body_actions.progress()
 	if body_actions.state=="fight" and not body_actions.struck and body_actions.elapsed>=attack_contact:
@@ -737,10 +748,16 @@ func _physics_process(dt: float) -> void:
 	# funda). No tutorial nada muda — primeira sessão segura.
 	var pressure := {"drain": 1.0, "temp_offset": 0.0, "warning": ""}
 	if not tutorial_active():
-		var zone_now := ExplorationZones.zone_at(player.position.x, player.position.z)
-		pressure = ExplorationZones.pressure(zone_now, is_night(), now_depth)
-		# Fase 13: afinidade de zona da raça (elfo na mata, anão na pedra).
-		pressure["drain"] = float(pressure["drain"]) * Races.zone_drain(player_race(), String(zone_now.get("region", "")))
+		if cave_inside:
+			# Fase 14: dentro da gruta quem manda e a profundidade
+			# (frio e desgaste por camara, cave.gd) — sem noite,
+			# sem agua funda, sempre escuro. Tutorial isento.
+			pressure = Cave.pressure_for(cave_chamber)
+		else:
+			var zone_now := ExplorationZones.zone_at(player.position.x, player.position.z)
+			pressure = ExplorationZones.pressure(zone_now, is_night(), now_depth)
+			# Fase 13: afinidade de zona da raça (elfo na mata, anão na pedra).
+			pressure["drain"] = float(pressure["drain"]) * Races.zone_drain(player_race(), String(zone_now.get("region", "")))
 	# Fase 13: "carry" vira cansaço de viagem — quem carrega melhor
 	# (anão) cansa menos com a mochila; recuperação é a da raça.
 	survival.advance(sim_dt, effort*float(pressure["drain"])*(1.0-.07*skill_rank("vigor"))/Races.modifier(player_race(), "carry"), resting, temperature() + float(pressure["temp_offset"]), player.wetness, nearby_warmth(), Races.modifier(player_race(), "health_regen"))
@@ -818,9 +835,14 @@ func _physics_process(dt: float) -> void:
 			})
 			status.text = "Seu companheiro %s morreu. A carcaça ficou no local." % String(eco_event.get("name",""))
 		elif String(eco_event.get("type",""))=="predator_windup":
-			status.text = "O %s se prepara para atacar — esquive (Espaço/toque) ou defenda (F/toque)!" % ("tigre" if String(eco_event.get("kind",""))=="tiger" else "lobo")
+			if cave_inside and not torch_enabled:
+				# Fase 14: no escuro da gruta o aviso vira so som —
+				# sem tocha nao da para ler o golpe (risco da luz).
+				status.text = "Você ouve garras na pedra, mas não vê de onde vem o golpe. Acenda a tocha (T/toque Tocha)!"
+			else:
+				status.text = "O %s se prepara para atacar — esquive (Espaço/toque) ou defenda (F/toque)!" % ("tigre" if String(eco_event.get("kind",""))=="tiger" else "lobo")
 	sun_shafts.sync(dt,world_time,player.position,solar_direction,sun.light_color,solar_energy,fog_strength,storm,shaft_mode,camera_overview,detail_radius)
-	local_lights.sync(dt,world_time,player.position,player.facing,solar_energy,rain_amount,storm,local_light_mode,torch_enabled,camera_overview,shadow_mode==2)
+	local_lights.sync(dt,world_time,player.position,player.facing,solar_energy,rain_amount,storm,maxi(local_light_mode, 1) if cave_inside else local_light_mode,torch_enabled,camera_overview,shadow_mode==2)
 	contact_ao.sync(dt,contact_ao_enabled and not camera_overview,player.position,terrain,forest,society)
 	ground_cover.update_light(solar_direction if solar_energy>moon_energy else moon_direction,
 		sun.light_color,maxf(solar_energy,moon_energy) if leaf_transmission else 0.0)
@@ -981,6 +1003,14 @@ func update_atmosphere() -> void:
 	sun.shadow_enabled=shadow_mode>0 and not camera_overview and maxf(solar_energy,moon_energy)>.035
 	sun.shadow_opacity=lerpf(.77,.46,storm)
 	sun.shadow_blur=lerpf(.20,.53,storm)
+	# Fase 14: dentro da gruta e sempre noite fechada — o ambiente
+	# escurece e o sol quase some; quem ilumina e a tocha do
+	# jogador (luz local de 6 m). Fora da gruta, nada muda.
+	if cave_inside and atmosphere:
+		atmosphere.ambient_light_color=Color("#141c2a")
+		atmosphere.ambient_light_energy=.05
+		atmosphere.fog_light_color=Color("#0d1219")
+		sun.light_energy*=.08
 	if terrain.water_material:
 		var mat: ShaderMaterial=terrain.water_material
 		mat.set_shader_parameter("world_time",fmod(world_time,8192.0))
@@ -1454,7 +1484,7 @@ func poi_markers() -> Array:
 	for poi_id in poi_nodes:
 		var poi := ExplorationZones.poi_by_id(String(poi_id))
 		var point: Vector3 = poi_nodes[poi_id]["point"]
-		markers.append({"id": poi_id, "name": String(poi.get("name", poi_id)), "point": Vector2(point.x, point.z), "discovered": ExplorationZones.is_discovered(exploration_state, String(poi_id))})
+		markers.append({"id": poi_id, "name": String(poi.get("name", poi_id)), "point": Vector2(point.x, point.z), "discovered": ExplorationZones.is_discovered(exploration_state, String(poi_id)), "explored": String(poi_id) == "gruta_fria" and bool(cave_state.get("deep_reached", false))})
 	return markers
 
 
@@ -1522,6 +1552,180 @@ func update_exploration(sim_dt: float) -> void:
 	elif not is_night():
 		night_warned = false
 	last_zone_id = String(zone["region"])
+
+
+## Fase 14: constrói o interior da Gruta Fria atrás da boca
+## (cave.gd) e cria o habitat dos lobos do covil. Sem lugar da
+## gruta ou sem sítio seco, a gruta simplesmente não nasce — a
+## boca continua sendo só o lugar da Fase 11. Quem salvou dentro
+## acorda na boca (opção segura de load, documentada na fase).
+func setup_cave() -> void:
+	cave_info = {}
+	cave_inside = false
+	cave_chamber = ""
+	if not poi_nodes.has("gruta_fria"):
+		return
+	var poi_point: Vector3 = poi_nodes["gruta_fria"]["point"]
+	cave_info = Cave.build(self, poi_point, seed_value)
+	if cave_info.is_empty():
+		return
+	if is_instance_valid(continent) and continent.ecosystem != null:
+		continent.ecosystem.add_cave_habitat(cave_info["center"], cave_info["den"], cave_info["bounds"])
+	# Load seguro: posição salva dentro dos limites da gruta (ou
+	# estado "inside") volta para a boca, do lado de fora.
+	var bounds: Rect2 = cave_info["bounds"]
+	if bool(cave_state.get("inside", false)) or bounds.has_point(Vector2(player.position.x, player.position.z)):
+		var out_point: Vector3 = cave_info["entrance_out"]
+		player.position = Vector3(out_point.x, base_height(out_point.x, out_point.z), out_point.z)
+		cave_state["inside"] = false
+		status.text = "Você acordou na Boca da Gruta Fria."
+
+
+func cave_chamber_now() -> String:
+	if cave_info.is_empty() or not cave_inside:
+		return ""
+	var local := Cave.world_to_local(cave_info["center"], Vector2(player.position.x, player.position.z), seed_value)
+	return Cave.chamber_at(local)
+
+
+## Dica de interação da gruta para o HUD/toque (mesmo formato das
+## outras dicas). {} = nada da gruta por perto.
+func cave_interaction_hint() -> Dictionary:
+	if cave_info.is_empty() or tutorial_active():
+		return {}
+	if not cave_inside:
+		var entrance: Vector3 = cave_info["entrance_out"]
+		if Vector2(player.position.x, player.position.z).distance_to(Vector2(entrance.x, entrance.z)) <= Cave.ENTER_RADIUS:
+			# Loot da boca (Fase 11) vem antes na dica de cima.
+			return {"kind": "gather", "name": "Entrar na Gruta Fria"}
+		return {}
+	var exit_point: Vector3 = cave_info["exit_point"]
+	if Vector2(player.position.x, player.position.z).distance_to(Vector2(exit_point.x, exit_point.z)) <= Cave.ENTER_RADIUS:
+		return {"kind": "gather", "name": "Sair da gruta"}
+	var loot_points: Dictionary = cave_info["loot_points"]
+	for chamber_id in loot_points:
+		if String(chamber_id) in cave_state.get("looted", []):
+			continue
+		var point: Vector3 = loot_points[chamber_id]
+		if Vector2(player.position.x, player.position.z).distance_to(Vector2(point.x, point.z)) <= Cave.LOOT_RADIUS:
+			return {"kind": "gather", "name": "Recolher: " + String(Cave.chamber_data(String(chamber_id)).get("name", chamber_id))}
+	return {}
+
+
+## Verbo de interagir dentro do território da gruta: entrar,
+## sair e recolher loot das câmaras. true = o verbo foi da gruta.
+func cave_try_interact() -> bool:
+	if cave_info.is_empty():
+		return false
+	if tutorial_active():
+		return false
+	if not cave_inside:
+		var entrance: Vector3 = cave_info["entrance_out"]
+		if Vector2(player.position.x, player.position.z).distance_to(Vector2(entrance.x, entrance.z)) > Cave.ENTER_RADIUS:
+			return false
+		# Loot da boca ainda por recolher tem prioridade (Fase 11).
+		var poi := nearest_poi(ExplorationZones.LOOT_RADIUS)
+		if not poi.is_empty() and String(poi["id"]) == "gruta_fria" and ExplorationZones.is_discovered(exploration_state, "gruta_fria") and not ("gruta_fria" in exploration_state.get("looted", [])):
+			return false
+		if is_mounted():
+			dismount()
+			status.text = "A montaria não entra na gruta. Ela espera aqui fora — entre com E/toque Pegar."
+			return true
+		enter_cave()
+		return true
+	# Dentro: sair pela boca ou recolher loot da câmara.
+	var exit_point: Vector3 = cave_info["exit_point"]
+	if Vector2(player.position.x, player.position.z).distance_to(Vector2(exit_point.x, exit_point.z)) <= Cave.ENTER_RADIUS:
+		exit_cave()
+		return true
+	var loot_points: Dictionary = cave_info["loot_points"]
+	for chamber_id in loot_points:
+		var point: Vector3 = loot_points[chamber_id]
+		var distance := Vector2(player.position.x, player.position.z).distance_to(Vector2(point.x, point.z))
+		if distance > Cave.LOOT_RADIUS:
+			continue
+		if String(chamber_id) in cave_state.get("looted", []):
+			status.text = "Aqui já foi recolhido."
+			return true
+		if not Cave.can_see(distance, torch_enabled):
+			status.text = "Escuro demais para recolher. Acenda a tocha (T/toque Tocha) e chegue perto."
+			return true
+		var loot := Cave.take_loot(cave_state, String(chamber_id))
+		if loot.is_empty():
+			return true
+		var parts: Array[String] = []
+		for item in loot:
+			bag[item] = int(bag.get(item, 0)) + int(loot[item])
+			parts.append("+%d %s" % [int(loot[item]), item])
+		status.text = "%s: %s" % [String(Cave.chamber_data(String(chamber_id)).get("name", chamber_id)), " ".join(parts)]
+		if bool(cave_state.get("carrying_crystal", false)):
+			status.text += " · Leve o Cristal vivo até a Vila Central!"
+		return true
+	return false
+
+
+func enter_cave() -> void:
+	var spawn: Vector3 = cave_info["spawn_inside"]
+	player.position = Vector3(spawn.x, base_height(spawn.x, spawn.z), spawn.z)
+	player.activity = "idle"
+	reset_movement_input()
+	lock_target = {}
+	cave_inside = true
+	cave_state["inside"] = true
+	cave_state["entered"] = true
+	cave_chamber = "entrada"
+	if torch_enabled:
+		status.text = "Você entrou na Gruta Fria. A tocha mostra o caminho — o covil fica ao norte."
+	else:
+		status.text = "Você entrou na Gruta Fria. Escuro demais: acenda a tocha (T/toque Tocha) antes de ir fundo."
+
+
+func exit_cave() -> void:
+	var out_point: Vector3 = cave_info["entrance_out"]
+	player.position = Vector3(out_point.x, base_height(out_point.x, out_point.z), out_point.z)
+	player.activity = "idle"
+	reset_movement_input()
+	lock_target = {}
+	cave_inside = false
+	cave_state["inside"] = false
+	cave_chamber = ""
+	if bool(cave_state.get("carrying_crystal", false)):
+		status.text = "Você saiu da gruta com o Cristal. Volte vivo à Vila Central!"
+	else:
+		status.text = "Você saiu da Gruta Fria."
+
+
+## Checagem da gruta (0,25 s): câmara atual, fundo alcançado,
+## volta com o Cristal e a trava da montaria. Barato: 4 câmaras.
+func update_cave(sim_dt: float) -> void:
+	if cave_info.is_empty():
+		return
+	cave_clock += sim_dt
+	if cave_clock < 0.25:
+		return
+	cave_clock = 0.0
+	# Trava de segurança: montado nunca fica dentro da gruta.
+	if cave_inside and is_mounted():
+		dismount()
+		status.text = "A montaria não entra na gruta. Ela espera do lado de fora."
+	if cave_inside:
+		var chamber := cave_chamber_now()
+		if chamber != "" and chamber != cave_chamber:
+			cave_chamber = chamber
+			var data := Cave.chamber_data(chamber)
+			status.text = "%s — %s" % [String(data.get("name", chamber)), String(data.get("warning", ""))]
+			if chamber == "fundo" and not bool(cave_state.get("deep_reached", false)):
+				cave_state["deep_reached"] = true
+				record_quest("cave_deep")
+				var journal: Array = exploration_state.get("journal", [])
+				journal.append("Gruta Fria (fundo) — %s" % String(data.get("lore", "")))
+				exploration_state["journal"] = journal
+	# Voltar vivo à Vila Central carregando o Cristal.
+	if bool(cave_state.get("carrying_crystal", false)) and not cave_inside:
+		var zone := ExplorationZones.zone_at(player.position.x, player.position.z)
+		if String(zone["region"]) == "central":
+			cave_state["carrying_crystal"] = false
+			record_quest("cave_return")
 
 
 func _handle_tiger_visit() -> void:
@@ -1642,6 +1846,15 @@ func try_conversation() -> bool:
 	return true
 
 func interact() -> void:
+	# Fase 14: a gruta tem prioridade no seu territorio (entrar,
+	# sair e loot das camaras) — fora dela, nada muda.
+	if cave_try_interact():
+		return
+	# Dentro da gruta o E nao vira coleta comum nem conversa:
+	# la dentro so vale sair, recolher loot das camaras e lutar.
+	if cave_inside:
+		status.text = "Saída ao sul, loot nas câmaras. A tocha (T) mostra o caminho."
+		return
 	# Fase 11: loot de lugar descoberto tem prioridade (E/toque Pegar).
 	if collect_poi_loot():
 		return
@@ -1668,6 +1881,10 @@ func interaction_hint() -> Dictionary:
 	var poi := nearest_poi(ExplorationZones.LOOT_RADIUS)
 	if not poi.is_empty() and ExplorationZones.is_discovered(exploration_state, String(poi["id"])) and not (String(poi["id"]) in exploration_state.get("looted", [])):
 		return {"kind":"gather", "name":String(poi["name"])}
+	# Fase 14: dicas da gruta (entrar, sair, loot das camaras).
+	var cave_hint := cave_interaction_hint()
+	if not cave_hint.is_empty():
+		return cave_hint
 	# Fase 12: dica de doma/montaria (nunca durante o tutorial).
 	if not tutorial_active():
 		var tame_hint := tame_interaction_hint()
@@ -1823,6 +2040,12 @@ func end_life() -> void:
 	exploration_state["carrying_rare"] = false
 	# Fase 12: morrer tambem nao fecha "voltar vivo com a montaria".
 	taming_state["left_home_mounted"] = false
+	# Fase 14: morrer com o Cristal nao fecha "voltar vivo com o
+	# Cristal"; quem morre dentro acorda na boca ao carregar
+	# (setup_cave reposiciona quem salvou dentro dos limites).
+	cave_state["carrying_crystal"] = false
+	cave_state["inside"] = false
+	cave_inside = false
 	paused = true
 	close_hud_panels()
 	reset_movement_input()
@@ -3348,6 +3571,10 @@ func update_taming(dt: float) -> void:
 	for entry in tamed_animals():
 		var animal: Dictionary = entry.animal
 		if int(animal.get("id", -1)) == int(taming_state.get("mounted_id", -1)):
+			continue
+		# Fase 14: companheiro nao entra na gruta — espera do lado
+		# de fora, onde ficou, ate o jogador sair.
+		if cave_inside:
 			continue
 		var ft := Taming.follow_target(Vector2(animal.position), player2, behind, String(taming_state.get("follow_mode", "follow")))
 		if ft.is_empty():
