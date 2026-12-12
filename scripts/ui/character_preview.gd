@@ -2,7 +2,10 @@ extends VBoxContainer
 
 const Profile = preload("res://scripts/life/player_profile.gd")
 const Races = preload("res://scripts/life/races.gd")
-const Visual = preload("res://scripts/animation/rpg_actor_visual.gd")
+# Fase 15: a prévia usa a fábrica de humanoide primitivo (mesma
+# interface do rig antigo). Para voltar ao visual antigo, trocar
+# este preload para res://scripts/animation/rpg_actor_visual.gd.
+const Visual = preload("res://scripts/animation/primitive_humanoid.gd")
 const Art = preload("res://scripts/ui/kenney_theme.gd")
 
 var stage: Node3D

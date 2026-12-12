@@ -721,6 +721,9 @@ func _physics_process(dt: float) -> void:
 	if is_mounted() and body_actions.state == "":
 		# Fase 12: o jogador senta sobre a montaria (altura por
 		# especie em taming.gd). A camera nao muda.
+		# Fase 15: atividade "sit" para o visual sentar (fabrica
+		# primitiva e sprite pixel ja conhecem; rig antigo cai no idle).
+		player.activity = "sit"
 		player.position.y += Taming.mount_height(String(mounted_animal().animal.get("kind", "")))
 	exploration.explore(player.position)
 	update_exploration(sim_dt)

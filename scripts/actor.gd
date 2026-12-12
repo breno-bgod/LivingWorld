@@ -5,6 +5,11 @@ const CelStyle=preload("res://scripts/cel_style.gd")
 const PixelCharacter=preload("res://scripts/pixel_character.gd")
 const SurfaceSupport = preload("res://scripts/surface_support.gd")
 const RpgActorVisual = preload("res://scripts/animation/rpg_actor_visual.gd")
+const PrimitiveHumanoid = preload("res://scripts/animation/primitive_humanoid.gd")
+## Fase 15: fábrica de humanoide primitivo como visual padrão com
+## esqueleto. Desligar volta ao rig antigo (fallback) sem tocar em
+## nenhum outro sistema; caminhos pixel/VAT não mudam.
+const USE_PRIMITIVE_FACTORY := true
 const Races = preload("res://scripts/life/races.gd")
 const FootIK = preload("res://scripts/animation/foot_ik.gd")
 var ground_sampler
@@ -24,7 +29,9 @@ const WorldArt = preload("res://scripts/pixel_style.gd")
 var pixel_tint := Color.WHITE
 var pixel_frame_key := ""
 var pixel_enabled := false
-var skinned: RpgActorVisual
+# Visual com esqueleto ativo: fábrica primitiva (Fase 15) ou o rig
+# antigo, mesma interface. Sem tipo fixo de propósito (duck typing).
+var skinned
 # Fase 13: raça deste corpo (proporções do rig; ver races.gd).
 var race_id := "human"
 var rig: Node3D
@@ -421,7 +428,11 @@ func enable_skinned(age: float, style: int = 0, sex: int = 0, chosen_hair: Color
 		pixel_hair = chosen_hair
 	if is_instance_valid(pixel_sprite): pixel_sprite.hide()
 	if is_instance_valid(rig): rig.hide()
-	skinned = RpgActorVisual.new()
+	# Fase 15: fábrica primitiva por padrão; acima do teto de atores
+	# físicos com fábrica (ou com a flag desligada) usa o rig antigo.
+	# O jogador sempre usa a fábrica.
+	var use_factory := USE_PRIMITIVE_FACTORY and (is_player or get_tree().get_nodes_in_group("primitive_humanoid").size() < PrimitiveHumanoid.MAX_FACTORY_ACTORS)
+	skinned = PrimitiveHumanoid.new() if use_factory else RpgActorVisual.new()
 	add_child(skinned)
 	skinned.setup(shirt, skin, pixel_hair, style, sex, pixel_age, size_factor)
 	skinned.set_race(race_id)
