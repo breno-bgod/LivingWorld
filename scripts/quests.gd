@@ -19,9 +19,10 @@ extends RefCounted
 ## Fase 12 acrescenta 3 objetivos de doma/montaria (eventos "tame",
 ## "mount_poi", "mount_return") — total de 12 missões. Fase 13
 ## acrescenta 2 de raças ("meet_race", "learn_race") — total 14.
-## O arco vira:
-## aprender, domar um companheiro, explorar fundo montado, voltar
-## vivo com ele, enfrentar o tigre.
+## Fase 14 acrescenta 2 da gruta ("cave_deep", "cave_return") —
+## total 16. O arco vira:
+## aprender, domar um companheiro, explorar fundo montado, entrar
+## na gruta e voltar vivo com o Cristal, enfrentar o tigre.
 ##
 ## Estado guardado no save (world_save.gd):
 ##   {"progress": {"cut_tree": 1, ...}, "done": ["cut_tree", ...]}
@@ -81,6 +82,21 @@ const OBJECTIVES: Array[Dictionary] = [
 		"title": "Achar a Boca da Gruta Fria",
 		"hint": "No Norte Frio, território do tigre. Vá de dia, com armadura, espada (mouse/toque Leve/RB) e ração.",
 		"reward": "Ferramentas e pedra da gruta",
+	},
+	# Fase 14: interior da gruta (cave.gd). Entrar pelo verbo de
+	# interagir na boca, com a tocha (T/toque Tocha); o fundo tem
+	# o Cristal — voltar vivo com ele fecha a segunda missão.
+	{
+		"id": "cave_deep", "event": "cave_deep", "need": 1,
+		"title": "Chegar ao fundo da Gruta Fria",
+		"hint": "Entre pela boca com E/toque Pegar/X e acenda a tocha (T/toque Tocha). Atravesse o covil dos lobos — esquiva no Espaço/toque, defesa no F/toque — até a câmara dos cristais.",
+		"reward": "O Cristal da gruta",
+	},
+	{
+		"id": "cave_return", "event": "cave_return", "need": 1,
+		"title": "Voltar vivo com o Cristal da gruta",
+		"hint": "Recolha o Cristal no fundo (E/toque Pegar/X), saia pela boca e volte à Vila Central sem morrer. Morrer perde o Cristal da missão.",
+		"reward": "Prova de quem desceu e voltou",
 	},
 	{
 		"id": "rare_return", "event": "rare_return", "need": 1,
