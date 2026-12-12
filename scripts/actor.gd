@@ -5,6 +5,7 @@ const CelStyle=preload("res://scripts/cel_style.gd")
 const PixelCharacter=preload("res://scripts/pixel_character.gd")
 const SurfaceSupport = preload("res://scripts/surface_support.gd")
 const RpgActorVisual = preload("res://scripts/animation/rpg_actor_visual.gd")
+const Races = preload("res://scripts/life/races.gd")
 const FootIK = preload("res://scripts/animation/foot_ik.gd")
 var ground_sampler
 var foot_floor: Callable
@@ -24,6 +25,8 @@ var pixel_tint := Color.WHITE
 var pixel_frame_key := ""
 var pixel_enabled := false
 var skinned: RpgActorVisual
+# Fase 13: raça deste corpo (proporções do rig; ver races.gd).
+var race_id := "human"
 var rig: Node3D
 var torso: Node3D
 var legs: Array[Node3D] = []
@@ -109,6 +112,21 @@ func setup(player_flag: bool, age: float, color: Color, build_visual: bool = tru
 	if not build_visual: return
 	build_rig(age)
 
+## Fase 13: define a raça e reaplica as proporções ao visual ativo.
+func set_race(new_race: String) -> void:
+	race_id = Races.sanitize(new_race)
+	if is_instance_valid(skinned):
+		skinned.set_race(race_id)
+	if is_instance_valid(rig):
+		rig.scale = race_scale()
+
+
+## Escala do rig primitivo com as proporções da raça.
+func race_scale() -> Vector3:
+	var data := Races.data_of(race_id)
+	return Vector3(size_factor * float(data.get("width", 1.0)), size_factor * float(data.get("height", 1.0)), size_factor * float(data.get("width", 1.0)))
+
+
 func resize_body(age: float) -> void:
 	size_factor = .92 if age >= 65.0 else clampf(.35 + age / 22.0, .35, 1.0)
 	if is_instance_valid(skinned):
@@ -137,6 +155,8 @@ func build_rig(age: float, style: int = -1, sex: int = 0) -> void:
 	var customized := style >= 0
 	var body_width := 0.46
 	var head_radius := 0.18
+	# Fase 13: proporções da raça no rig primitivo.
+	var race_data := Races.data_of(race_id)
 	var hair := Color(.64,.64,.61) if elder else Color(.20,.13,.08)
 	var tunic := false
 	if customized:
@@ -146,13 +166,14 @@ func build_rig(age: float, style: int = -1, sex: int = 0) -> void:
 		hair = Color("#cbc6ba") if elder else hair_colors[(style + sex) % hair_colors.size()]
 		body_width = (0.39 if sex == 1 else 0.49) + float(style % 3 - 1) * 0.035
 		tunic = sex == 1 and style % 3 != 0
-	hip_height = 0.68 if child else 0.82
+	body_width *= float(race_data.get("width", 1.0))
+	hip_height = (0.68 if child else 0.82) * float(race_data.get("height", 1.0))
 	head_radius = 0.225 if child else 0.18
 	posture = 0.18 if elder else 0.0
 	gait = 0.66 if elder else (0.88 if child else 1.0)
-	var limb_length := (hip_height - 0.08) / 2.0
+	var limb_length := (hip_height - 0.08) / 2.0 * float(race_data.get("limb", 1.0))
 	rig = pivot(self,Vector3.ZERO)
-	rig.scale = Vector3.ONE * size_factor
+	rig.scale = race_scale()
 	rig.rotation.y = atan2(facing.x, facing.z)
 	torso = pivot(rig,Vector3(0,hip_height,0))
 	Geo.box(torso,Vector3(0,.25,0),Vector3(body_width,.55,.30),shirt)
@@ -174,6 +195,15 @@ func build_rig(age: float, style: int = -1, sex: int = 0) -> void:
 			Geo.box(torso, Vector3(0,.26,-.21),Vector3(.29,.34,.18),Color("#b88942"))
 		elif elder:
 			Geo.box(torso, Vector3(0,.49,.02),Vector3(body_width+.08,.13,.36),Color("#a99570"))
+	# Fase 13: traço primitivo da raça — orelhas pontudas do elfo,
+	# barba do anão. Primitivas simples, sem modelo esculpido.
+	match String(race_data.get("feature", "")):
+		"ears":
+			for side in [-1, 1]:
+				Geo.limb(torso, Vector3(side * head_radius * .8, .76, .0), Vector3(side * (head_radius + .13), .88, -.02), .032, .012, skin)
+		"beard":
+			Geo.box(torso, Vector3(0, .58, head_radius * .62), Vector3(head_radius * 1.15, .22, .10), hair)
+			Geo.box(torso, Vector3(0, .46, head_radius * .55), Vector3(head_radius * .8, .16, .09), hair)
 	var eyes_z := 0.02 + head_radius * 0.86
 	for side in [-1,1]:
 		Geo.box(torso,Vector3(side*.065,.74,eyes_z),Vector3(.027,.028,.014),Color(.08,.10,.09))
@@ -394,6 +424,7 @@ func enable_skinned(age: float, style: int = 0, sex: int = 0, chosen_hair: Color
 	skinned = RpgActorVisual.new()
 	add_child(skinned)
 	skinned.setup(shirt, skin, pixel_hair, style, sex, pixel_age, size_factor)
+	skinned.set_race(race_id)
 	skinned.orient(facing, true)
 
 func enable_pixel(age: float,style: int=0,sex: int=0) -> void:
@@ -441,7 +472,8 @@ func refresh_pixel(running: bool, dt: float = 0.0) -> void:
 		progress = floorf(progress * 8.0) / 8.0
 	var frame := mini(steps - 1, floori(progress * steps))
 	var cargo := cargo_kind if is_instance_valid(cargo_mesh) and cargo_mesh.get_meta("pixel_carrying", false) else ""
-	var height: float = 1.46 * size_factor
+	# Fase 13: sprite pixel só muda de altura com a raça (a arte é fixa).
+	var height: float = 1.46 * size_factor * Races.modifier(race_id, "height")
 	var metre := PixelCharacter.design_metre(height)
 	if (is_player or adaptive_feet) and is_instance_valid(ground_sampler) and clip in FootIK.SUPPORTED:
 		if dt > 0.0:
