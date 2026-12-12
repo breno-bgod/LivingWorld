@@ -52,14 +52,14 @@ func run() -> void:
 	var old := make_person(1, "Bento Silva")
 	old["life"]["traits"]["ambition"] = 0.7
 	var migrated: Dictionary = Migration.migrate_person(old)
-	check(bool(migrated.get("migrated", false)), "v1 migra para v2")
+	check(bool(migrated.get("migrated", false)), "v1 migra para v3")
 	check(int(migrated.get("from_version", 0)) == 1, "migracao parte da v1")
-	check(Migration.version_of(old) == 2, "versao vira 2 apos migrar")
+	check(Migration.version_of(old) == 3, "versao vira 3 apos migrar (Fase 13)")
 	check(float(old["life"]["traits"]["ambition"]) == 0.7, "migracao preserva traits")
 	check(String(old["life"]["region_id"]) == "central", "migracao preserva region_id")
 	check(Knowledge.is_unlocked(old, "sobrevivencia"), "migrado tem sobrevivencia aberta")
 	var again: Dictionary = Migration.migrate_person(old)
-	check(not bool(again.get("migrated", false)), "v2 nao migra de novo")
+	check(not bool(again.get("migrated", false)), "v3 nao migra de novo")
 
 	# Ensinar: mestre ensina, aluno aprende, professor soma aluno.
 	var master := make_master()
