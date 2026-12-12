@@ -30,7 +30,7 @@ func check(value: bool, label: String) -> void:
 
 func run() -> void:
 	# 5 objetivos iniciais, em ordem, com eventos distintos.
-	check(Quests.OBJECTIVES.size() == 14, "sao 14 objetivos (Fases 9, 11, 12 e 13)")
+	check(Quests.OBJECTIVES.size() == 16, "sao 16 objetivos (Fases 9, 11, 12, 13 e 14)")
 	var state: Dictionary = Quests.initial_state()
 	check(not Quests.is_complete(state), "nada feito no inicio")
 	var done: Array = Quests.record(state, "chop")
@@ -47,7 +47,20 @@ func run() -> void:
 	check(done == ["hunt_prey"], "cacar conclui o 4o objetivo")
 	done = Quests.record(state, "tiger")
 	check(done == ["tiger_hide"], "pele do tigre conclui o 5o objetivo")
-	check(Quests.is_complete(state), "5 feitos = aventura completa")
+	check(not Quests.is_complete(state), "5 feitos ainda nao completam as 16 missoes")
+	# Fases 11-14: exploracao, doma, racas e gruta fecham o arco.
+	Quests.record(state, "tame")
+	Quests.record(state, "poi", 3)
+	Quests.record(state, "mountain")
+	Quests.record(state, "cave")
+	check(Quests.record(state, "cave_deep") == ["cave_deep"], "fundo da gruta conclui a missao da Fase 14")
+	check(Quests.record(state, "cave_return") == ["cave_return"], "voltar com o Cristal conclui a missao da Fase 14")
+	Quests.record(state, "rare_return")
+	Quests.record(state, "mount_poi")
+	Quests.record(state, "mount_return")
+	Quests.record(state, "meet_race")
+	Quests.record(state, "learn_race")
+	check(Quests.is_complete(state), "16 feitos = aventura completa")
 	check(Quests.next_objectives(state).is_empty(), "nada pendente no fim")
 	var fresh: Dictionary = Quests.initial_state()
 	check(Quests.next_objectives(fresh).size() == 2, "painel mostra as 2 proximas")
