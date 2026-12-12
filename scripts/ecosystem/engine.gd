@@ -6,11 +6,20 @@ const FoodWeb=preload("res://scripts/ecosystem/food_web.gd")
 const Husbandry=preload("res://scripts/ecosystem/husbandry.gd")
 const Migration=preload("res://scripts/ecosystem/migration.gd")
 const Visuals=preload("res://scripts/ecosystem/visuals.gd")
+const AnimalTriggers=preload("res://scripts/ecosystem/animal_triggers.gd")
+const AnimalCombat=preload("res://scripts/ecosystem/combat.gd")
 var population:=Population.new()
 var visuals:=Visuals.new()
 var habitats: Dictionary={}
 var last_day:=0
+var seed_value:=0
+var tick_clock:=0.0
+var tick_rng:=RandomNumberGenerator.new()
+var last_attack_msec:=0
+const TICK_INTERVAL:=0.5
 func setup(terrain,regions: Dictionary,home: Vector2,seed_value: int,day: int,frontier: bool = false) -> void:
+	self.seed_value=seed_value
+	tick_rng.seed=seed_value+101
 	add_child(visuals)
 	visuals.terrain=terrain
 	habitats["vila_inicial"]=Habitat.create("vila_inicial",home,terrain,seed_value+83)
@@ -46,6 +55,120 @@ func add_wild_habitats(terrain, regions: Dictionary, home: Vector2, seed_value: 
 		centers.append(best)
 		var key := "selvagem_%d" % (i+1)
 		habitats[key] = Habitat.create(key,best,terrain,seed_value+361+97*i)
+
+## Fase 9: gera o tigre de verdade (teto global 1) no habitat mais
+## próximo da vila. Só chamado por world.gd quando a visita do tigre
+## foi agendada (tiger_state.spawn_pending). Devolve o animal ou {}.
+func spawn_tiger(day: int) -> Dictionary:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=seed_value+day*7919
+	return population.spawn_tiger(habitats,home,day,rng)
+
+
+## Fase 9: onde está o tigre, se existir um: {"habitat": h, "animal": a}.
+func find_tiger() -> Dictionary:
+	for h in habitats.values():
+		for animal in h.animals:
+			if String(animal.kind)=="tiger":
+				return {"habitat":h,"animal":animal}
+	return {}
+
+
+## Fase 9: loop de decisão dos animais, a cada 0,5 s, só nos habitats
+## perto do observador (mesmo raio de visuals.tick). Antes, o animal
+## só mudava de lugar 1 vez por dia (Population.daily). Agora a presa
+## foge do jogador, o predador persegue a presa e o tigre caça — com
+## o jogador como presa quando ele chega perto demais.
+## Devolve eventos para o mundo aplicar: {"type":"predator_attack",
+## "kind": "tiger"/"wolf", "damage": float}. O dano passa por
+## take_combat_hit() no mundo (armadura reduz), nunca direto aqui.
+func tick(dt: float, observer: Vector3, day: int) -> Array:
+	tick_clock+=dt
+	if tick_clock<TICK_INTERVAL:
+		return []
+	tick_clock=0.0
+	var events: Array=[]
+	var pending_kills: Array=[]
+	var center:=Vector2(observer.x,observer.z)
+	for h in habitats.values():
+		if center.distance_squared_to(h.center)>170.0*170.0:
+			continue
+		for animal in h.animals:
+			AnimalTriggers.ensure_animal_fields(animal)
+			var kind:=String(animal.kind)
+			var pos:=Vector2(animal.position)
+			var player_d2:=pos.distance_squared_to(center)
+			var threat:=INF
+			if player_d2<15.0*15.0:
+				threat=sqrt(player_d2)
+			var prey_d:=INF
+			var prey: Dictionary={}
+			if AnimalTriggers.is_predator(kind):
+				for other in h.animals:
+					if other==animal or not AnimalTriggers.is_prey(String(other.kind)):
+						continue
+					var d:=pos.distance_to(Vector2(other.position))
+					if d<prey_d:
+						prey_d=d
+						prey=other
+				# O jogador também é presa para o predador.
+				if player_d2<prey_d*prey_d:
+					prey_d=sqrt(player_d2)
+			elif AnimalTriggers.is_prey(kind):
+				# A presa também foge do predador, não só do jogador.
+				for other in h.animals:
+					if other==animal or not AnimalTriggers.is_predator(String(other.kind)):
+						continue
+					threat=minf(threat,pos.distance_to(Vector2(other.position)))
+			var decision: Dictionary=AnimalTriggers.decide_animal(animal,threat,prey_d,tick_rng)
+			match String(decision.get("action","graze")):
+				"flee","hide":
+					var away: Vector2=(pos-center).normalized() if pos.distance_to(center)>0.1 else Vector2.from_angle(tick_rng.randf()*TAU)
+					_move_animal(h,animal,pos+away*2.0,day)
+					AnimalTriggers.record_escape(animal)
+				"stalk":
+					if not prey.is_empty():
+						_move_animal(h,animal,pos.move_toward(Vector2(prey.position),1.0),day)
+					elif prey_d<INF:
+						_move_animal(h,animal,pos.move_toward(center,1.0),day)
+				"hunt":
+					var target_pos:=center if prey.is_empty() and prey_d<INF else (Vector2(prey.position) if not prey.is_empty() else pos)
+					_move_animal(h,animal,pos.move_toward(target_pos,2.5),day)
+					if pos.distance_to(target_pos)<=2.0:
+						if prey.is_empty():
+							var now:=Time.get_ticks_msec()
+							if now-last_attack_msec>=2000:
+								last_attack_msec=now
+								events.append({"type":"predator_attack","kind":kind,"damage":AnimalCombat.attack_damage(kind)})
+						else:
+							# Adiado para depois do laço: remover durante
+							# a iteração pularia o próximo animal.
+							pending_kills.append({"habitat":h,"prey":prey})
+							animal["health"]=100.0
+							animal["hunger"]=0.0
+				"graze","rest":
+					if tick_rng.randf()<0.3:
+						_move_animal(h,animal,pos+Vector2.from_angle(tick_rng.randf()*TAU)*0.5,day)
+	for kill in pending_kills:
+		population.remove(kill["habitat"],kill["prey"],"predation")
+	return events
+
+
+## Move um animal com limites: dentro do mapa, em terra seca e a no
+## máximo 96 m do centro do habitat. Movimento inválido é ignorado —
+## o animal fica onde está em vez de atravessar água ou sumir do mapa.
+func _move_animal(h: Dictionary, animal: Dictionary, target: Vector2, day: int) -> void:
+	var next:=target
+	next.x=clampf(next.x,4.0,1020.0)
+	next.y=clampf(next.y,4.0,1020.0)
+	var to_center:=next-Vector2(h.center)
+	if to_center.length()>96.0:
+		next=Vector2(h.center)+to_center.normalized()*96.0
+	if visuals.terrain!=null and visuals.terrain.depth(next.x,next.y)>.12:
+		return
+	animal.position=next
+	animal["last_move"]=day
+
 
 func daily(regions: Dictionary,routes,day: int,rain: float,temp: float,main: Dictionary,scope: Variant=null) -> void:
 	if day<=last_day: return
