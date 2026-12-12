@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Races = preload("res://scripts/life/races.gd")
+
 const ORIGINS := ["Sem rumo", "Aprendiz de oficina", "Filho das margens", "Mercador de estrada", "Ex-guarda"]
 const ORIGIN_LINES := [
 	"Você viajou sem ofício fixo. Cada povo vai formar a própria opinião sobre você.",
@@ -26,7 +28,7 @@ const POINTS := 5
 const LIMIT := 3
 
 static func blank() -> Dictionary:
-	return {"name":"Viajante", "biography":"", "origin":0, "temperament":0, "ambition":0, "style":0, "cut":0,
+	return {"name":"Viajante", "biography":"", "race":0, "origin":0, "temperament":0, "ambition":0, "style":0, "cut":0,
 		"body":0, "shirt":0, "skin":0, "hair":0, "skills":{"vigor":0,"craft":0,"field":0,"presence":0}}
 
 static func valid(data: Variant) -> bool:
@@ -41,6 +43,10 @@ static func valid(data: Variant) -> bool:
 	for key in limits:
 		if not data.get(key) is int or data[key] < 0 or data[key] >= limits[key]:
 			return false
+	# Fase 13: raça é opcional no save antigo (sem o campo = humano);
+	# presente, tem de ser um índice válido.
+	if data.has("race") and (not data.get("race") is int or data.race < 0 or data.race >= Races.IDS.size()):
+		return false
 	if not data.get("skills") is Dictionary:
 		return false
 	var used := 0
@@ -50,6 +56,11 @@ static func valid(data: Variant) -> bool:
 			return false
 		used += rank
 	return used <= POINTS
+
+## Raça do jogador (Fase 13): índice no criador -> id de races.gd.
+static func race_id(profile: Dictionary) -> String:
+	return Races.id_at(int(profile.get("race", 0)))
+
 
 static func clothing(profile: Dictionary) -> int:
 	# The existing rig reads the cut modulo four. Wardrobe variants occupy their own range.
