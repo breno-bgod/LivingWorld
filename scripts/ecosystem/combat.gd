@@ -23,6 +23,36 @@ const PLAYER_HIT_RANGE := 1.82
 const SWORD_HIT_RANGE := 1.82
 const FIST_HIT_RANGE := 1.35
 
+## Fase 9.1 — combate estilo Souls (mecanicas genericas, sem assets
+## copiados): stamina manda no ritmo. Sem stamina, sem ataque e sem
+## esquiva. Leve e rapido e fraco; pesado tem preparacao (wind-up),
+## bate forte e custa caro. Esquiva tem i-frames; bloqueio reduz o
+## dano e drena stamina; parry no timing anula o dano e abre riposte.
+const STAMINA_MAX := 100.0
+const STAMINA_LIGHT_COST := 18.0
+const STAMINA_HEAVY_COST := 32.0
+const STAMINA_DODGE_COST := 24.0
+const STAMINA_SPRINT_PER_SECOND := 16.0
+const STAMINA_BLOCK_HIT_COST := 26.0
+const STAMINA_REGEN_PER_SECOND := 38.0
+const STAMINA_REGEN_DELAY := 0.65
+const LIGHT_DAMAGE_SWORD := 30.0
+const LIGHT_DAMAGE_FIST := 12.0
+const HEAVY_DAMAGE_SWORD := 48.0
+const HEAVY_DAMAGE_FIST := 20.0
+const LIGHT_DURATION := 0.48
+const LIGHT_CONTACT := 0.18
+const HEAVY_DURATION := 0.85
+const HEAVY_CONTACT := 0.45
+const DODGE_DURATION := 0.42
+const DODGE_IFRAME_START := 0.04
+const DODGE_IFRAME_END := 0.34
+const PARRY_WINDOW := 0.18
+const RIPOSTE_WINDOW := 2.5
+const RIPOSTE_MULTIPLIER := 1.8
+const BLOCK_DAMAGE_FACTOR := 0.25
+const ENEMY_WINDUP_MSEC := 600
+
 ## Vida em combate por espécie: o coelho cai com soco + espada, o lobo
 ## aguenta 4 golpes de espada e o tigre 7 — ele é o chefe da cadeia
 ## de missões, não um animal comum. (Não usa o "meat" de species.gd:
@@ -101,3 +131,56 @@ static func nearest_animal(habitats: Dictionary, player_pos: Vector3, facing: Ve
 			best_range = distance
 			best = {"habitat": habitat, "animal": animal, "distance": distance}
 	return best
+
+## Custo de stamina de um verbo de combate (0 = verbo livre).
+static func stamina_cost(verb: String) -> float:
+	match verb:
+		"light": return STAMINA_LIGHT_COST
+		"heavy": return STAMINA_HEAVY_COST
+		"dodge": return STAMINA_DODGE_COST
+	return 0.0
+
+
+## Dano do ataque do jogador: leve/pesado, com ou sem espada, e com
+## bonus de riposte depois de um parry bem-sucedido.
+static func player_attack_damage(kind: String, sword: bool, riposte: bool = false) -> float:
+	var base := LIGHT_DAMAGE_SWORD if sword else LIGHT_DAMAGE_FIST
+	if kind == "heavy":
+		base = HEAVY_DAMAGE_SWORD if sword else HEAVY_DAMAGE_FIST
+	return base * RIPOSTE_MULTIPLIER if riposte else base
+
+
+## Duracao total e instante de contato de cada ataque (wind-up do
+## pesado e o que torna o golpe legivel e punivel).
+static func attack_timing(kind: String) -> Dictionary:
+	if kind == "heavy":
+		return {"duration": HEAVY_DURATION, "contact": HEAVY_CONTACT}
+	return {"duration": LIGHT_DURATION, "contact": LIGHT_CONTACT}
+
+
+## I-frames da esquiva: invencivel so no meio do rolamento.
+static func dodge_has_iframes(elapsed: float) -> bool:
+	return elapsed >= DODGE_IFRAME_START and elapsed <= DODGE_IFRAME_END
+
+
+## Regeneracao de stamina apos o atraso (delay_left em segundos).
+static func regen_stamina(current: float, dt: float, delay_left: float) -> float:
+	if delay_left > 0.0:
+		return clampf(current, 0.0, STAMINA_MAX)
+	return clampf(current + STAMINA_REGEN_PER_SECOND * dt, 0.0, STAMINA_MAX)
+
+
+## Resolve um golpe recebido pelo jogador. state:
+## {iframes, parry, blocking, stamina}. Devolve
+## {damage, stamina_cost, outcome: evaded|parried|blocked|guard_break|hit}.
+static func resolve_incoming(amount: float, state: Dictionary) -> Dictionary:
+	if bool(state.get("iframes", false)):
+		return {"damage": 0.0, "stamina_cost": 0.0, "outcome": "evaded"}
+	if bool(state.get("parry", false)):
+		return {"damage": 0.0, "stamina_cost": 0.0, "outcome": "parried"}
+	if bool(state.get("blocking", false)):
+		var stamina := float(state.get("stamina", 0.0))
+		if stamina < STAMINA_BLOCK_HIT_COST:
+			return {"damage": amount, "stamina_cost": stamina, "outcome": "guard_break"}
+		return {"damage": amount * BLOCK_DAMAGE_FACTOR, "stamina_cost": STAMINA_BLOCK_HIT_COST, "outcome": "blocked"}
+	return {"damage": amount, "stamina_cost": 0.0, "outcome": "hit"}
