@@ -9,6 +9,7 @@ const PlayerProfile = preload("res://scripts/life/player_profile.gd")
 const PlayerSurvival = preload("res://scripts/player_survival.gd")
 const Exploration = preload("res://scripts/exploration.gd")
 const Quests = preload("res://scripts/quests.gd")
+const Tutorial = preload("res://scripts/tutorial.gd")
 
 const WORLD_FIELDS = ["day","clock","world_time","bag","discoveries","rate","zoom","inland_target","tide_target","hydro_clock","erosion_elapsed","erosion_real_clock","tides_enabled","water_motion_enabled","erosion_enabled","torch_enabled"]
 const WEATHER_FIELDS = ["climate","storm","rain_amount","soil_wetness","puddle_storage"]
@@ -88,6 +89,7 @@ static func snapshot(world) -> Dictionary:
 		"fish":properties(world.fish_ecology,FISH_FIELDS),
 		"tiger_state":village.tiger_state.duplicate(true),
 		"quests":world.quests_state.duplicate(true),
+		"tutorial":world.tutorial_state.duplicate(true),
 		"random": [world.rng.state, village.rng.state, world.forest.rng.state, world.fish_ecology.rng.state],
 	}
 
@@ -243,6 +245,11 @@ static func valid(data: Dictionary) -> bool:
 	# começa do zero; campo presente mas inválido rejeita o save.
 	if data.has("quests") and (not data.quests is Dictionary or not Quests.valid(data.quests)):
 		return false
+	# Fase 10: progresso do tutorial guardado no save. Save antigo
+	# nao tem o campo e nao reabre o tutorial (ver restore);
+	# campo presente mas invalido rejeita o save.
+	if data.has("tutorial") and not Tutorial.valid(data.tutorial):
+		return false
 	return true
 
 static func valid_index(index, count: int) -> bool:
@@ -289,6 +296,13 @@ static func restore(world, data: Dictionary) -> void:
 	# Fase 9: restaura o progresso das missões; save antigo começa do zero.
 	if data.get("quests") is Dictionary and Quests.valid(data.quests):
 		world.quests_state = data.quests.duplicate(true)
+	# Fase 10: retoma o tutorial no passo guardado. Save antigo, sem
+	# o campo, marca o tutorial como concluido — quem ja jogava nao
+	# e obrigado a refazer os primeiros 2 minutos.
+	if data.has("tutorial") and Tutorial.valid(data.tutorial):
+		world.tutorial_state = data.tutorial.duplicate(true)
+	else:
+		world.tutorial_state = Tutorial.completed_state()
 	set_properties(village.sandbox,data.sandbox,SANDBOX_FIELDS)
 	if data.has("economy"):
 		set_properties(village.economy,data.economy,village.economy.FIELDS)
