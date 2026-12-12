@@ -120,7 +120,10 @@ static func nearest_animal(habitats: Dictionary, player_pos: Vector3, facing: Ve
 	forward = forward.normalized()
 	for habitat in habitats.values():
 		for animal in habitat.animals:
-			if bool(animal.get("domestic", false)):
+			# Fase 12: animal domado do jogador nunca e alvo — nem
+			# por engano. (Domar marca domestic=true, mas a trava
+			# explicita protege mesmo se o campo se perder.)
+			if bool(animal.get("domestic", false)) or bool(animal.get("tamed", false)):
 				continue
 			var delta: Vector2 = Vector2(animal.position) - origin
 			var distance: float = delta.length()
