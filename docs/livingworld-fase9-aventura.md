@@ -41,8 +41,8 @@ para o Breno aplicar manualmente (ou liberar a permissão no app).
    `take_combat_hit()` (armadura reduz). Mortes por predação são
    adiadas para depois do laço (não remover durante a iteração).
 4. **Combate + loot** (`ecosystem/combat.gd`, `world.gd
-   resolve_punch`): o soco (R) agora atinge animais à frente, com o
-   mesmo alcance do soco em moradores; espada 30 de dano, soco 12.
+   resolve_punch`): o golpe atinge animais à frente (na Fase 9.1 o
+   R saiu — ataque leve/pesado estilo Souls, ver seção no fim).
    O animal morre com dano acumulado e deixa uma **carcaça com loot
    para recolher com E** (prioridade no `action_candidate("gather")`):
    carne conforme `species.gd` (coelho 1, cervo 4, tigre 8), couro
@@ -97,7 +97,7 @@ para o Breno aplicar manualmente (ou liberar a permissão no app).
 
 1. Rodar `tests/adventure_smoke.gd` headless e os 5 smoke tests do P0.
 2. Novo jogo: painel Objetivos mostra as missões; cortar/colher/
-   pescar concluem as 3 primeiras; o soco (R) atinge um coelho e a
+   pescar concluem as 3 primeiras; o ataque leve atinge um coelho e a
    carcaça aparece para recolher com E.
 3. Avançar o relógio ~30 dias até a visita do tigre: o tigre nasce
    perto da vila, aparece no mapa (laranja, listrado), persegue antes
@@ -121,3 +121,66 @@ para o Breno aplicar manualmente (ou liberar a permissão no app).
   fauna real — o norte é "muito perigoso" mesmo sem tigre vivo lá.
 - `quests_state` inicializa com `Quests.initial_state()` no `var` de
   `world.gd`; se o Godot reclamar de inicializador, mover para `_ready`.
+
+## Fase 9.1 — Combate estilo Souls (desktop + toque mobile)
+
+Data: 2026-12-12. Decisão do Breno: nada de apertar R para bater —
+sistema de jogo Souls, com comandos de controle, toque (mobile) e
+teclado+mouse (desktop) ajustados. Mecânicas genéricas apenas; nenhum
+asset, nome ou texto copiado.
+
+### Esquema de controles
+
+**Teclado + mouse (desktop)** — ações `[input]` em `project.godot`
+(`combat_light/heavy/dodge/sprint/block/parry/lock_on/interact`):
+
+- Ataque leve: botão esquerdo do mouse
+- Ataque pesado: botão direito do mouse (wind-up maior, mais dano)
+- Esquiva/rolamento: Espaço, na direção do movimento, com i-frames
+  (substitui o pulo no Espaço; pular foi para Z)
+- Correr: segurar Shift (drena fôlego/stamina)
+- Bloquear: segurar F; parry: tocar F no timing do golpe inimigo
+- Mira (lock-on): botão do meio do mouse ou Q — predador mais próximo
+- Interagir/pegar loot: E
+- Remapeamentos: pescar F→R, mergulhar Q→X, pular Espaço→Z.
+  R não é mais ataque.
+
+**Toque (mobile)** — joystick virtual à esquerda (já existia, alimenta
+`input_vector` e a direção da esquiva) + botões grandes à direita:
+Leve, Pesado, Esquiva, Defesa (segurar = bloquear, toque no timing =
+parry), Mira, Pegar, Correr (liga/desliga), Cortar, Pescar, Pular,
+Mergulhar. Todos chamam os mesmos verbos do desktop
+(`world.gd combat_verb()` — input → verbo → combate, sem implementação
+paralela). F9 força os controles de toque no desktop para testar.
+Câmera por arrastar: NÃO feito — a câmera é ortográfica fixa
+(`update_camera`), girar exigiria reescrever o sistema; fica como
+lacuna conhecida.
+
+**Controle (gamepad)** — nas mesmas ações de input: RB leve, RT pesado,
+B esquiva (segurar = correr), LB bloquear, LT parry, R3 mira,
+X interagir. Não verificado no editor (sem Godot nesta VM).
+
+### Feel
+
+- Stamina ("Fôlego" no HUD, barra nova no painel do jogador):
+  leve 18, pesado 32, esquiva 24, correr 16/s, bloqueio apanhando 26;
+  regenera 38/s após 0,65 s; sem stamina, sem ataque e sem esquiva.
+- Leve 0,48 s (contato 0,18 s) × pesado 0,85 s (contato 0,45 s);
+  dano espada 30/48, punho 12/20; riposte ×1,8 após parry.
+- Esquiva 0,42 s com i-frames de 0,04 s a 0,34 s.
+- Bloqueio: dano ×0,25 e drena stamina; sem stamina, quebra.
+  Parry: janela de 0,18 s ao apertar, anula o dano e abre riposte.
+- Inimigo legível: tigre/lobo têm wind-up de 600 ms com aviso em
+  `status.text` antes de bater (`predator_windup` em
+  `ecosystem/engine.gd`); dano 12/6 e cooldown de 2 s inalterados.
+
+### Verificação (sem Godot nesta VM)
+
+- Checagem estática apenas; nada compilado/rodado/testado aqui.
+- Rodar no editor: `godot --headless -s res://tests/combat_souls_smoke.gd`
+  (esperado `COMBAT_SOULS_SMOKE: 0 failures`) e o
+  `tests/adventure_smoke.gd` da Fase 9.
+- Conferir no editor: ações `[input]` do `project.godot` (serialização
+  escrita à mão), captura/clique do mouse sem conflito com a marcação
+  de obra da campanha, layout dos botões de toque no moto g04s,
+  timing das animações de ataque/esquiva e a barra de Fôlego.
