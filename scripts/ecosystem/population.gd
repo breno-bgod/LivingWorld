@@ -9,12 +9,15 @@ func add(h: Dictionary,kind: String,age: int,sex: int,domestic: bool,rng: Random
 	next_id+=1
 	h.animals.append(a)
 	return a
-func seed(h: Dictionary,day: int,domesticated: bool = true,density: float = 1.0) -> void:
+# Fase 11: "counts" opcional vem da tabela de fauna por perigo
+# (exploration_zones.gd) — presa perto do spawn, lobo mais fundo.
+# Sem counts, comportamento antigo. O tigre nunca entra aqui.
+func seed(h: Dictionary,day: int,domesticated: bool = true,density: float = 1.0,counts: Dictionary = {}) -> void:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=int(h.seed)
 	for kind in Species.WILD:
-		var count: int={"rabbit":16,"deer":10,"wolf":3,"goat":8,"hen":10}[kind]
-		for i in range(maxi(1,roundi(count*density))):
+		var count: int=int(counts.get(kind,{"rabbit":16,"deer":10,"wolf":3,"goat":8,"hen":10}[kind]))
+		for i in range(roundi(count*density)):
 			var info: Dictionary=Species.DATA[kind]
 			add(h,kind,rng.randi_range(info.adult,info.adult*2),i%2,false,rng,day)
 	if not domesticated:
