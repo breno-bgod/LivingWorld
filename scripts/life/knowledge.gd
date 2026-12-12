@@ -22,6 +22,7 @@ extends RefCounted
 
 const ActionLibrary = preload("res://scripts/life/action_library.gd")
 const Triggers = preload("res://scripts/life/triggers.gd")
+const Races = preload("res://scripts/life/races.gd")
 
 const MAX_SKILLS := 3
 const XP_PER_LEVEL := 25
@@ -35,6 +36,12 @@ static func ensure_knowledge(person: Dictionary) -> void:
 	var life: Dictionary = person["life"]
 	if not life.has("unlocked_libraries"):
 		life["unlocked_libraries"] = ActionLibrary.START_UNLOCKED.duplicate()
+		# Fase 13: a raça dá UMA biblioteca inicial no nível 0.
+		# O resto continua trancado até o gatilho — ninguém nasce
+		# sabendo tudo, e o teto de 3 habilidades não muda.
+		var starting: String = Races.starting_library(Races.race_of_person(person))
+		if starting != "" and not life["unlocked_libraries"].has(starting):
+			life["unlocked_libraries"].append(starting)
 	if not life.has("library_levels"):
 		var levels := {}
 		for library in life["unlocked_libraries"]:
@@ -76,7 +83,9 @@ static func add_xp(person: Dictionary, library: String, amount: int) -> bool:
 	var life: Dictionary = person["life"]
 	var xp: Dictionary = life["library_xp"]
 	var levels: Dictionary = life["library_levels"]
-	var total: int = int(xp.get(library, 0)) + amount
+	# Fase 13: afinidade racial acelera o XP em 1–2 bibliotecas.
+	var gained: int = maxi(1, roundi(float(amount) * Races.xp_multiplier(person, library))) if amount > 0 else amount
+	var total: int = int(xp.get(library, 0)) + gained
 	var leveled := false
 	while total >= XP_PER_LEVEL:
 		total -= XP_PER_LEVEL
