@@ -63,6 +63,7 @@ static func snapshot(world) -> Dictionary:
 		record.erase("node")
 		floating.append(record)
 	var result := {
+		"schema_version":1,
 		"seed":world.seed_value,
 		"world":properties(world,WORLD_FIELDS),
 		"player":player,
@@ -84,6 +85,7 @@ static func snapshot(world) -> Dictionary:
 		"salina":properties(world.salina,world.salina.FIELDS),
 		"houses":houses,"people":people,"sites":sites,"floating":floating,
 		"fish":properties(world.fish_ecology,FISH_FIELDS),
+		"tiger_state":village.tiger_state.duplicate(true),
 		"random": [world.rng.state, village.rng.state, world.forest.rng.state, world.fish_ecology.rng.state],
 	}
 
@@ -116,6 +118,11 @@ static func latest(a: String,b: String) -> Dictionary:
 	return read(b) if saved.is_empty() else saved
 
 static func valid(data: Dictionary) -> bool:
+	# P0: schema_version 1 é o formato atual. Saves antigos não têm
+	# o campo e continuam válidos (legado); versão futura desconhecida
+	# é rejeitada em vez de carregar dado que não sabemos ler.
+	if data.has("schema_version") and (not data.schema_version is int or data.schema_version < 1 or data.schema_version > 1):
+		return false
 	if data.has("frontier") and not preload("res://scripts/frontier/campaign.gd").valid(data.frontier):
 		return false
 	if data.has("traffic") and not GroundTraffic.valid_snapshot(data.traffic):
@@ -139,6 +146,12 @@ static func valid(data: Dictionary) -> bool:
 	if data.player.has("survival") and not PlayerSurvival.valid(data.player.survival):
 		return false
 	if not data.player.get("position") is Vector3 or data.random.size()!=4 or data.people.is_empty():
+		return false
+	# P0: facing é lido em restore() via player.orient() — sem ser
+	# Vector3, o carregamento quebra. Tipo validado aqui, não lá.
+	if data.player.has("facing") and not data.player.facing is Vector3:
+		return false
+	if data.player.has("wetness") and not data.player.wetness is float and not data.player.wetness is int:
 		return false
 	if not data.player.get("action") in ["","chop","fish","gather"] or not data.player.get("target") is Dictionary:
 		return false
@@ -183,6 +196,47 @@ static func valid(data: Dictionary) -> bool:
 	for site in data.sites:
 		if not site is Dictionary or not valid_index(site.get("house_index",-2),data.houses.size()) or site.house_index<0:
 			return false
+		# P0: crew é lido como crew[1] em restore() — sem ser um
+		# Array de índices válidos, o carregamento quebra.
+		if site.has("crew"):
+			if not site.crew is Array or site.crew.size() < 2:
+				return false
+			for member in site.crew:
+				if not valid_index(member, data.people.size()):
+					return false
+	# P0: registros de casa nunca eram validados, mas restore() lê
+	# position/yaw/style/integrity/phase/ruined diretamente. Campos
+	# que o snapshot sempre grava são obrigatórios; os opcionais só
+	# precisam ter o tipo certo quando presentes.
+	for house in data.houses:
+		if not house is Dictionary:
+			return false
+		if not house.get("position") is Vector3 or not house.position.is_finite():
+			return false
+		if not house.get("yaw") is float or not is_finite(house.yaw):
+			return false
+		if not house.get("style") is int or house.style < -1 or house.style >= Geo.HOUSE_STYLES.size():
+			return false
+		if house.has("under_construction") and not house.under_construction is bool:
+			return false
+		if house.has("grade") and not house.grade is Dictionary:
+			return false
+		if house.has("phase") and not house.phase is int:
+			return false
+		if house.has("integrity") and (not house.integrity is float and not house.integrity is int or float(house.integrity) < 0.0 or float(house.integrity) > 100.0):
+			return false
+		if house.has("ruined") and not house.ruined is bool:
+			return false
+	# P0: tiger_state persistido no save (Fase 9). Sem ele, depois do
+	# load o tigre "visitava" de imediato (last_tiger_day perdido).
+	if data.has("tiger_state"):
+		if not data.tiger_state is Dictionary:
+			return false
+		for key in ["tiger_visits", "last_tiger_day", "weapons_level", "survived_attacks"]:
+			if data.tiger_state.has(key) and not data.tiger_state[key] is int:
+				return false
+		if data.tiger_state.has("spawn_pending") and not data.tiger_state.spawn_pending is bool:
+			return false
 	return true
 
 static func valid_index(index, count: int) -> bool:
@@ -222,6 +276,10 @@ static func restore(world, data: Dictionary) -> void:
 	village.people.clear()
 	village.houses.clear()
 	set_properties(village,data.village,VILLAGE_FIELDS)
+	# P0: restaura o estado do tigre do save. Sem isso, last_tiger_day
+	# se perdia e Tiger.should_visit() era verdadeiro logo após o load.
+	if data.get("tiger_state") is Dictionary:
+		village.tiger_state = data.tiger_state.duplicate(true)
 	set_properties(village.sandbox,data.sandbox,SANDBOX_FIELDS)
 	if data.has("economy"):
 		set_properties(village.economy,data.economy,village.economy.FIELDS)
@@ -241,9 +299,12 @@ static func restore(world, data: Dictionary) -> void:
 		var index: int = village.houses.size()-1
 		if not data.has("farm") and index<6 and index<data.people.size() and data.people[index].alive and not record.get("player_owned",false):
 			house.set_meta("owner_id",index)
-		house.set_meta("integrity",record.integrity)
-		Geo.show_house_phase(house,record.phase)
-		village.apply_house_condition(house,record.ruined)
+		# P0: integrity/phase/ruined têm padrão quando o registro não
+		# os traz (saves antigos ou casa sem o meta). add_house_at já
+		# deixa integrity em 100.0 e phase em 3.
+		house.set_meta("integrity",float(record.get("integrity",100.0)))
+		Geo.show_house_phase(house,int(record.get("phase",3)))
+		village.apply_house_condition(house,bool(record.get("ruined",false)))
 	for record in data.people:
 		var lease: int = record.lease_index
 		var tree: int = record.tree_index
@@ -263,9 +324,13 @@ static func restore(world, data: Dictionary) -> void:
 		village.register_site(house,record)
 	village.finish_site()
 	var active_site: Dictionary = village.sites.front() if not village.sites.is_empty() else {}
-	if not active_site.is_empty() and active_site.load and active_site.crew[1]>=0:
-		var carrier: Dictionary = village.people[active_site.crew[1]]
-		if carrier.alive: carrier.actor.set_carrying(true,"board")
+	# P0: crew[1] sem verificação quebrava o load quando a obra não
+	# tinha 2 membros ou o índice não existia mais em people.
+	if not active_site.is_empty() and active_site.get("load", false):
+		var crew: Variant = active_site.get("crew", [])
+		if crew is Array and crew.size() >= 2 and crew[1] is int and crew[1] >= 0 and crew[1] < village.people.size():
+			var carrier: Dictionary = village.people[crew[1]]
+			if carrier.alive and is_instance_valid(carrier.actor): carrier.actor.set_carrying(true,"board")
 	village.economy.sync_visuals()
 	set_properties(world.fish_ecology,data.fish,FISH_FIELDS)
 	world.fish_ecology.update_totals()
