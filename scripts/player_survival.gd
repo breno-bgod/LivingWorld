@@ -12,7 +12,7 @@ var food := CAPACITY
 var hydration := CAPACITY
 var sleep_reserve := CAPACITY
 
-func advance(minutes: float, effort: float, resting: bool, temperature: float, wetness: float = 0.0, warmth: float = 0.0) -> void:
+func advance(minutes: float, effort: float, resting: bool, temperature: float, wetness: float = 0.0, warmth: float = 0.0, regen_mult: float = 1.0) -> void:
 	if health <= 0.0:
 		return
 	food = maxf(0.0, food - minutes * (.085 + effort * .22))
@@ -30,7 +30,8 @@ func advance(minutes: float, effort: float, resting: bool, temperature: float, w
 	if harm > 0.0:
 		health = maxf(0.0, health - minutes * harm)
 	elif resting and hydrated_and_fed():
-		health = minf(CAPACITY, health + minutes * .37)
+		# Fase 13: regen_mult é a recuperação da raça do jogador.
+		health = minf(CAPACITY, health + minutes * .37 * regen_mult)
 
 func hydrated_and_fed() -> bool:
 	return food >= 35.0 and hydration >= 35.0
