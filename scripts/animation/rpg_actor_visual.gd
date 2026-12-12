@@ -9,6 +9,7 @@ const BodyActions = preload("res://scripts/animation/body_actions.gd")
 const Items = preload("res://scripts/inventory/item_catalog.gd")
 const GearProps = preload("res://scripts/inventory/prop_models.gd")
 const WorkPose = preload("res://scripts/animation/rpg_work_pose.gd")
+const Races = preload("res://scripts/life/races.gd")
 const SCALE := .625
 const IDLE := &"universal/Idle"
 const WALK := &"universal/Walk"
@@ -34,6 +35,11 @@ var model: MeshInstance3D
 var clip := IDLE
 var last_activity := ""
 var body_size := 1.0
+# Fase 13: proporções da raça sobre o rig existente.
+var race_height := 1.0
+var race_width := 1.0
+var race_limb := 1.0
+var race_feature_node: Node3D
 var target_yaw := 0.0
 var carried_hand: Node3D
 var carried_shield: Node3D
@@ -101,7 +107,52 @@ func setup(shirt: Color, skin: Color, hair: Color, style: int, sex: int, age_gro
 
 func set_body_size(factor: float) -> void:
 	body_size = factor
-	scale = Vector3.ONE * SCALE * factor
+	_apply_race_scale()
+
+
+## Fase 13: aplica as proporções da raça ao rig com esqueleto:
+## altura/largura na escala do nó, membros por escala de pose dos
+## ossos dos braços/pernas e o traço primitivo (orelhas/barba) num
+## BoneAttachment3D da cabeça. Placeholder até os modelos 3D do
+## Breno — a tabela de raças não muda quando eles chegarem.
+func set_race(race_id: String) -> void:
+	var data := Races.data_of(race_id)
+	race_height = float(data.get("height", 1.0))
+	race_width = float(data.get("width", 1.0))
+	race_limb = float(data.get("limb", 1.0))
+	_apply_race_scale()
+	if skeleton == null:
+		return
+	for bone_name in ["B_L_UpperArm", "B_R_UpperArm", "B_L_Forearm", "B_R_Forearm", "B_L_Thigh", "B_R_Thigh", "B_L_Shin", "B_R_Shin", "B_L_Calf", "B_R_Calf"]:
+		var index := skeleton.find_bone(bone_name)
+		if index >= 0:
+			skeleton.set_bone_pose_scale(index, Vector3(1.0, race_limb, 1.0))
+	if is_instance_valid(race_feature_node):
+		race_feature_node.queue_free()
+		race_feature_node = null
+	var feature := String(data.get("feature", ""))
+	if feature == "":
+		return
+	var head_index := skeleton.find_bone("B_Head")
+	if head_index < 0:
+		return
+	var attachment := BoneAttachment3D.new()
+	skeleton.add_child(attachment)
+	attachment.bone_name = "B_Head"
+	race_feature_node = attachment
+	var skin_color: Color = appearance[1] if appearance.size() > 1 else Color("#e5ac7d")
+	var hair_color: Color = appearance[2] if appearance.size() > 2 else Color("#382520")
+	match feature:
+		"ears":
+			for side in [-1.0, 1.0]:
+				Geo.limb(attachment, Vector3(side * 8.0, 2.0, 0.0), Vector3(side * 16.0, 8.0, -1.0), 1.6, 0.5, skin_color)
+		"beard":
+			Geo.box(attachment, Vector3(0, -6.0, 6.0), Vector3(11.0, 9.0, 5.0), hair_color)
+			Geo.box(attachment, Vector3(0, -12.0, 5.0), Vector3(8.0, 8.0, 4.0), hair_color)
+
+
+func _apply_race_scale() -> void:
+	scale = Vector3(SCALE * body_size * race_width, SCALE * body_size * race_height, SCALE * body_size * race_width)
 
 func orient(direction: Vector3, immediate: bool = false) -> void:
 	if direction.length_squared() < .0001:
