@@ -41,6 +41,7 @@ const Tutorial = preload("res://scripts/tutorial.gd")
 const ExplorationZones = preload("res://scripts/exploration_zones.gd")
 const Tiger = preload("res://scripts/ecosystem/tiger.gd")
 const AnimalCombat = preload("res://scripts/ecosystem/combat.gd")
+const Taming = preload("res://scripts/ecosystem/taming.gd")
 const Geo = preload("res://scripts/geometry.gd")
 const BuildingDistrict = preload("res://scripts/building_district.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
@@ -197,6 +198,12 @@ var last_danger_level := -1
 # Fase 11: exploração — lugares descobertos (save), nós dos lugares
 # no mundo e relógio da checagem de zona/descoberta (0,5 s).
 var exploration_state: Dictionary = ExplorationZones.initial_state()
+# Fase 12: doma e montaria (taming.gd). O estado do jogador fica
+# aqui (montaria atual, seguir/esperar, folego da montaria); cada
+# animal guarda tamed/nome/progresso na propria ficha do habitat.
+var taming_state: Dictionary = Taming.initial_state()
+var recent_speed := 0.0
+var fell_from_mount := false
 var poi_nodes: Dictionary = {}
 var exploration_clock := 0.0
 var last_zone_id := ""
@@ -621,10 +628,19 @@ func _physics_process(dt: float) -> void:
 		# Facing comes from the intended camera-relative direction, not slope correction.
 		player.orient(Vector3(precise.x+precise.y,0,-precise.x+precise.y))
 		var speed=(4.6 if run else 2.0)*minf(v.length(),1.)*(.65 if depth>1.1 else (.82 if depth>.12 else 1.))*(0.35 if blocking else 1.0)
-		if run and v.length() > .1:
-			stamina = maxf(0.0, stamina - AnimalCombat.STAMINA_SPRINT_PER_SECOND * dt)
-			stamina_delay = AnimalCombat.STAMINA_REGEN_DELAY
-		desired=direction*speed*survival.strength()
+		if is_mounted():
+			# Fase 12: montado, quem corre e o animal. Shift vira
+			# galope e drena o folego da montaria, nao o do jogador.
+			var mount_kind := String(mounted_animal().animal.get("kind", ""))
+			var gallop: bool = run and v.length() > .1
+			taming_state["mount_stamina"] = Taming.advance_mount_stamina(mount_kind, float(taming_state.get("mount_stamina", Taming.MOUNT_STAMINA_MAX)), gallop, dt)
+			speed = Taming.mount_speed(mount_kind, gallop, float(taming_state["mount_stamina"])) * minf(v.length(), 1.) * (.35 if depth > .45 else 1.0)
+			desired = direction * speed
+		else:
+			if run and v.length() > .1:
+				stamina = maxf(0.0, stamina - AnimalCombat.STAMINA_SPRINT_PER_SECOND * dt)
+				stamina_delay = AnimalCombat.STAMINA_REGEN_DELAY
+			desired=direction*speed*survival.strength()
 	if not lock_target.is_empty() and body_actions.state == "":
 		player.orient(lock_target_point() - player.position)
 	elif tutorial_lock and is_instance_valid(tutorial_dummy) and body_actions.state == "":
@@ -637,7 +653,7 @@ func _physics_process(dt: float) -> void:
 	player.velocity=desired*rate
 	player.move_and_slide()
 	var actual:=Vector2(player.position.x-old.x,player.position.z-old.z).length()
-	if run and depth<.35 and body_actions.state=="" and body_actions.cooldown<=0.0 and attempted>.025 and actual<attempted*.28:
+	if run and not is_mounted() and depth<.35 and body_actions.state=="" and body_actions.cooldown<=0.0 and attempted>.025 and actual<attempted*.28:
 		var hit_wall:=false
 		for i in range(player.get_slide_collision_count()):
 			var hit=player.get_slide_collision(i)
@@ -684,13 +700,19 @@ func _physics_process(dt: float) -> void:
 	if action=="":
 		player.activity=body_actions.state if body_actions.state!="" else ("swim" if now_depth>1.1 else "idle")
 	player.position.y = maxf(player.position.y, terrain.height(player.position.x, player.position.z))
+	if is_mounted() and body_actions.state == "":
+		# Fase 12: o jogador senta sobre a montaria (altura por
+		# especie em taming.gd). A camera nao muda.
+		player.position.y += Taming.mount_height(String(mounted_animal().animal.get("kind", "")))
 	exploration.explore(player.position)
 	update_exploration(sim_dt)
+	update_taming(dt)
 	player.pose_progress=body_actions.progress()
 	if body_actions.state=="fight" and not body_actions.struck and body_actions.elapsed>=attack_contact:
 		body_actions.struck=true
 		resolve_punch()
 	var traveled=Vector2(player.position.x-old.x,player.position.z-old.z).length()
+	recent_speed = lerpf(recent_speed, traveled / maxf(dt, .001), .25)
 	if tutorial_active() and traveled > 0.0:
 		Tutorial.record_move(tutorial_state, traveled)
 	wake_strength=lerpf(wake_strength,clampf(traveled/maxf(sim_dt,.001),0.0,1.0)*smoothstep(.12,.7,now_depth),1.0-exp(-sim_dt*6.0))
@@ -699,6 +721,10 @@ func _physics_process(dt: float) -> void:
 	if traveled > .003 and v.length() > .1:
 		effort = (1.12 if run else .72) if now_depth > 1.1 else (1.0 if run else 0.0)
 	var resting: bool = v.length() <= .1 and traveled < .003 and action == "" and body_actions.state == "" and now_depth < .35
+	if is_mounted():
+		# Fase 12: montado cansa bem menos (quem trabalha e o animal).
+		effort = .25 if traveled > .003 else 0.0
+		resting = false
 	# Fase 11: pressão do ambiente por zona (frio/calor/noite/água
 	# funda). No tutorial nada muda — primeira sessão segura.
 	var pressure := {"drain": 1.0, "temp_offset": 0.0, "warning": ""}
@@ -765,6 +791,19 @@ func _physics_process(dt: float) -> void:
 			else:
 				var harm := take_combat_hit(float(eco_event.get("damage",0.0)))
 				status.text = ("Você evitou o ataque do %s." % foe) if harm <= 0 else "Um %s atacou você · −%d de vida" % [foe, harm]
+				if fell_from_mount:
+					fell_from_mount = false
+					status.text += " Você caiu da montaria!"
+		elif String(eco_event.get("type",""))=="tamed_killed":
+			# Fase 12: predador matou um companheiro — morte
+			# permanente, carcaca com o loot da Fase 9 no local.
+			var dead_pos: Vector2 = eco_event.get("position", Vector2(player.position.x, player.position.z))
+			loot_piles.append({
+				"kind": String(eco_event.get("kind","")), "label": String(eco_event.get("name","")),
+				"point": Vector3(dead_pos.x, player.position.y, dead_pos.y),
+				"loot": AnimalCombat.loot_for(String(eco_event.get("kind",""))),
+			})
+			status.text = "Seu companheiro %s morreu. A carcaça ficou no local." % String(eco_event.get("name",""))
 		elif String(eco_event.get("type",""))=="predator_windup":
 			status.text = "O %s se prepara para atacar — esquive (Espaço/toque) ou defenda (F/toque)!" % ("tigre" if String(eco_event.get("kind",""))=="tiger" else "lobo")
 	sun_shafts.sync(dt,world_time,player.position,solar_direction,sun.light_color,solar_energy,fog_strength,storm,shaft_mode,camera_overview,detail_radius)
@@ -997,6 +1036,10 @@ func temperature() -> float:
 	return weather.temperature(day)
 
 func begin_body_action(kind: String) -> void:
+	# Fase 12: pular/mergulhar montado nao existe — desmonte antes.
+	if is_mounted():
+		status.text = "Desmonte para pular ou mergulhar (Y/toque Montar/A)."
+		return
 	if paused or interface_open() or camera_overview or action!="" or body_actions.state!="": return
 	var depth: float=terrain.depth(player.position.x,player.position.z)
 	match kind:
@@ -1021,6 +1064,25 @@ func combat_verb(verb: String) -> void:
 		blocking = false
 		return
 	if paused or interface_open() or camera_overview:
+		return
+	# Fase 12: verbos de doma/montaria passam pela mesma camada.
+	if verb in ["tame_feed", "tame_mount", "tame_companion"]:
+		if tutorial_active():
+			status.text = "Domar animais fica para depois do tutorial."
+			return
+		match verb:
+			"tame_feed": do_feed()
+			"tame_mount": do_mount_toggle()
+			"tame_companion": toggle_companion_mode()
+		return
+	# Fase 12: montado nao luta (compromisso Souls). Esquiva
+	# montado desmonta, sem i-frames.
+	if is_mounted() and verb in ["light", "heavy", "block_start", "lock_on"]:
+		status.text = "Montado não dá para lutar. Desmonte com Y/toque Montar/A no controle."
+		return
+	if is_mounted() and verb == "dodge":
+		dismount()
+		status.text = "Você desmontou para se mover livre."
 		return
 	var depth: float = terrain.depth(player.position.x, player.position.z)
 	match verb:
@@ -1415,11 +1477,16 @@ func update_exploration(sim_dt: float) -> void:
 	if not poi.is_empty() and ExplorationZones.discover(exploration_state, String(poi["id"])):
 		status.text = "Lugar descoberto: %s — %s (loot com E/toque Pegar/X)" % [String(poi["name"]), String(poi["lore"])]
 		record_quest("poi")
+		# Fase 12: descobrir lugar montado fecha a missao de viagem.
+		if is_mounted():
+			record_quest("mount_poi")
 		if String(poi["kind"]) == "cave":
 			record_quest("cave")
 	# Chegar ao chão de pedra da montanha.
 	if terrain.biome(player.position.x, player.position.z) == "mountain":
 		record_quest("mountain")
+		if is_mounted():
+			record_quest("mount_poi")
 	# Voltar vivo à Vila Central carregando recurso raro.
 	if bool(exploration_state.get("carrying_rare", false)) and String(zone["region"]) == "central":
 		exploration_state["carrying_rare"] = false
@@ -1463,8 +1530,8 @@ func _handle_tiger_visit() -> void:
 			society.events.append("O tigre foi embora depois de rondar a vila. Os moradores avançaram: " + String(attack.get("stage_name", "")) + ".")
 
 
-const ACTION_KEYS := {"chop":"C", "gather":"E", "fish":"R"}
-const ACTION_NAMES := {"chop":"Cortar", "gather":"Coletar", "fish":"Pescar"}
+const ACTION_KEYS := {"chop":"C", "gather":"E", "fish":"R", "tame_feed":"U", "tame_mount":"Y", "tame_companion":"N"}
+const ACTION_NAMES := {"chop":"Cortar", "gather":"Coletar", "fish":"Pescar", "tame_feed":"Oferecer", "tame_mount":"Montar", "tame_companion":"Seguir/esperar"}
 const ACTION_PROGRESS := {"chop":"Cortando", "gather":"Coletando", "fish":"Pescando"}
 
 func action_candidate(kind: String) -> Dictionary:
@@ -1547,6 +1614,10 @@ func interact() -> void:
 	# Fase 11: loot de lugar descoberto tem prioridade (E/toque Pegar).
 	if collect_poi_loot():
 		return
+	# Fase 12: E contextual de doma — desmontar, montar ou oferecer
+	# comida, conforme o animal por perto (mesmos verbos de U/Y).
+	if not tutorial_active() and tame_context_action():
+		return
 	if campaign != null and furnishings.pending.is_empty() and campaign.placement.is_empty() and furnishings.prop_in_reach("Cama de madeira") and not interface_open():
 		begin_action("sleep")
 		return
@@ -1566,6 +1637,11 @@ func interaction_hint() -> Dictionary:
 	var poi := nearest_poi(ExplorationZones.LOOT_RADIUS)
 	if not poi.is_empty() and ExplorationZones.is_discovered(exploration_state, String(poi["id"])) and not (String(poi["id"]) in exploration_state.get("looted", [])):
 		return {"kind":"gather", "name":String(poi["name"])}
+	# Fase 12: dica de doma/montaria (nunca durante o tutorial).
+	if not tutorial_active():
+		var tame_hint := tame_interaction_hint()
+		if not tame_hint.is_empty():
+			return tame_hint
 	var speaker := nearest_speaker()
 	var closest := {}
 	var distance := INF
@@ -1598,6 +1674,11 @@ func begin_action(kind: String) -> void:
 		return
 	if kind == "talk":
 		try_conversation()
+		return
+	# Fase 12: botoes de toque contextuais chamam begin_action com
+	# o kind da dica — doma/montaria vai para a camada de verbos.
+	if kind in ["tame_feed", "tame_mount", "tame_companion"]:
+		combat_verb(kind)
 		return
 	if kind == "sleep":
 		if campaign != null and furnishings.prop_in_reach("Cama de madeira") and not interface_open():
@@ -1696,6 +1777,8 @@ func end_life() -> void:
 		stamina = AnimalCombat.STAMINA_MAX
 		blocking = false
 		lock_target = {}
+		if is_mounted():
+			dismount()
 		tutorial_lock = false
 		action = ""
 		action_target = {}
@@ -1707,6 +1790,8 @@ func end_life() -> void:
 		return
 	# Fase 11: morrer com recurso raro não fecha "voltar vivo".
 	exploration_state["carrying_rare"] = false
+	# Fase 12: morrer tambem nao fecha "voltar vivo com a montaria".
+	taming_state["left_home_mounted"] = false
 	paused = true
 	close_hud_panels()
 	reset_movement_input()
@@ -1877,6 +1962,10 @@ func take_combat_hit(amount: float) -> int:
 	var impact := maxi(1, roundi(float(resolved.damage)*(1.0-loadout.protection(bag))))
 	survival.health = maxf(0, survival.health-impact)
 	player.react("hurt", .4)
+	# Fase 12: dano montado derruba o jogador, com espera para
+	# remontar. Esquiva/parry nao chegam aqui (dano zero acima).
+	if is_mounted() and Taming.should_dismount(float(impact)):
+		dismount(true)
 	return impact
 
 func eat_carried_food() -> void:
@@ -2774,6 +2863,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				combat_verb(verb)
 				get_viewport().set_input_as_handled()
 				return
+		for tame_verb in ["tame_feed", "tame_mount", "tame_companion"]:
+			if event.is_action_pressed(tame_verb):
+				combat_verb(tame_verb)
+				get_viewport().set_input_as_handled()
+				return
 		if event.is_action_pressed("combat_block") or event.is_action_pressed("combat_parry"):
 			combat_verb("block_start")
 			get_viewport().set_input_as_handled()
@@ -2977,3 +3071,270 @@ func show_adaptive_simulation() -> void:
 	label.text=entity_registry.report()+"\n"+processing_manager.report()+"\n"+mass_metrics.report()+"\nDecisões: %d · tarefas físicas: %d · virtuais: %d · limite de decisões: %d µs\n\n" % [society.life.last_decisions,society.life.last_physical_steps,society.life.last_virtual_steps,society.life.decision_time_budget_usec]+continent.scheduler.report(continent)
 	scroll.add_child(label)
 	continent_dialog.popup_centered(Vector2i(490,400))
+
+
+## Fase 12: doma e montaria. As regras puras vivem em
+## ecosystem/taming.gd; aqui ficam a busca de animais, os verbos
+## (oferecer/montar/seguir-esperar) e o movimento da companhia.
+## Desktop (U/Y/N), controle (Y/A/DPad cima) e toque (botao
+## contextual da dica) chamam combat_verb() — camada unica.
+
+func find_animal_by_id(animal_id: int) -> Dictionary:
+	if animal_id < 0 or not is_instance_valid(continent):
+		return {}
+	for habitat in continent.ecosystem.habitats.values():
+		for animal in habitat.animals:
+			if int(animal.get("id", -1)) == animal_id:
+				return {"habitat": habitat, "animal": animal}
+	return {}
+
+
+func tamed_animals() -> Array:
+	var result: Array = []
+	if not is_instance_valid(continent):
+		return result
+	for habitat in continent.ecosystem.habitats.values():
+		for animal in habitat.animals:
+			if bool(animal.get("tamed", false)):
+				result.append({"habitat": habitat, "animal": animal})
+	return result
+
+
+func mounted_animal() -> Dictionary:
+	var found := find_animal_by_id(int(taming_state.get("mounted_id", -1)))
+	if found.is_empty() or not bool(found.animal.get("tamed", false)):
+		return {}
+	return found
+
+
+func is_mounted() -> bool:
+	return int(taming_state.get("mounted_id", -1)) >= 0 and not mounted_animal().is_empty()
+
+
+func nearest_tame_candidate() -> Dictionary:
+	if not is_instance_valid(continent):
+		return {}
+	var origin := Vector2(player.position.x, player.position.z)
+	var best: Dictionary = {}
+	var best_d := Taming.FEED_RANGE
+	var now := Time.get_ticks_msec()
+	for habitat in continent.ecosystem.habitats.values():
+		for animal in habitat.animals:
+			if not Taming.can_offer(animal, now):
+				continue
+			var d := Vector2(animal.position).distance_to(origin)
+			if d < best_d:
+				best_d = d
+				best = {"habitat": habitat, "animal": animal, "distance": d}
+	return best
+
+
+func nearest_mount_candidate() -> Dictionary:
+	var origin := Vector2(player.position.x, player.position.z)
+	var best: Dictionary = {}
+	var best_d := Taming.MOUNT_RANGE
+	for entry in tamed_animals():
+		var animal: Dictionary = entry.animal
+		if not Taming.is_mountable(String(animal.get("kind", ""))):
+			continue
+		var d := Vector2(animal.position).distance_to(origin)
+		if d < best_d:
+			best_d = d
+			best = entry
+	return best
+
+
+func tame_interaction_hint() -> Dictionary:
+	if is_mounted():
+		return {"kind": "tame_mount", "name": "Desmontar de %s" % Taming.display_name(mounted_animal().animal)}
+	var mount_cand := nearest_mount_candidate()
+	if not mount_cand.is_empty():
+		return {"kind": "tame_mount", "name": "Montar em %s" % Taming.display_name(mount_cand.animal)}
+	var feed_cand := nearest_tame_candidate()
+	if not feed_cand.is_empty() and Taming.taming_unlocked(quests_state):
+		var animal: Dictionary = feed_cand.animal
+		var kind := String(animal.get("kind", ""))
+		var food := Taming.food_in_bag(kind, bag)
+		if not food.is_empty():
+			return {"kind": "tame_feed", "name": "%s selvagem — oferecer %s (%d/%d)" % [Taming.label_for(kind), food, int(animal.get("tame_feeds", 0)), Taming.feeds_needed(kind)]}
+		return {"kind": "tame_feed", "name": "%s selvagem — gosta de %s" % [Taming.label_for(kind), " ou ".join(Taming.foods_for(kind))]}
+	for entry in tamed_animals():
+		var animal: Dictionary = entry.animal
+		if Vector2(animal.position).distance_to(Vector2(player.position.x, player.position.z)) < 4.0:
+			return {"kind": "tame_companion", "name": "%s — %s" % [Taming.display_name(animal), "esperar aqui" if String(taming_state.get("follow_mode", "follow")) == "follow" else "seguir você"]}
+	return {}
+
+
+## E contextual: desmonta, monta ou oferece, nessa ordem.
+func tame_context_action() -> bool:
+	if is_mounted():
+		dismount()
+		return true
+	if not nearest_mount_candidate().is_empty():
+		do_mount_toggle()
+		return true
+	if not nearest_tame_candidate().is_empty():
+		do_feed()
+		return true
+	return false
+
+
+func do_feed() -> void:
+	if action != "" or body_actions.state != "":
+		return
+	if not Taming.taming_unlocked(quests_state):
+		status.text = "Domar abre depois de colher 3 alimentos ou caçar um animal (objetivos com J)."
+		return
+	if tamed_animals().size() >= Taming.MAX_TAMED:
+		status.text = "Você já tem %d companheiros. Cuide deles antes de domar outro." % Taming.MAX_TAMED
+		return
+	var cand := nearest_tame_candidate()
+	if cand.is_empty():
+		status.text = "Nenhum animal domável por perto. Cabra, cervo, galinha e coelho adultos aceitam comida."
+		return
+	var animal: Dictionary = cand.animal
+	var kind := String(animal.get("kind", ""))
+	var food := Taming.food_in_bag(kind, bag)
+	if food.is_empty():
+		status.text = "%s gosta de %s. Colha frutas com E e volte devagar." % [Taming.label_for(kind), " ou ".join(Taming.foods_for(kind))]
+		return
+	if int(bag.get(food, 0)) <= 1:
+		bag.erase(food)
+	else:
+		bag[food] = int(bag[food]) - 1
+	var calm: bool = recent_speed < Taming.CALM_SPEED and lock_target.is_empty()
+	var result := Taming.offer_result(kind, int(animal.get("tame_feeds", 0)), calm, rng.randf())
+	animal["tame_feeds"] = int(result["feeds"])
+	match String(result["outcome"]):
+		"fled":
+			animal["tame_cooldown_until"] = Time.get_ticks_msec() + int(Taming.FLEE_COOLDOWN_SECONDS * 1000.0)
+			var away: Vector2 = (Vector2(animal.position) - Vector2(player.position.x, player.position.z))
+			away = away.normalized() if away.length() > .1 else Vector2.from_angle(rng.randf() * TAU)
+			var fled_to: Vector2 = Vector2(animal.position) + away * 5.0
+			fled_to.x = clampf(fled_to.x, 4.0, 1020.0)
+			fled_to.y = clampf(fled_to.y, 4.0, 1020.0)
+			if terrain.depth(fled_to.x, fled_to.y) <= .12:
+				animal.position = fled_to
+			status.text = "%s se assustou e fugiu. Aproxime-se devagar, sem correr, e tente de novo." % Taming.label_for(kind)
+		"fed":
+			status.text = "%s aceitou %s. Confiança %d/%d — continue oferecendo com calma." % [Taming.label_for(kind), food, int(result["feeds"]), Taming.feeds_needed(kind)]
+		"tamed":
+			Taming.apply_tame(animal, rng)
+			record_quest("tame")
+			if Taming.is_mountable(kind):
+				status.text = "%s agora é seu companheiro! Monte com Y/toque Montar/A no controle." % Taming.display_name(animal)
+			else:
+				status.text = "%s agora é seu companheiro e vai seguir você!" % Taming.display_name(animal)
+
+
+func do_mount_toggle() -> void:
+	if is_mounted():
+		dismount()
+		return
+	if action != "" or body_actions.state != "":
+		return
+	var cand := nearest_mount_candidate()
+	if cand.is_empty():
+		status.text = "Nenhuma montaria domada por perto. Dome uma cabra ou um cervo primeiro (U/toque Oferecer)."
+		return
+	var animal: Dictionary = cand.animal
+	if terrain.depth(player.position.x, player.position.z) > .45:
+		status.text = "Fique em terra firme para montar."
+		return
+	if not Taming.can_mount(animal, taming_state):
+		status.text = "Espere um pouco para remontar em %s." % Taming.display_name(animal)
+		return
+	taming_state["mounted_id"] = int(animal.get("id", -1))
+	animal["mounted"] = true
+	animal.position = Vector2(player.position.x, player.position.z)
+	blocking = false
+	lock_target = {}
+	status.text = "Você montou em %s. Shift/toque Correr galopa; Y desmonta. Montado não dá para lutar." % Taming.display_name(animal)
+
+
+func dismount(by_damage: bool = false) -> void:
+	var found := mounted_animal()
+	if found.is_empty():
+		taming_state["mounted_id"] = -1
+		return
+	var animal: Dictionary = found.animal
+	animal["mounted"] = false
+	var side := Vector2(player.facing.z, -player.facing.x)
+	if side.length() < .1:
+		side = Vector2(1, 0)
+	var beside: Vector2 = Vector2(player.position.x, player.position.z) + side.normalized() * 1.4
+	beside.x = clampf(beside.x, 4.0, 1020.0)
+	beside.y = clampf(beside.y, 4.0, 1020.0)
+	if terrain.depth(beside.x, beside.y) <= .12:
+		animal.position = beside
+	taming_state["mounted_id"] = -1
+	if by_damage:
+		taming_state["remount_cooldown"] = Taming.REMOUNT_COOLDOWN_SECONDS
+		fell_from_mount = true
+		status.text = "Você caiu da montaria!"
+	else:
+		status.text = "Você desmontou de %s." % Taming.display_name(animal)
+
+
+func toggle_companion_mode() -> void:
+	if tamed_animals().is_empty():
+		status.text = "Você ainda não tem companheiro. Dome um animal com U/toque Oferecer."
+		return
+	if String(taming_state.get("follow_mode", "follow")) == "follow":
+		taming_state["follow_mode"] = "wait"
+		status.text = "Seu companheiro vai esperar aqui. N/toque Seguir para chamar de volta."
+	else:
+		taming_state["follow_mode"] = "follow"
+		status.text = "Seu companheiro vai seguir você."
+
+
+## Movimento da companhia e consistencia da montaria, todo frame.
+func update_taming(dt: float) -> void:
+	taming_state["remount_cooldown"] = maxf(0.0, float(taming_state.get("remount_cooldown", 0.0)) - dt)
+	# Montaria guardada no save pode nao existir mais (morte diaria,
+	# save antigo): limpa sem quebrar.
+	if int(taming_state.get("mounted_id", -1)) >= 0 and mounted_animal().is_empty():
+		taming_state["mounted_id"] = -1
+		status.text = "Sua montaria não está mais aqui."
+	var player2 := Vector2(player.position.x, player.position.z)
+	var facing2 := Vector2(player.facing.x, player.facing.z)
+	var behind := -facing2.normalized() * 2.4 if facing2.length() > .1 else Vector2(0, 2.4)
+	var player_danger := int(ExplorationZones.zone_at(player2.x, player2.y).get("danger", 0))
+	if is_mounted():
+		var mount: Dictionary = mounted_animal().animal
+		mount.position = player2
+		mount["last_move"] = day
+		if terrain.depth(player2.x, player2.y) > 1.1:
+			dismount()
+			status.text = "Água funda demais para a montaria. Você desmontou."
+		var zone := ExplorationZones.zone_at(player2.x, player2.y)
+		if String(zone.get("region", "")) != "central":
+			taming_state["left_home_mounted"] = true
+		elif bool(taming_state.get("left_home_mounted", false)):
+			taming_state["left_home_mounted"] = false
+			record_quest("mount_return")
+	for entry in tamed_animals():
+		var animal: Dictionary = entry.animal
+		if int(animal.get("id", -1)) == int(taming_state.get("mounted_id", -1)):
+			continue
+		var ft := Taming.follow_target(Vector2(animal.position), player2, behind, String(taming_state.get("follow_mode", "follow")))
+		if ft.is_empty():
+			continue
+		# Companhia a pe nao entra sozinha na zona de perigo 3:
+		# espera na fronteira ate o jogador voltar.
+		if player_danger >= 3 and int(ExplorationZones.zone_at(Vector2(animal.position).x, Vector2(animal.position).y).get("danger", 0)) < 3:
+			continue
+		if bool(ft.get("teleport", false)):
+			var candidate: Vector2 = player2 + behind
+			if terrain.depth(candidate.x, candidate.y) <= .12:
+				animal.position = candidate
+			elif terrain.depth(player2.x, player2.y) <= .12:
+				animal.position = player2
+			continue
+		var step := Taming.follow_speed(String(animal.get("kind", "")), float(ft.get("distance", 0.0))) * dt
+		var next: Vector2 = Vector2(animal.position).move_toward(Vector2(ft["point"]), step)
+		# Nao entra em agua funda sozinho: para na margem.
+		if terrain.depth(next.x, next.y) > .12:
+			continue
+		animal.position = next
+		animal["last_move"] = day
