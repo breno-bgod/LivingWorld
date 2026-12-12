@@ -93,7 +93,7 @@ func _init() -> void:
 	check(bool(good["tamed"]) and bool(good["domestic"]), "cervo domado saneado mantem doma")
 	check(String(good["tame_name"]) == "" and not bool(good["mounted"]), "campos errados ganham padrao")
 	# Missoes da fase existem e o total fecha em 12.
-	check(Quests.OBJECTIVES.size() == 12, "total de missoes e 12")
+	check(Quests.OBJECTIVES.size() == 16, "total de missoes e 16")
 	for quest_id in ["tame_first", "mount_poi", "mount_return"]:
 		check(not Quests.objective_by_id(quest_id).is_empty(), "missao existe: " + quest_id)
 	var qs3 := Quests.initial_state()
