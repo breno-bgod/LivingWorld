@@ -167,10 +167,12 @@ static func dodge_has_iframes(elapsed: float) -> bool:
 
 
 ## Regeneracao de stamina apos o atraso (delay_left em segundos).
-static func regen_stamina(current: float, dt: float, delay_left: float) -> float:
+static func regen_stamina(current: float, dt: float, delay_left: float, max_value: float = STAMINA_MAX) -> float:
+	# Fase 13: max_value é o fôlego da raça do jogador (custos e
+	# ritmo do combate não mudam — só o tamanho do tanque).
 	if delay_left > 0.0:
-		return clampf(current, 0.0, STAMINA_MAX)
-	return clampf(current + STAMINA_REGEN_PER_SECOND * dt, 0.0, STAMINA_MAX)
+		return clampf(current, 0.0, max_value)
+	return clampf(current + STAMINA_REGEN_PER_SECOND * dt, 0.0, max_value)
 
 
 ## Resolve um golpe recebido pelo jogador. state:
