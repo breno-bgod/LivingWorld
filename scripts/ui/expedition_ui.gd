@@ -241,8 +241,10 @@ func update_vitals() -> void:
 	var amounts: Array[float] = [state.health, state.energy, folego, state.food, state.hydration, state.sleep_reserve]
 	for index in amounts.size():
 		var value := amounts[index]
-		vital_bars[index].value = value / 100.0
-		vital_counts[index].text = "%d/100" % roundi(value)
+		# Fase 13: a barra de Fôlego usa o máximo da raça do jogador.
+		var cap := game.stamina_max() if index == 2 and not game.is_mounted() else 100.0
+		vital_bars[index].value = value / cap
+		vital_counts[index].text = "%d/%d" % [roundi(value), roundi(cap)]
 		vital_counts[index].modulate = Color("#ffb48d") if value < 25.0 else Color.WHITE
 
 func build_objectives() -> void:
