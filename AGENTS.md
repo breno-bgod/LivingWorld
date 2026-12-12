@@ -1,6 +1,6 @@
 # OLIME ROAD — Constituição do projeto e mapa para agentes de IA
 
-**Versão 1.0 | 2026-12-12 | Documento vivo | Idioma: pt-BR**
+**Versão 1.1 | 2026-12-12 | Documento vivo | Idioma: pt-BR**
 **Repositório:** breno-bgod/LivingWorld | **Branch de referência:** main
 
 ## 0. Leia primeiro — contrato de continuidade
@@ -28,22 +28,22 @@ Primeiro construir a visão, identidade visual e profundidade dos sistemas. Não
 
 ## 3. Ferramentas de produção 3D (ART-01)
 
-Pipeline proposto Olime Asset Engine: ferramentas externas de autoria, não necessariamente dependências do jogo. Validar integração com arquivos reais antes de torná-las padrão obrigatório de execução. Quando indisponíveis, documentar e usar alternativa compatível, não fingir que foram executadas.
+Pipeline oficial de autoria planejado — Olime Asset Engine. Decisão do proprietário: utilizar Sculta e as ferramentas complementares para produzir assets 3D, vegetação, cenário, mobiliário e construções modulares. São ferramentas de desenvolvimento, não necessariamente dependências do jogo. A adoção foi aprovada; a instalação, compatibilidade entre versões e qualidade dos resultados ainda precisam ser validadas. Qualquer IA deve consultar os repositórios e documentação antes de usar; selecionar apenas as ferramentas pertinentes à tarefa. Quando indisponíveis, documentar e usar alternativa compatível, não fingir que foram executadas.
 
 | Ferramenta | Função e limites | Referência |
 |---|---|---|
 | Sculta / Sculta-Pipe | Motor geométrico preferencial para sólidos paramétricos, arquitetura, acessórios, bevel, loft, sweep, UV, booleanas e export GLB; prévia técnica não é aprovação artística. | https://github.com/wrong-nebula/sculta |
-| Hullyeah | Candidato para condicionamento de malha e hulls/colisores; validar qualidade e escala. | https://github.com/wrong-nebula/hullyeah |
-| BoneDry | Candidato para rigging, ossos e animações; validar skinning/retarget e export Godot. | https://github.com/wrong-nebula/bonedry |
-| Jolteon | Candidato para iluminação, materiais e render de prévias; não substituir teste no jogo. | https://github.com/wrong-nebula/jolteon |
-| RootCause | Candidato opcional para geração de ambientes; não substituir simulação persistente do mundo. | https://github.com/wrong-nebula/sculta/blob/main/examples/goal-planner/README.md#rootcause-environments |
+| Hullyeah | Condicionamento e reparo de malha, retopologia, UV, baking PBR, LOD e hulls/colisores; validar qualidade, escala e preservação de atributos. Usar em peças, rochas, mobiliário e objetos físicos quando necessário. | https://github.com/wrong-nebula/hullyeah |
+| BoneDry | Rigging, ossos, skinning, cinemática, animações procedurais e mecanismos articulados. Usar em personagens, animais e objetos móveis quando apropriado; validar retarget e export Godot. | https://github.com/wrong-nebula/bonedry |
+| Jolteon | Renderização PBR, iluminação, sombras e prévias artísticas dos modelos, conjuntos e cenários a 45°; não substituir teste no jogo. | https://github.com/wrong-nebula/jolteon |
+| RootCause | Motor preferencial de autoria procedural da natureza: espécies de árvores, vegetação, terrenos, rochas, rios, biomas e ambientes; exporta GLB, heightfields e dados de instâncias. Usar para produzir variações naturais e integrar ao ecossistema Godot, não substituir sua simulação persistente. | https://github.com/wrong-nebula/rootcause |
 | Goal Planner | Orquestração por dependências entre motores; não é um motor de modelagem ou garantia de qualidade. | https://github.com/wrong-nebula/sculta/tree/main/examples/goal-planner |
 | Blender / Python | Alternativa e complemento para escultura orgânica, UV, texturas, baking, rig, animação, Geometry Nodes e export glTF. | https://github.com/blender/blender |
 | Godot | Integração, shaders, materiais, física, navegação, animação, simulação e validação in-game. | https://github.com/godotengine/godot |
 | Material Maker | Candidato para biblioteca de materiais procedurais e mapas de textura. | https://github.com/RodZill4/material-maker |
 | meshoptimizer | Candidato para simplificação e otimização de malhas em etapa de produção. | https://github.com/zeux/meshoptimizer |
 
-Links complementares são recomendações a validar, não instalações efetuadas. Sculta está sob GPL-3.0-or-later; verificar obrigações ao redistribuir ferramenta/código modificado; não presumir licença dos demais projetos ou assets. Registrar origem e licença de cada asset, textura, animação e dependência. Preferir fontes próprias ou licenças que permitam o uso pretendido.
+Sculta, Hullyeah, BoneDry, Jolteon, RootCause e Goal Planner compõem o conjunto principal aprovado. Blender, Material Maker e meshoptimizer são complementos quando necessários. Links não significam instalações efetuadas. Os READMEs dos quatro motores complementares foram consultados; alguns fazem referência a um motor chamado Forma. Não assumir que Forma e Sculta são intercambiáveis nem que versões atuais são compatíveis: testar o Goal Planner e fixar versões funcionais antes da integração. Sculta está sob GPL-3.0-or-later; verificar obrigações ao redistribuir ferramenta/código modificado; não presumir licença dos demais projetos ou assets. Registrar origem e licença de cada asset, textura, animação e dependência. Preferir fontes próprias ou licenças que permitam o uso pretendido.
 
 **Restrições verificadas do Sculta:** https://github.com/wrong-nebula/sculta/blob/main/docs/reference/language-and-formats.md — exporta geometria, fatores PBR e UV; não preserva/exporta normal maps, mapas metálico-rugosidade/oclusão, skeletons, skinning ou animações em round trip GLB. Texturas base/emissivas importadas podem ser preservadas sob condições. Faça modelagem primeiro e acabamento, bake e rig depois; não reimporte o asset final no Sculta esperando preservar esses atributos. Guarde o original e regenere a partir da fonte paramétrica. Use lint/inspect e prévias para integridade geométrica; não confunda isso com qualidade artística. Consulte documentação da versão utilizada.
 
@@ -61,6 +61,31 @@ Construir biblioteca de peças em vez de gerar centenas de casas independentes e
 - Primeiro marco: com um único kit, gerar no mínimo 10 residências realmente distintas em silhueta, planta, pavimentos ou estrutura, incluindo casa térrea e sobrado. Reutilizar as mesmas famílias de componentes. Validar em terreno plano e inclinado. Depois expandir para tavernas, oficinas, estábulos, mercados, muralhas e arquitetura cultural.
 - Produção em escala: gerar offline quando possível; compor em runtime apenas quando exigido pela construção/simulação. Cache por seed, versão e parâmetros; não regenerar tudo por frame. Persistir IDs, estado e seed para reconstruir a mesma casa após save/load.
 - Construção no mundo: conectar obra, recursos físicos, ofícios, propriedade, manutenção e reparo às peças reais; alterações estruturais devem atualizar colisões e caminhos, não apenas aparência.
+
+### 5.1. Biblioteca central de assets 3D (ART-06)
+
+Criar uma biblioteca única, compartilhada entre todos os geradores, cenas, regiões e povos. Não gerar um modelo inteiramente novo para cada casa, árvore ou cenário quando um asset mestre, uma peça ou uma receita existente puder ser reutilizada. Consultar o catálogo antes de criar; acrescentar novos itens com identidade própria e manter versões anteriores quando necessárias à compatibilidade de saves.
+
+| Família | Conteúdo inicial previsto | Ferramentas principais |
+|---|---|---|
+| Árvores e flora | Espécies de árvores com diferentes silhuetas, copas, troncos, galhos, raízes, folhas, frutos; arbustos, grama e plantas. Variações de idade, altura e estação. | RootCause; Blender quando necessário; Hullyeah para tratamento; Godot para vento e ciclo de vida |
+| Geologia e natureza | Rochas, pedregulhos, penhascos, terrenos, margens e formas de rios; distribuição por biomas. | RootCause, Hullyeah, Godot |
+| Arquitetura modular | Paredes, janelas, portas, vigas, fundações, pisos, escadas, telhados, colunas, arcos e ornamentos. | Sculta, Hullyeah, Jolteon |
+| Mobiliário de interiores | Mesas, cadeiras, bancos, camas, armários, estantes, baús, prateleiras, lareiras e utensílios. Peças reutilizáveis (pés, tampos, tábuas, ferragens). | Sculta, Blender, Hullyeah |
+| Cenário urbano e rural | Muralhas, torres, fontes, pontes, cercas, caminhos, poços, bancas de mercado, barris, caixas, carroças e equipamentos de trabalho. | Sculta, RootCause, Hullyeah |
+| Materiais e acabamento | Pedra, madeira, musgo, reboco, metal, telhas, terra, tecido, vidro, água e cristal, com variações e mapas compartilhados. | Material Maker, Blender, Hullyeah, Godot |
+| Objetos articulados e animações | Portas, portões, rodas, mecanismos e, em etapa própria, rigs de personagens e fauna. | BoneDry, Blender, Godot |
+| Composições de cenário | Residências, tavernas, oficinas, florestas, praças, mercados e aldeias montadas com itens do catálogo. | Goal Planner, Sculta, RootCause, Jolteon, Godot |
+
+**Estrutura lógica proposta (adaptar ao layout existente após auditoria; não mover arquivos atuais sem necessidade):** biblioteca com catálogo de assets, fontes paramétricas/editáveis, modelos GLB finais, materiais/texturas, colisores, animações, variantes/estados, receitas de composição, prévias e registro de licenças. Separar recursos finais utilizados pela Godot das ferramentas de autoria e seus caches; não incluir executáveis de desenvolvimento no jogo distribuído sem necessidade.
+
+**Contrato de catálogo:** ID estável, nome, família, subcategoria, versão, caminho da fonte e do asset final, ferramenta/versão, seed quando aplicável, materiais, dimensões, pivô, sockets, colisão, interações, variantes, biomas/culturas compatíveis, licença, prévia a 45°, estado de aprovação e evidência de teste. Uma receita de cenário deve referenciar IDs/versionamento do catálogo, não copiar malhas e materiais a cada uso. Usar instâncias e cenas reutilizáveis da Godot, mantendo a possibilidade de editar individualmente cada instância.
+
+**Natureza viva (ART-07):** usar RootCause para obter espécies e variações de árvores e vegetação com características naturais reconhecíveis, não apenas recolorir a mesma árvore. Manter tronco, galhos, copa/folhas e raízes separados ou com metadados suficientes para vento, crescimento, mudança de estação, corte, queda, quebra de galhos e morte no sistema existente. Conectar idade e condição à simulação; uma troca de estágio visual não deve duplicar a identidade da árvore nem reiniciar sua vida. Prever diferentes portes, formas e biomas; nomes de espécies definitivos serão aprovados pelo proprietário. Marco inicial proposto: validar três espécies visualmente distintas, cada uma com variações de crescimento, antes de expandir em massa.
+
+**Reutilização de cenário (ART-08):** construir interiores e exteriores a partir das mesmas famílias de peças. Uma mesa, cadeira ou janela cadastrada deve poder aparecer em várias casas, tavernas e oficinas sem duplicação de fonte. Criar receitas de composição com regras de encaixe, espaço para circulação, função do cômodo, ocupação, cultura e terreno. O cenário final deve ter escala humana, continuidade visual e interação física compatível. Evitar objetos decorativos atravessando estruturas; portas, assentos e recipientes interativos devem conectar-se aos sistemas existentes quando aplicável.
+
+**Roteamento para qualquer IA:** arquitetura/móveis/objetos rígidos → Sculta; árvores/rochas/terreno/biomas → RootCause; reparo, UV, bake e colisores → Hullyeah quando necessário; rig/animação → BoneDry quando aplicável; prévia visual → Jolteon; encadeamento → Goal Planner; acabamento especializado → Blender/Material Maker; integração e simulação → Godot. A validação no jogo e o padrão visual da seção 1 são obrigatórios. Não executar todos os motores para toda peça.
 
 ## 6. Envelhecimento procedural (ART-04)
 
@@ -128,11 +153,11 @@ Separar evidência estática de teste executado; incluir versão Godot, cenário
 
 A1. Auditar assets atuais, referências, importação e ferramentas disponíveis; fixar identidade visual e contrato modular.
 A2. Montar pipeline de autoria reproduzível; testar Sculta → acabamento → GLB → Godot com um módulo. Validar ferramentas complementares individualmente.
-A3. Criar materiais mestres e kit arquitetônico inicial.
+A3. Criar catálogo central de assets, materiais mestres e kit arquitetônico inicial (ART-02/03/06).
 A4. Gerador de residência: dez variações reais, pavimentos e terreno.
 A5. Envelhecimento procedural, estados e persistência.
 A6. Pilotos finais de casa, muralha e fonte; testar em cena e obter aprovação visual.
-A7. Expandir por famílias de construções, povos e biomas; substituir assets antigos gradualmente.
+A7. Expandir biblioteca de mobiliário e cenário, vegetação com RootCause, famílias de construções, povos e biomas (ART-06/07/08); substituir assets antigos gradualmente.
 A8. Expandir pipeline para personagens, fauna, equipamentos e animações; integração com sistemas existentes.
 A9. Perfis gráficos e otimização com medição, sem destruir os assets mestres. Continuar auditoria de sistemas em paralelo quando autorizado.
 
@@ -146,5 +171,6 @@ Próxima etapa recomendada: A1. Não interpretar esta ordem como autorização p
 | 2026-12-12 | ART-01/02 | Sculta para geometria; complementos e materiais compartilhados; ferramentas candidatas dependem de validação. |
 | 2026-12-12 | ART-03/04 | Arquitetura modular procedural como prioridade, dez casas distintas com peças comuns; envelhecimento nova/envelhecida/abandonada. |
 | 2026-12-12 | ART-05 | Pilotos casa, muralha e fonte; aprovação artística e técnica antes de expansão. |
+| 2026-12-12 | ART-01/06/07/08 | Adoção do conjunto Sculta, Hullyeah, BoneDry, Jolteon, RootCause e Goal Planner para assets 3D; ampliar biblioteca central com árvores, flora, móveis, módulos e cenários reutilizáveis. Integração ainda a validar. |
 
 Para nova decisão: acrescentar data, ID, decisão aprovada e seção afetada; preservar o histórico. Para novo requisito, adicionar critérios verificáveis e status inicial. Este arquivo deve evoluir junto com o jogo.
