@@ -105,7 +105,7 @@ static func glyph(item: String) -> String:
 	match item:
 		"Madeira": return "wood"
 		"Tábua", "Tábuas", "Mesa de madeira", "Banco de madeira": return "board"
-		"Pedra", "Sal": return "stone"
+		"Pedra", "Sal", "Cristal": return "stone"
 		"Água": return "water"
 		"Erva", "Flor silvestre": return "leaf"
 		"Vara de pesca", "Lambari", "Traíra", "Sardinha", "Robalo": return "fish"
