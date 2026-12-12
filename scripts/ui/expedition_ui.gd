@@ -235,7 +235,10 @@ func add_vital(parent: VBoxContainer, symbol: String, title: String, color: Colo
 
 func update_vitals() -> void:
 	var state = game.survival
-	var amounts: Array[float] = [state.health, state.energy, game.stamina, state.food, state.hydration, state.sleep_reserve]
+	# Fase 12: montado, a barra de Folego mostra o folego da
+	# montaria (galope drena ele, nao o do jogador).
+	var folego: float = float(game.taming_state.get("mount_stamina", 100.0)) if game.is_mounted() else game.stamina
+	var amounts: Array[float] = [state.health, state.energy, folego, state.food, state.hydration, state.sleep_reserve]
 	for index in amounts.size():
 		var value := amounts[index]
 		vital_bars[index].value = value / 100.0
