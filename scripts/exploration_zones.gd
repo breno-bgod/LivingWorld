@@ -151,7 +151,7 @@ const POIS: Array[Dictionary] = [
 		"id": "gruta_fria", "kind": "cave", "region": "norte",
 		"name": "Boca da Gruta Fria", "offset": Vector2(60.0, -35.0),
 		"loot": {"Ferramentas": 1, "Pedra": 3},
-		"lore": "Uma boca escura na pedra do norte, soprando ar frio. Por enquanto só a entrada — o fundo fica para outra expedição.",
+		"lore": "Uma boca escura na pedra do norte, soprando ar frio. Dá para entrar (E/toque Pegar) — leve a tocha (T) e prepare-se para o covil de lobos e o Cristal do fundo.",
 	},
 ]
 
