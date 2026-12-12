@@ -107,7 +107,9 @@ func daily(h: Dictionary,day: int,rng: RandomNumberGenerator) -> void:
 				a.father=males[key]
 		# Fase 12: quem move o animal domado e o mundo (segue o
 		# jogador) — a rotina diaria nao o teleporta de volta.
-		if day%14==a.id%14 and not bool(a.get("tamed", false)): a.position=Habitat.point(h,rng,a.domestic)
+		# Fase 14: a fauna da gruta fica na gruta — a rotina diaria
+		# nao a teleporta para os sitios externos do habitat.
+		if day%14==a.id%14 and not bool(a.get("tamed", false)) and not bool(h.get("cave", false)): a.position=Habitat.point(h,rng,a.domestic)
 	for a in dead: remove(h,a,"natural")
 	for b in births:
 		add(h,b.kind,0,rng.randi_range(0,1),b.domestic,rng,day,b.mother,b.father)
