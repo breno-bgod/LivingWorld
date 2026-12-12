@@ -5,9 +5,45 @@ const Goals=preload("res://scripts/life/goals.gd")
 const Relationships=preload("res://scripts/life/relationships.gd")
 const Memory=preload("res://scripts/social_memory.gd")
 const Talk = preload("res://scripts/life/conversation.gd")
+const Races=preload("res://scripts/life/races.gd")
+const NameGenerator=preload("res://scripts/life/name_generator.gd")
+## Fase 13: chave de tribo para pesos de raça/sobrenome a partir da
+## vocação da região do continente (floresta -> elfo, pedra -> anão).
+static func tribe_key_for(region: Dictionary) -> String:
+	var specialty := String(region.get("specialty", "")).to_lower()
+	if specialty.contains("pedra") or specialty.contains("mina") or specialty.contains("ferro") or specialty.contains("montanha"):
+		return "montanha"
+	if specialty.contains("madeira") or specialty.contains("floresta") or specialty.contains("caça") or specialty.contains("caca"):
+		return "floresta"
+	if specialty.contains("peixe") or specialty.contains("pesca"):
+		return "praia"
+	if specialty.contains("comércio") or specialty.contains("comercio") or specialty.contains("estrada"):
+		return "areia"
+	return "central"
+
+
 static func create(region: Dictionary,age: float,sex: int,career: String,parents: Array,rng: RandomNumberGenerator,day: int) -> Dictionary:
 	var id: int=region.people.size()
-	var p: Dictionary={"id":id,"uid":region.id+":"+str(id),"name":region.names[id%region.names.size()]+" "+str(id+1),"age":age,"sex":sex,"career":career,"parents":parents.duplicate(),"partner":-1,"due":-1,"pregnancy_partner":-1,"last_birth":day-600,"alive":true,"money":0 if age==0.0 else 12,"health":100.0,"hunger":0.0,"happiness":70.0,"education":0.0,"ill":false,"home_slot":id%region.lots.size(),"task":"descanso","courtship":0,"candidate":-1,"goal":"Construir uma vida estável","goal_progress":0.0}
+	# Fase 13: raça por herança ou pela vocação da região; nome com
+	# sabor da raça e sem sufixo numérico (regra do Breno).
+	var tribe_key := tribe_key_for(region)
+	var race_id: String
+	if parents.is_empty():
+		race_id = Races.roll_for_region(rng, tribe_key)
+	else:
+		var parent_races: Array = []
+		for parent_id in parents:
+			if parent_id is int and parent_id >= 0 and parent_id < region.people.size():
+				parent_races.append(String(region.people[parent_id].get("race_id", "human")))
+		race_id = Races.inherit(rng, parent_races, tribe_key)
+	var full_name := NameGenerator.full_name_race(rng, tribe_key, race_id)
+	var name_tries := 0
+	while name_tries < 20 and region.people.any(func(other): return String(other.get("name", "")) == full_name):
+		full_name = NameGenerator.full_name_race(rng, tribe_key, race_id)
+		name_tries += 1
+	if region.people.any(func(other): return String(other.get("name", "")) == full_name):
+		full_name = NameGenerator.display_name(full_name, career)
+	var p: Dictionary={"id":id,"uid":region.id+":"+str(id),"name":full_name,"race_id":race_id,"age":age,"sex":sex,"career":career,"parents":parents.duplicate(),"partner":-1,"due":-1,"pregnancy_partner":-1,"last_birth":day-600,"alive":true,"money":0 if age==0.0 else 12,"health":100.0,"hunger":0.0,"happiness":70.0,"education":0.0,"ill":false,"home_slot":id%region.lots.size(),"task":"descanso","courtship":0,"candidate":-1,"goal":"Construir uma vida estável","goal_progress":0.0}
 	Profile.ensure(p,int(region.seed),day,region.id)
 	p.life.region_id=region.id
 	p.origin_region=region.id
