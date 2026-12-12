@@ -13,6 +13,7 @@ const LifeGoals=preload("res://scripts/life/goals.gd")
 const Chronicle=preload("res://scripts/life/chronicle.gd")
 const Teaching=preload("res://scripts/life/teaching.gd")
 const NameGenerator=preload("res://scripts/life/name_generator.gd")
+const Races=preload("res://scripts/life/races.gd")
 const Tiger=preload("res://scripts/ecosystem/tiger.gd")
 const DecisionFilter=preload("res://scripts/life/decision_filter.gd")
 const LifeRelationships=preload("res://scripts/life/relationships.gd")
@@ -157,19 +158,33 @@ func add_person(age: float,sex: int,career: String,parents: Array = []) -> void:
 		a.position = spot
 		var crowded := people.any(func(other): return other.alive and other.actor.position.distance_squared_to(spot)<1.2)
 		if not crowded: break
+	# Fase 13: raça do morador — filho herda de um dos pais; morador
+	# novo sorteia pela tribo (floresta elfo, montanha anão, centro
+	# misto). Definida antes do setup para o rig nascer com as
+	# proporções da raça.
+	var race_id: String
+	if parents.is_empty():
+		race_id = Races.roll_for_region(rng, tribe_key)
+	else:
+		var parent_races: Array = []
+		for parent_id in parents:
+			if parent_id is int and parent_id >= 0 and parent_id < people.size():
+				parent_races.append(String(people[parent_id].get("race_id", "human")))
+		race_id = Races.inherit(rng, parent_races, tribe_key)
+	a.race_id = race_id
 	a.setup(false,age,Color.from_hsv(rng.randf(),.43,.65),false)
 	# Fase 8 (Fase 1): nome + sobrenome gerados, sem sufixo numérico.
 	# Se o nome completo já existe na vila, tenta outro; em último
 	# caso diferencia pelo apelido da profissão, nunca por número.
-	var full_name: String=NameGenerator.full_name(rng,tribe_key)
+	var full_name: String=NameGenerator.full_name_race(rng,tribe_key,race_id)
 	var name_tries: int=0
 	while used_names.has(full_name) and name_tries<20:
-		full_name=NameGenerator.full_name(rng,tribe_key)
+		full_name=NameGenerator.full_name_race(rng,tribe_key,race_id)
 		name_tries+=1
 	if used_names.has(full_name):
 		full_name=NameGenerator.display_name(full_name,career)
 	used_names[full_name]=true
-	var p={"id":id,"name":full_name,"age":age,"sex":sex,"career":career,"alive":true,"partner":-1,"parents":parents,"due":-1,"last_birth":-600,"personality":rng.randf(),"vigor":rng.randf(),"education":0.,"hunger":0.,"thirst":0.,"energy":100.,"health":100.,"happiness":65.,"money":20.,"ill":false,"home":a.position,"actor":a,"target":{},"timer":0.,"task":"idle","memory":[],"goal":a.position}
+	var p={"id":id,"name":full_name,"race_id":race_id,"age":age,"sex":sex,"career":career,"alive":true,"partner":-1,"parents":parents,"due":-1,"last_birth":-600,"personality":rng.randf(),"vigor":rng.randf(),"education":0.,"hunger":0.,"thirst":0.,"energy":100.,"health":100.,"happiness":65.,"money":20.,"ill":false,"home":a.position,"actor":a,"target":{},"timer":0.,"task":"idle","memory":[],"goal":a.position}
 	if frontier != null:
 		p["camp"] = people[parents[0]].get("camp",0) if not parents.is_empty() else 0
 	life.register(p,life_seed,day)
@@ -775,7 +790,8 @@ func sync_visuals(observer: Vector3,radius: float,overview: bool) -> void:
 			if actor.visual_age_group != Actor.age_group(p.age):
 				actor.build_rig(p.age, p.id, p.sex)
 				actor.enable_wet_visual()
-			actor.rig.scale = Vector3.ONE * actor.size_factor
+			# Fase 13: rig primitivo com as proporções da raça.
+			actor.rig.scale = actor.race_scale()
 		if is_instance_valid(actor.rig):
 			actor.rig.visible = detailed
 	if vat_enabled and is_instance_valid(vat):
@@ -1109,6 +1125,8 @@ func restore_resident(person: Dictionary, appearance: Dictionary) -> void:
 		add_child(actor)
 		actor.position = appearance.position
 		actor.position.y = maxf(actor.position.y, terrain.height(actor.position.x, actor.position.z))
+		# Fase 13: morador restaurado mantém a raça do save.
+		actor.race_id = Races.race_of_person(person)
 		actor.setup(false,person.age,appearance.shirt,false)
 		actor.orient(appearance.facing)
 		actor.wetness = appearance.wetness
