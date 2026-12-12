@@ -2,6 +2,7 @@ extends VBoxContainer
 
 const Profile = preload("res://scripts/life/player_profile.gd")
 const Preview = preload("res://scripts/ui/character_preview.gd")
+const Races = preload("res://scripts/life/races.gd")
 signal completed(profile: Dictionary)
 
 var profile := Profile.blank()
@@ -11,6 +12,7 @@ var rank_buttons := {}
 var points_label: Label
 var summary: Label
 var origin_text: Label
+var race_text: Label
 var preview_panel: Preview
 var preview: Node3D:
 	get: return preview_panel.actor
@@ -36,6 +38,15 @@ func _ready() -> void:
 		profile.name = value
 		refresh())
 	row(identity, "Nome", name_input)
+	# Fase 13: escolha da raça antes da origem — muda proporções na
+	# prévia e os modificadores de corpo/conhecimento.
+	var race_labels: Array = []
+	for race_id in Races.IDS:
+		race_labels.append(Races.label_of(race_id))
+	option(identity, "Raça", "race", race_labels)
+	race_text = Label.new()
+	race_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	identity.add_child(race_text)
 	option(identity, "Origem", "origin", Profile.ORIGINS)
 	origin_text = Label.new()
 	origin_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -116,7 +127,7 @@ func option(parent: Control, caption: String, key: String, values: Array) -> voi
 	select.item_selected.connect(func(index: int):
 		profile[key] = index
 		refresh()
-		if key in ["body","cut","hair","skin","style","shirt"] and not preview_pending:
+		if key in ["race","body","cut","hair","skin","style","shirt"] and not preview_pending:
 			preview_pending = true
 			refresh_model.call_deferred())
 	row(parent, caption, select)
@@ -146,6 +157,7 @@ func refresh() -> void:
 	if not is_instance_valid(summary):
 		return
 	origin_text.text = Profile.ORIGIN_LINES[profile.origin]
+	race_text.text = Races.describe(Races.id_at(int(profile.get("race", 0))))
 	var points := remaining()
 	points_label.text = "%d pontos disponíveis · máximo de %d por habilidade" % [points,Profile.LIMIT]
 	for key in rank_labels:
@@ -153,7 +165,7 @@ func refresh() -> void:
 		rank_labels[key].text = str(rank)
 		rank_buttons[key][0].disabled = rank == 0
 		rank_buttons[key][1].disabled = rank == Profile.LIMIT or points == 0
-	summary.text = "%s · %s · %s" % [profile.name, Profile.ORIGINS[profile.origin],Profile.AMBITIONS[profile.ambition]]
+	summary.text = "%s · %s · %s · %s" % [profile.name, Races.label_of(Races.id_at(int(profile.get("race", 0)))), Profile.ORIGINS[profile.origin],Profile.AMBITIONS[profile.ambition]]
 
 func submit() -> void:
 	profile.name = profile.name.strip_edges()
