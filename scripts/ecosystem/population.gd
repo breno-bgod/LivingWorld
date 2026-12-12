@@ -84,6 +84,9 @@ func daily(h: Dictionary,day: int,rng: RandomNumberGenerator) -> void:
 			h.forage=maxf(0.0,float(h.forage)-feed*ration)
 			a.hunger=clampf(float(a.hunger)+9.0-21.0*ration,0,100)
 		else: a.hunger=minf(100.0,a.hunger+1.8)
+		# Fase 12: animal domado e cuidado pelo jogador — a fome
+		# nao passa do ponto de dano enquanto ele acompanha.
+		if bool(a.get("tamed", false)): a.hunger=minf(float(a.hunger),40.0)
 		a.health=clampf(a.health+(1.0 if a.hunger<45 else -2.0)-maxf(0.0,a.hunger-75.0)*.07,0,100)
 		if a.health<=0 or a.age>=info.life:
 			dead.append(a)
@@ -96,12 +99,15 @@ func daily(h: Dictionary,day: int,rng: RandomNumberGenerator) -> void:
 				births.append({"kind":a.kind,"domestic":a.domestic,"mother":a.id,"father":a.father})
 				counts[key]+=1
 			a.due=-1
-		if a.sex==1 and a.age>=info.adult and a.age<info.life*.75 and a.due<0 and a.health>65 and a.hunger<25 and males.has(key) and int(counts[key])<cap:
+		# Fase 12: domado nao reproduz nesta fase (criacao adiada).
+		if a.sex==1 and not bool(a.get("tamed", false)) and a.age>=info.adult and a.age<info.life*.75 and a.due<0 and a.health>65 and a.hunger<25 and males.has(key) and int(counts[key])<cap:
 			var density: float=float(counts[key])/float(cap)
 			if rng.randf()<float(info.chance)*(1.0-density):
 				a.due=day+int(info.gestation)
 				a.father=males[key]
-		if day%14==a.id%14: a.position=Habitat.point(h,rng,a.domestic)
+		# Fase 12: quem move o animal domado e o mundo (segue o
+		# jogador) — a rotina diaria nao o teleporta de volta.
+		if day%14==a.id%14 and not bool(a.get("tamed", false)): a.position=Habitat.point(h,rng,a.domestic)
 	for a in dead: remove(h,a,"natural")
 	for b in births:
 		add(h,b.kind,0,rng.randi_range(0,1),b.domestic,rng,day,b.mother,b.father)
