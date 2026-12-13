@@ -1,0 +1,2 @@
+# EXT-ARB-CLU-003 - esboco parametrico Sculta (estrutura). Fonte autoritativa: cluster_pinheiral.blend + build_a5_veg.py (organico = Blender primario, padroes §8).
+base = box(10.0, 10.0, 0.1, at=(0,0,0.05)) | mat("folha", color=(0.24,0.44,0.18), roughness=0.85)
