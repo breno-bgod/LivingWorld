@@ -1,0 +1,2 @@
+# EXT-VEG-PLA-002 - esboco parametrico Sculta (estrutura). Fonte autoritativa: planta_folhas_largas.blend + build_a5_veg.py (organico = Blender primario, padroes §8).
+base = box(0.6, 0.6, 0.1, at=(0,0,0.05)) | mat("folha_larga", color=(0.30,0.52,0.20), roughness=0.8)
