@@ -1,0 +1,2 @@
+# EXT-VEG-PLA-005 - esboco parametrico Sculta (estrutura). Fonte autoritativa: junco.blend + build_a5_veg.py (organico = Blender primario, padroes §8).
+base = box(0.5, 0.5, 0.1, at=(0,0,0.05)) | mat("folha_junco", color=(0.35,0.55,0.22), roughness=0.85)
