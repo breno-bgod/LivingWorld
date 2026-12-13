@@ -1,0 +1,77 @@
+{
+ "piece": "ext_cha_lad_002_praca",
+ "tris": 372,
+ "budget": 1200,
+ "within_budget": true,
+ "group_tris": {
+  "ladrilho_quebrado": 40,
+  "ladrilho_velho": 120,
+  "ladrilho_sujo": 40,
+  "ladrilho_mato": 40,
+  "ladrilho_novo": 80,
+  "fissura": 36,
+  "folha": 16
+ },
+ "dims_m": [
+  3.98,
+  3.98,
+  0.234
+ ],
+ "bake_size": 2048,
+ "bake_times_s": {
+  "normal": 54.8,
+  "ao": 240.0,
+  "diffuse": 64.0,
+  "emit_normal": 12.0,
+  "emit_rough": 12.1
+ },
+ "high_tris": 3900,
+ "glb_bytes": 8036596,
+ "occlusion": [
+  [
+   "MAT_LADRILHO-QUEBRADO",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-VELHO",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-SUJO",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-MATO",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-NOVO",
+   true,
+   true
+  ],
+  [
+   "MAT_FISSURA",
+   true,
+   true
+  ],
+  [
+   "MAT_FOLHA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 395.2,
+ "groups": [
+  "ladrilho_quebrado",
+  "ladrilho_velho",
+  "ladrilho_sujo",
+  "ladrilho_mato",
+  "ladrilho_novo",
+  "fissura",
+  "folha"
+ ]
+}

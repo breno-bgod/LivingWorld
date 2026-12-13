@@ -1,0 +1,56 @@
+{
+ "piece": "ext_cha_lad_001_velho",
+ "tris": 116,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "ladrilho_velho": 40,
+  "ladrilho_sujo": 20,
+  "ladrilho_quebrado": 20,
+  "fissura": 36
+ },
+ "dims_m": [
+  1.98,
+  1.98,
+  0.122
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 12.0,
+  "ao": 75.6,
+  "diffuse": 22.4,
+  "emit_normal": 5.0,
+  "emit_rough": 3.9
+ },
+ "high_tris": 1532,
+ "glb_bytes": 2019420,
+ "occlusion": [
+  [
+   "MAT_LADRILHO-VELHO",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-SUJO",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-QUEBRADO",
+   true,
+   true
+  ],
+  [
+   "MAT_FISSURA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 154.4,
+ "groups": [
+  "ladrilho_velho",
+  "ladrilho_sujo",
+  "ladrilho_quebrado",
+  "fissura"
+ ]
+}

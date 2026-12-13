@@ -1,0 +1,49 @@
+{
+ "piece": "ext_cha_lad_007_grama_1x05",
+ "tris": 52,
+ "budget": 90,
+ "within_budget": true,
+ "group_tris": {
+  "grama": 12,
+  "ladrilho_mato": 20,
+  "folha": 20
+ },
+ "dims_m": [
+  0.98,
+  0.74,
+  0.165
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.6,
+  "ao": 16.0,
+  "diffuse": 4.3,
+  "emit_normal": 0.7,
+  "emit_rough": 0.8
+ },
+ "high_tris": 52,
+ "glb_bytes": 698088,
+ "occlusion": [
+  [
+   "MAT_GRAMA",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-MATO",
+   true,
+   true
+  ],
+  [
+   "MAT_FOLHA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 26.6,
+ "groups": [
+  "grama",
+  "ladrilho_mato",
+  "folha"
+ ]
+}

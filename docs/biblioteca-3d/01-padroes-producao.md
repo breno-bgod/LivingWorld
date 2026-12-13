@@ -139,3 +139,24 @@ Persistência (idade/integridade por construção) é sistema da A5; na A3/A4 as
 - [ ] Leitura a 45° na câmera real: silhueta, materiais e detalhe legíveis; não lê como primitiva lisa nem colagem de estilos
 - [ ] Fontes editáveis + prévia + licença registradas
 - [ ] Variantes/estados declarados (ou "A definir" explícito)
+
+## 12. Adendo A4 — Regra de agrupamento (clustering) [decisão do proprietário, 2026-12-13]
+
+**Regra:** tudo o que pode ser agrupado, é agrupado. Peças individuais existem apenas quando há razão funcional (interação, uso, quebra, construção modular).
+
+### 12.1 Exterior
+- **Ladrilhos:** placas agrupadas (2×2 m e 4×4 m na grade) como peça única, com mistura de estados dentro da placa (estado dominante + minoria de outros; fissura/buraco como geometria na placa). Ruas/praças montam por placas; ladrilho 1×1 só como preenchimento/borda.
+- **Grama/mato:** patches (manchas de muitas lâminas/arbustos fundidos, alturas variadas), instanciados via MultiMesh como patches — nunca plantas individuais.
+- **Rochas decorativas:** conjuntos multi-pedra (grande + médias/pequenas, embutidas no solo com AO de contato assado para peso). Apenas a rocha **quebrável** (interação futura de mineração) permanece individual e é marcada como tal na ficha.
+- **Árvores:** hero individuais (corte futuro); clusters de volume já compostos (muitos troncos + copa fundida = um objeto).
+- **Abertura da vegetação:** grama e mato dobram/abrem caminho quando o personagem passa (shader de dobra por posição do "empurrador": ponta dobra mais, recuperação suave; vento como movimento secundário no mesmo shader). Contrato A5/A8: personagem/NPCs/animais escrevem posições de empurradores (array de uniforms no piloto; textura de dados se o nº crescer).
+
+### 12.2 Interiores e masmorras
+- **Cenário não-interativo = conjuntos agrupados (um objeto):** mesa de jantar + 6 cadeiras; prateleira cheia de garrafas/bebidas; canto inteiro de cozinha medieval (mesa + bancos + lareira/fogão antigo + prateleira + potes); conjuntos de masmorra (altar, cela, escombros, decoração).
+- **Itens pequenos utilizáveis = individuais:** frutas, comida, poções, ferramentas, itens coletáveis (loot) — colocados **sobre** os conjuntos agrupados via sockets `prop-mount` declarados nos tampos/prateleiras.
+- **Mobiliário interativo = individual** com seu contrato de interação (cama para dormir, baú para abrir, cadeira para sentar se um dia houver). Sem interatividade → agrupado.
+- **Colisão:** um colisor simplificado por conjunto (ou poucas caixas), nunca por peça.
+- **Direção de estilo:** cozinha medieval/antiga (lareira, fogão a lenha antigo) conforme direção do proprietário.
+
+### 12.3 Efeito em números
+O agrupamento deve aparecer medido na cena de medição de cada etapa: instâncias e draw calls antes/depois (placas × ladrilhos soltos; patches × tufos; conjuntos × peças de cenário). Inventários de kit contam **conjuntos/patches** como componentes, com as peças individuais funcionais listadas à parte.

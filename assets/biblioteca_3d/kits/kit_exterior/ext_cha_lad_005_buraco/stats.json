@@ -1,0 +1,49 @@
+{
+ "piece": "ext_cha_lad_005_buraco",
+ "tris": 88,
+ "budget": 100,
+ "within_budget": true,
+ "group_tris": {
+  "ladrilho_quebrado": 40,
+  "ladrilho_velho": 20,
+  "terra": 28
+ },
+ "dims_m": [
+  0.985,
+  0.986,
+  0.108
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.2,
+  "ao": 13.2,
+  "diffuse": 3.8,
+  "emit_normal": 0.7,
+  "emit_rough": 0.6
+ },
+ "high_tris": 88,
+ "glb_bytes": 688160,
+ "occlusion": [
+  [
+   "MAT_LADRILHO-QUEBRADO",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-VELHO",
+   true,
+   true
+  ],
+  [
+   "MAT_TERRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 22.2,
+ "groups": [
+  "ladrilho_quebrado",
+  "ladrilho_velho",
+  "terra"
+ ]
+}

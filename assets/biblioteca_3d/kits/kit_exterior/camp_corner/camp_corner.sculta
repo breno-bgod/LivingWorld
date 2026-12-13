@@ -1,0 +1,2 @@
+# EXT-DEC-CAM-001 - esboco parametrico Sculta (estrutura/bloco). Peca organica/agrupada: fonte autoritativa e o .blend + script build_veg.py (Blender primario, padroes de producao §8; Sculta mantida como registro estrutural).
+base = box(1.0, 1.0, 0.1, at=(0,0,0.05)) | mat("folha", color=(0.30,0.48,0.20), roughness=0.85)

@@ -1,0 +1,35 @@
+{
+ "piece": "ext_cha_lad_008_meiofio",
+ "tris": 68,
+ "budget": 120,
+ "within_budget": true,
+ "group_tris": {
+  "pedra": 68
+ },
+ "dims_m": [
+  2.0,
+  0.25,
+  0.19
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 4.5,
+  "ao": 27.1,
+  "diffuse": 7.2,
+  "emit_normal": 1.6,
+  "emit_rough": 1.5
+ },
+ "high_tris": 68,
+ "glb_bytes": 758216,
+ "occlusion": [
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 42.9,
+ "groups": [
+  "pedra"
+ ]
+}

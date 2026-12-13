@@ -1,0 +1,4 @@
+# ext_cha_lad_008_meiofio — fonte parametrica Sculta (Olime Road A4, Kit Exterior / chao)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Slab clusterizado: ladrilhos de 1 m com juntas modeladas (vao 0,02 + painel rebaixado).
+guia = box(2.0, 0.25, 0.19, at=(0,0,0.095)) | bevel(top_rim, 0.02) | cut(box(0.018, 0.27, 0.03, at=(-0.5,0,0.195))) | cut(box(0.018, 0.27, 0.03, at=(0,0,0.195))) | cut(box(0.018, 0.27, 0.03, at=(0.5,0,0.195))) | mat("pedra", color=(0.6,0.6,0.62), roughness=0.9) | unwrap()

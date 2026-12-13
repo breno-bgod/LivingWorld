@@ -1,0 +1,56 @@
+{
+ "piece": "ext_cha_lad_001_quebrado",
+ "tris": 210,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "ladrilho_quebrado": 76,
+  "ladrilho_velho": 20,
+  "fissura": 60,
+  "terra": 54
+ },
+ "dims_m": [
+  1.984,
+  1.983,
+  0.122
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 10.3,
+  "ao": 63.4,
+  "diffuse": 16.9,
+  "emit_normal": 3.1,
+  "emit_rough": 2.9
+ },
+ "high_tris": 2098,
+ "glb_bytes": 2838484,
+ "occlusion": [
+  [
+   "MAT_LADRILHO-QUEBRADO",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-VELHO",
+   true,
+   true
+  ],
+  [
+   "MAT_FISSURA",
+   true,
+   true
+  ],
+  [
+   "MAT_TERRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 121.5,
+ "groups": [
+  "ladrilho_quebrado",
+  "ladrilho_velho",
+  "fissura",
+  "terra"
+ ]
+}

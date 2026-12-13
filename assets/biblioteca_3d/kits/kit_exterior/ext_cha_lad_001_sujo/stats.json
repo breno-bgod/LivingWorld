@@ -1,0 +1,56 @@
+{
+ "piece": "ext_cha_lad_001_sujo",
+ "tris": 90,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "ladrilho_sujo": 40,
+  "ladrilho_velho": 20,
+  "ladrilho_mato": 20,
+  "folha": 10
+ },
+ "dims_m": [
+  1.98,
+  1.98,
+  0.227
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 9.9,
+  "ao": 65.9,
+  "diffuse": 17.3,
+  "emit_normal": 2.9,
+  "emit_rough": 2.9
+ },
+ "high_tris": 90,
+ "glb_bytes": 1877400,
+ "occlusion": [
+  [
+   "MAT_LADRILHO-SUJO",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-VELHO",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-MATO",
+   true,
+   true
+  ],
+  [
+   "MAT_FOLHA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 122.3,
+ "groups": [
+  "ladrilho_sujo",
+  "ladrilho_velho",
+  "ladrilho_mato",
+  "folha"
+ ]
+}

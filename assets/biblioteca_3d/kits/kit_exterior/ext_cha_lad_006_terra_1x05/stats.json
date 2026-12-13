@@ -1,0 +1,42 @@
+{
+ "piece": "ext_cha_lad_006_terra_1x05",
+ "tris": 56,
+ "budget": 90,
+ "within_budget": true,
+ "group_tris": {
+  "terra": 36,
+  "ladrilho_sujo": 20
+ },
+ "dims_m": [
+  0.983,
+  0.992,
+  0.12
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.1,
+  "ao": 13.4,
+  "diffuse": 3.5,
+  "emit_normal": 0.6,
+  "emit_rough": 0.7
+ },
+ "high_tris": 74,
+ "glb_bytes": 646308,
+ "occlusion": [
+  [
+   "MAT_TERRA",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-SUJO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 27.7,
+ "groups": [
+  "terra",
+  "ladrilho_sujo"
+ ]
+}

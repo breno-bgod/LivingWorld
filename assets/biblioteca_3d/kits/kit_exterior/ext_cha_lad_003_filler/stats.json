@@ -1,0 +1,35 @@
+{
+ "piece": "ext_cha_lad_003_filler",
+ "tris": 20,
+ "budget": 120,
+ "within_budget": true,
+ "group_tris": {
+  "ladrilho_velho": 20
+ },
+ "dims_m": [
+  0.98,
+  0.98,
+  0.12
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 1.8,
+  "ao": 11.2,
+  "diffuse": 2.8,
+  "emit_normal": 0.5,
+  "emit_rough": 0.5
+ },
+ "high_tris": 20,
+ "glb_bytes": 297164,
+ "occlusion": [
+  [
+   "MAT_LADRILHO-VELHO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 18.2,
+ "groups": [
+  "ladrilho_velho"
+ ]
+}

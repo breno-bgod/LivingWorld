@@ -1,23 +1,24 @@
-[gd_resource type="StandardMaterial3D" load_steps=5 format=3]
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/biblioteca_3d/materiais/pedra/pedra_albedo.png" id="1"]
-[ext_resource type="Texture2D" path="res://assets/biblioteca_3d/materiais/pedra/pedra_normal.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/biblioteca_3d/materiais/pedra/pedra_roughness.png" id="3"]
+[ext_resource type="Shader" path="res://assets/biblioteca_3d/anime_toon.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/biblioteca_3d/materiais/pedra/pedra_albedo.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/biblioteca_3d/materiais/pedra/pedra_normal.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/biblioteca_3d/materiais/pedra/pedra_ao.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/biblioteca_3d/materiais/pedra/pedra_roughness.png" id="5"]
 
 [resource]
 resource_name = "MAT-PEDRA"
-albedo_texture = ExtResource("1")
-texture_repeat = 1
-metallic = 0.00
-roughness = 1.00
-roughness_texture = ExtResource("3")
-normal_enabled = true
-normal_texture = ExtResource("2")
-normal_scale = 1.00
-ao_enabled = true
-ao_texture = ExtResource("4")
-ao_light_affect = 0.6
-uv1_triplanar = true
-uv1_world_triplanar = true
-uv1_scale = Vector3(0.5, 0.5, 0.5)
+shader = ExtResource("1")
+shader_parameter/albedo_tex = ExtResource("2")
+shader_parameter/normal_tex = ExtResource("3")
+shader_parameter/ao_tex = ExtResource("4")
+shader_parameter/rough_tex = ExtResource("5")
+shader_parameter/albedo_tint = Color(1.04, 1.0, 0.96, 1)
+shader_parameter/use_triplanar = true
+shader_parameter/triplanar_scale = 0.5
+shader_parameter/normal_strength = 0.45
+shader_parameter/ao_strength = 0.5
+shader_parameter/roughness_flat = 0.9
+shader_parameter/metallic_amount = 0.0
+shader_parameter/shadow_tint = Color(0.54, 0.48, 0.44, 1)
+shader_parameter/top_light_strength = 0.1

@@ -1,0 +1,2 @@
+# EXT-GEO-ROC-001 - esboco Sculta. Fonte autoritativa: rocha_grande.blend + build_veg.py.
+pedra = sphere(1.0) | move(0,0,0.62) | mat("rocha", color=(0.55,0.53,0.50), roughness=0.95) | unwrap()

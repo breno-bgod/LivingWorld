@@ -1,0 +1,42 @@
+{
+ "piece": "ext_cha_lad_001_novo",
+ "tris": 80,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "ladrilho_novo": 60,
+  "ladrilho_velho": 20
+ },
+ "dims_m": [
+  1.98,
+  1.98,
+  0.12
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 14.8,
+  "ao": 88.1,
+  "diffuse": 23.9,
+  "emit_normal": 4.3,
+  "emit_rough": 3.9
+ },
+ "high_tris": 80,
+ "glb_bytes": 1868088,
+ "occlusion": [
+  [
+   "MAT_LADRILHO-NOVO",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-VELHO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 161.7,
+ "groups": [
+  "ladrilho_novo",
+  "ladrilho_velho"
+ ]
+}

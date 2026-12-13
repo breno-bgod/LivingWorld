@@ -1,0 +1,6 @@
+# ext_cha_lad_007_grama_2x05 — fonte parametrica Sculta (Olime Road A4, Kit Exterior / chao)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Slab clusterizado: ladrilhos de 1 m com juntas modeladas (vao 0,02 + painel rebaixado).
+tile_00 = box(0.98, 0.48, 0.112, at=(-0.5,-0.25,0.056)) | inset(top, 0.07, depth=0.008) | bevel(top_rim, 0.012) | mat("ladrilho_mato", color=(0.55,0.57,0.48), roughness=0.92) | unwrap()
+tile_10 = box(0.98, 0.48, 0.112, at=(0.5,-0.25,0.056)) | inset(top, 0.07, depth=0.008) | bevel(top_rim, 0.012) | mat("ladrilho_velho", color=(0.62,0.59,0.54), roughness=0.92) | unwrap()
+faixa_grama = box(1.98, 0.22, 0.03, at=(0,0.14,0.015)) | mat("grama", color=(0.35,0.52,0.26), roughness=1.0) | unwrap()

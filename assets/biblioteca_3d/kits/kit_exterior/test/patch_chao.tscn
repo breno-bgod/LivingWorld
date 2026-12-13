@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://a4patchchao1"]
+
+[ext_resource type="Script" path="res://assets/biblioteca_3d/kits/kit_exterior/test/patch_chao.gd" id="1"]
+
+[node name="PatchChao" type="Node3D"]
+script = ExtResource("1")
