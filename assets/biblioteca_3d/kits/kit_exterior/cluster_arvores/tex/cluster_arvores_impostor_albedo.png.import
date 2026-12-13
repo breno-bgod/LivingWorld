@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bjp30nb8wu7u0"
-path="res://.godot/imported/cluster_arvores_impostor_albedo.png-dec414808710b05b8785013c26152c88.ctex"
+path.s3tc="res://.godot/imported/cluster_arvores_impostor_albedo.png-dec414808710b05b8785013c26152c88.s3tc.ctex"
+path.etc2="res://.godot/imported/cluster_arvores_impostor_albedo.png-dec414808710b05b8785013c26152c88.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/cluster_arvores/tex/cluster_arvores_impostor_albedo.png"
-dest_files=["res://.godot/imported/cluster_arvores_impostor_albedo.png-dec414808710b05b8785013c26152c88.ctex"]
+dest_files=["res://.godot/imported/cluster_arvores_impostor_albedo.png-dec414808710b05b8785013c26152c88.s3tc.ctex", "res://.godot/imported/cluster_arvores_impostor_albedo.png-dec414808710b05b8785013c26152c88.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

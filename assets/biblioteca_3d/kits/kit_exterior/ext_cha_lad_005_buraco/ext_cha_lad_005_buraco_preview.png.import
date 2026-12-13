@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://xh41xgiqnfwo"
-path="res://.godot/imported/ext_cha_lad_005_buraco_preview.png-fa1f77131d80f8725388204fd4b1debe.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_005_buraco_preview.png-fa1f77131d80f8725388204fd4b1debe.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_005_buraco_preview.png-fa1f77131d80f8725388204fd4b1debe.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_005_buraco/ext_cha_lad_005_buraco_preview.png"
-dest_files=["res://.godot/imported/ext_cha_lad_005_buraco_preview.png-fa1f77131d80f8725388204fd4b1debe.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_005_buraco_preview.png-fa1f77131d80f8725388204fd4b1debe.s3tc.ctex", "res://.godot/imported/ext_cha_lad_005_buraco_preview.png-fa1f77131d80f8725388204fd4b1debe.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

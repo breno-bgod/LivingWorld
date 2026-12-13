@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3ad7vludw1vl"
-path="res://.godot/imported/flores_patch_flores_casca_ao.png-c52c2e765cdd127e4598ab46882162da.ctex"
+path.s3tc="res://.godot/imported/flores_patch_flores_casca_ao.png-c52c2e765cdd127e4598ab46882162da.s3tc.ctex"
+path.etc2="res://.godot/imported/flores_patch_flores_casca_ao.png-c52c2e765cdd127e4598ab46882162da.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bfdaf790e8c98d576fb469ffb853c42c"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/flores_patch/flores_patch_flores_casca_ao.png"
-dest_files=["res://.godot/imported/flores_patch_flores_casca_ao.png-c52c2e765cdd127e4598ab46882162da.ctex"]
+dest_files=["res://.godot/imported/flores_patch_flores_casca_ao.png-c52c2e765cdd127e4598ab46882162da.s3tc.ctex", "res://.godot/imported/flores_patch_flores_casca_ao.png-c52c2e765cdd127e4598ab46882162da.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

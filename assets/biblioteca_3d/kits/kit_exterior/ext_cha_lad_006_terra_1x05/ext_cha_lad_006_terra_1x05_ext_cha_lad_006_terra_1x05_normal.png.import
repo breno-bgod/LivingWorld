@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cniotiyauwf8b"
-path="res://.godot/imported/ext_cha_lad_006_terra_1x05_ext_cha_lad_006_terra_1x05_normal.png-70a01a28552b0268bd0da0f44c1fe297.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_006_terra_1x05_ext_cha_lad_006_terra_1x05_normal.png-70a01a28552b0268bd0da0f44c1fe297.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_006_terra_1x05_ext_cha_lad_006_terra_1x05_normal.png-70a01a28552b0268bd0da0f44c1fe297.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "95e32bc1bc197ccfc0907ff1a9e9c9a6"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_006_terra_1x05/ext_cha_lad_006_terra_1x05_ext_cha_lad_006_terra_1x05_normal.png"
-dest_files=["res://.godot/imported/ext_cha_lad_006_terra_1x05_ext_cha_lad_006_terra_1x05_normal.png-70a01a28552b0268bd0da0f44c1fe297.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_006_terra_1x05_ext_cha_lad_006_terra_1x05_normal.png-70a01a28552b0268bd0da0f44c1fe297.s3tc.ctex", "res://.godot/imported/ext_cha_lad_006_terra_1x05_ext_cha_lad_006_terra_1x05_normal.png-70a01a28552b0268bd0da0f44c1fe297.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

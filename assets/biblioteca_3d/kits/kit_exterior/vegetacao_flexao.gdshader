@@ -43,8 +43,10 @@ uniform float tip_light : hint_range(0.0, 1.0) = 0.35;
 
 varying float v_bend;
 varying float v_hf;
+varying vec4 v_tint;
 
 void vertex() {
+	v_tint = COLOR;
 	vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float hf = clamp(VERTEX.y / bend_height_ref, 0.0, 1.0);
 	float hf2 = hf * hf;
@@ -74,7 +76,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 alb = texture(albedo_tex, UV) * albedo_tint;
+	vec4 alb = texture(albedo_tex, UV) * albedo_tint * v_tint;
 	if (alpha_scissor > 0.001 && alb.a < alpha_scissor) discard;
 	// pontas puxam p/ amarelo-verde (camada de luz da copa/grama anime)
 	alb.rgb = mix(alb.rgb, alb.rgb * vec3(1.18, 1.22, 0.82), v_hf * tip_light);

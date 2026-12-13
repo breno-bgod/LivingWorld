@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2swqrltemhyl"
-path="res://.godot/imported/samambaia_grupo_samambaia_fronda_albedo.png-63d96a2fa848a183b43b7837daefb993.ctex"
+path.s3tc="res://.godot/imported/samambaia_grupo_samambaia_fronda_albedo.png-63d96a2fa848a183b43b7837daefb993.s3tc.ctex"
+path.etc2="res://.godot/imported/samambaia_grupo_samambaia_fronda_albedo.png-63d96a2fa848a183b43b7837daefb993.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "840b17aaf7fa48d851dad84aa887ce6a"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/samambaia_grupo/samambaia_grupo_samambaia_fronda_albedo.png"
-dest_files=["res://.godot/imported/samambaia_grupo_samambaia_fronda_albedo.png-63d96a2fa848a183b43b7837daefb993.ctex"]
+dest_files=["res://.godot/imported/samambaia_grupo_samambaia_fronda_albedo.png-63d96a2fa848a183b43b7837daefb993.s3tc.ctex", "res://.godot/imported/samambaia_grupo_samambaia_fronda_albedo.png-63d96a2fa848a183b43b7837daefb993.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

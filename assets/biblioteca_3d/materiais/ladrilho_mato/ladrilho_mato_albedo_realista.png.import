@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://763tyku2sj3t"
-path="res://.godot/imported/ladrilho_mato_albedo_realista.png-4acc405a6e936369176cb05d53fe693a.ctex"
+path.s3tc="res://.godot/imported/ladrilho_mato_albedo_realista.png-4acc405a6e936369176cb05d53fe693a.s3tc.ctex"
+path.etc2="res://.godot/imported/ladrilho_mato_albedo_realista.png-4acc405a6e936369176cb05d53fe693a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/materiais/ladrilho_mato/ladrilho_mato_albedo_realista.png"
-dest_files=["res://.godot/imported/ladrilho_mato_albedo_realista.png-4acc405a6e936369176cb05d53fe693a.ctex"]
+dest_files=["res://.godot/imported/ladrilho_mato_albedo_realista.png-4acc405a6e936369176cb05d53fe693a.s3tc.ctex", "res://.godot/imported/ladrilho_mato_albedo_realista.png-4acc405a6e936369176cb05d53fe693a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

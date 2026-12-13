@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bl8j8tvrd6ep7"
-path="res://.godot/imported/ext_cha_lad_003_half_occlusion_ao.png-a83d2c662eb07e24b4f69e9d58b8a99a.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_003_half_occlusion_ao.png-a83d2c662eb07e24b4f69e9d58b8a99a.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_003_half_occlusion_ao.png-a83d2c662eb07e24b4f69e9d58b8a99a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a1e8d518acc3821d36d89cbdd20c85a7"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_003_half/ext_cha_lad_003_half_occlusion_ao.png"
-dest_files=["res://.godot/imported/ext_cha_lad_003_half_occlusion_ao.png-a83d2c662eb07e24b4f69e9d58b8a99a.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_003_half_occlusion_ao.png-a83d2c662eb07e24b4f69e9d58b8a99a.s3tc.ctex", "res://.godot/imported/ext_cha_lad_003_half_occlusion_ao.png-a83d2c662eb07e24b4f69e9d58b8a99a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

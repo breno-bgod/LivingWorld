@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dk0hrsbft01vs"
-path="res://.godot/imported/grama_patch_1x1_grama_lamina_ao.png-6cca19e40b874e5742456c4d3a69c131.ctex"
+path.s3tc="res://.godot/imported/grama_patch_1x1_grama_lamina_ao.png-6cca19e40b874e5742456c4d3a69c131.s3tc.ctex"
+path.etc2="res://.godot/imported/grama_patch_1x1_grama_lamina_ao.png-6cca19e40b874e5742456c4d3a69c131.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a826ffd46b9bdcc9ea69369d39e09ee0"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/grama_patch_1x1/grama_patch_1x1_grama_lamina_ao.png"
-dest_files=["res://.godot/imported/grama_patch_1x1_grama_lamina_ao.png-6cca19e40b874e5742456c4d3a69c131.ctex"]
+dest_files=["res://.godot/imported/grama_patch_1x1_grama_lamina_ao.png-6cca19e40b874e5742456c4d3a69c131.s3tc.ctex", "res://.godot/imported/grama_patch_1x1_grama_lamina_ao.png-6cca19e40b874e5742456c4d3a69c131.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

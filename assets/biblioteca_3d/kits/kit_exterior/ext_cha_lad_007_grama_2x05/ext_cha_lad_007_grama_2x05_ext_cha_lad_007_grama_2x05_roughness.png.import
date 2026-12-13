@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0gxtdkg6s20a"
-path="res://.godot/imported/ext_cha_lad_007_grama_2x05_ext_cha_lad_007_grama_2x05_roughness.png-4e7b29f3f48ae03720e4757ea7ae0c10.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_007_grama_2x05_ext_cha_lad_007_grama_2x05_roughness.png-4e7b29f3f48ae03720e4757ea7ae0c10.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_007_grama_2x05_ext_cha_lad_007_grama_2x05_roughness.png-4e7b29f3f48ae03720e4757ea7ae0c10.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "095d2d42fe71bf21c6345b5cd7f672e6"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_007_grama_2x05/ext_cha_lad_007_grama_2x05_ext_cha_lad_007_grama_2x05_roughness.png"
-dest_files=["res://.godot/imported/ext_cha_lad_007_grama_2x05_ext_cha_lad_007_grama_2x05_roughness.png-4e7b29f3f48ae03720e4757ea7ae0c10.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_007_grama_2x05_ext_cha_lad_007_grama_2x05_roughness.png-4e7b29f3f48ae03720e4757ea7ae0c10.s3tc.ctex", "res://.godot/imported/ext_cha_lad_007_grama_2x05_ext_cha_lad_007_grama_2x05_roughness.png-4e7b29f3f48ae03720e4757ea7ae0c10.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

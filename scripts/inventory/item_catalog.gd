@@ -35,6 +35,8 @@ const FURNITURE := {
 	"Baú de madeira": Vector3(.88, .62, .66),
 }
 const RECIPES := {
+	# A5: kindling tier — bundle four gravetos into one Madeira.
+	"Madeira": {"needs":{"Graveto":4}},
 	"Cama de madeira": {"needs":{"Madeira":4,"Erva":2}},
 	"Barco de pesca": {"needs":{"Madeira":12,"Erva":3}},
 	"Machado de lenhador": {"needs":{"Madeira":2,"Pedra":1}},
@@ -103,7 +105,7 @@ static func glyph(item: String) -> String:
 	if slot in GARMENT_SLOTS:
 		return "wear_"+slot
 	match item:
-		"Madeira": return "wood"
+		"Madeira", "Graveto": return "wood"
 		"Tábua", "Tábuas", "Mesa de madeira", "Banco de madeira": return "board"
 		"Pedra", "Sal", "Cristal": return "stone"
 		"Água": return "water"

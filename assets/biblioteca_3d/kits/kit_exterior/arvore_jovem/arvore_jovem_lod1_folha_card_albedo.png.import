@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvo2eqvo6g8eq"
-path="res://.godot/imported/arvore_jovem_lod1_folha_card_albedo.png-a567144fd6438115db3ba1f11325c55d.ctex"
+path.s3tc="res://.godot/imported/arvore_jovem_lod1_folha_card_albedo.png-a567144fd6438115db3ba1f11325c55d.s3tc.ctex"
+path.etc2="res://.godot/imported/arvore_jovem_lod1_folha_card_albedo.png-a567144fd6438115db3ba1f11325c55d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9d7ea4030ed4273bd9ba75526d4399d3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arvore_jovem/arvore_jovem_lod1_folha_card_albedo.png"
-dest_files=["res://.godot/imported/arvore_jovem_lod1_folha_card_albedo.png-a567144fd6438115db3ba1f11325c55d.ctex"]
+dest_files=["res://.godot/imported/arvore_jovem_lod1_folha_card_albedo.png-a567144fd6438115db3ba1f11325c55d.s3tc.ctex", "res://.godot/imported/arvore_jovem_lod1_folha_card_albedo.png-a567144fd6438115db3ba1f11325c55d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

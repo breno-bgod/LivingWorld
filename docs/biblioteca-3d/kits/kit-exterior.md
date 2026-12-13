@@ -166,3 +166,28 @@ Checklist do kit (ART-09): zonas inventariadas ✓ (árvores/clusters/vegetaçã
 2. **Tom da grama**: verde BOTW vivo (atual) × verde mais seco/realista do VIS-01 — o mestre atual pende ao vivo; ajustar é troca de parâmetros, não de geometria.
 3. **Densidade de floresta**: clusters até que distância do caminho o jogador pode chegar antes de virar hero tree (fronteira acessível) — afeta gameplay (corte/caça).
 4. **Rua de ladrilho × terra batida** por tipo de assentamento (capital rica = ladrilho; vila pobre = terra) — liga ao mapeamento de capitais da U1.
+
+## 9. Integração A5 (executada) e contrato de colheita de árvores
+
+### 9.1 O que a A5 ligou no mundo real
+
+- **Chão anime**: `shaders/terrain_anime.gdshader` + splat-atlas 2048² (2 px/m, tiles de 256²/setor gerados sob demanda dos campos — bioma/altura/profundidade/caminhos/pads; determinístico, nunca salvo). Sistemas dinâmicos preservados com os mesmos uniforms: margem viva por profundidade, tráfego de pés, chuva/poças, neve, sombra de nuvem, AO de contato.
+- **Árvores**: records de `trees.gd` inalterados; apresentação por espécie/bioma (largas=hero, frutífera, pinheiro em montanha/espécie 2, salgueiro em margem, jovem por altura, seca p/ mortas). LOD0 <38 m, LOD1 além; copa com fade perto do jogador; vento pelo pivô de copa legado.
+- **Clusters**: `scripts/forest_clusters.gd` — colocação determinística por seed (máscaras: bioma/cobertura, água, caminhos, vila, inclinação, troncos/lotes), LOD0/1/impostor por distância, colisores cilíndricos nos troncos (floresta atravessável; desvio documentado do perímetro fechado da A3).
+- **Grama**: patches do kit via MultiMesh (anel próximo 1×1+alta, anel distante 2×2), densidade alvo 0,25 patches/m² (equivalente aos 400 do piloto); pushers = jogador + até 7 NPCs + fantasmas de trilha (recuperação com rastro).
+- **Flora**: visuais do kit por espécie de coleta (contratos `Rock`/`RockCollision`/`Fruit`/metas preservados) + decoração não-coletável por bioma (mato, rochas, cogumelos, folhas secas, troncos).
+- **Vila**: `scripts/village_paving.gd` — praça 5×5 (centro novo → borda gasta), avenida e travessas em slabs com estados por idade, bordas terra/grama comidas, meio-fios; topo ~2 cm sobre o heightfield.
+- **PNGs aposentados**: os 50 de vegetação/madeira removidos com loaders mortos (`illustrated_wood.gd`, cards); restam 140 building/mod para a etapa Kit Casa.
+
+### 9.2 Contrato de colheita (pedido do proprietário, 2026-12-13)
+
+Estados da árvore (record + apresentação, compatível com save — campos novos `chops`, `notch_side`, `log_segments` com defaults):
+
+`alive → (entalhe progressivo) → falling → fallen → processed (toco) → decayed/regrowth`
+
+- **Entalhe**: cada golpe de machado (`forest.chop`) aprofunda um entalhe visível no lado do golpe: disco de madeira fresca (claro) + cunha escura crescendo com a fração de golpes, com partículas de lascas. Golpes necessários: 3–6 por altura. **Timing p/ A6/A8 (animação do personagem)**: o entalhe aparece no frame de contato do machado; a ação do jogador distribui os golpes ao longo da duração da ação; NPCs golpeiam a cada ~4 s.
+- **Queda**: rotação em torno da base, longe do lenhador, ~1,4 s com ease-in, tremor de copa crescente, explosão de folhas/poeira no impacto e assentamento curto do tronco (squash).
+- **Tronco caído**: `tronco_caido_hero` colhível em 5 trechos (+2 Madeira/golpe p/ jogador; NPCs encolhem o tronco visualmente e recolhem os 10 ao fim — economia preservada). `take_log` mantém o contrato (10 de uma vez num tronco fresco).
+- **Toco**: `toco_hero` com topo de corte fresco; hook de regeneração no ecossistema (toco vivo pode brotar muda após ~120 dias).
+- **Gravetos**: props coletáveis (`galho_quebrado_a/b/c`) + dispersão decorativa sob árvores; recurso próprio **Graveto** (tier de lenha miúda abaixo de Madeira); 4 gravetos → 1 Madeira na bancada.
+- **Pilha de madeira**: `pilha_madeira` com 3 níveis (`pilha_nivel1/2/3`) ligada ao estoque real: depósito da vila (por `society.timber`) e canteiros de obra (por `site.delivered/site.wood`).

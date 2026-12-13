@@ -53,6 +53,8 @@ const WindField = preload("res://scripts/wind_field.gd")
 const WeatherCycle = preload("res://scripts/weather_cycle.gd")
 const SkyCycle = preload("res://scripts/sky_cycle.gd")
 const Flora = preload("res://scripts/flora.gd")
+const ForestClusters = preload("res://scripts/forest_clusters.gd")
+const VillagePaving = preload("res://scripts/village_paving.gd")
 const AquaticPlants = preload("res://scripts/aquatic_plants.gd")
 const Cascade = preload("res://scripts/cascade.gd")
 const FloatingDebris = preload("res://scripts/floating_debris.gd")
@@ -131,6 +133,8 @@ var outline_material: ShaderMaterial
 var ground_cover := GroundCover.new()
 var wind := WindField.new()
 var flora := Flora.new()
+var forest_clusters := ForestClusters.new()
+var village_paving := VillagePaving.new()
 var clock = 420.0
 var day = 0
 var world_time = 0.0
@@ -182,6 +186,7 @@ var running = false
 var body_actions=preload("res://scripts/animation/body_actions.gd").new()
 var action = ""
 var action_timer = 0.0
+var action_hits = 0
 var action_target: Dictionary = {}
 var bag: Dictionary = {}
 # Fase 9: progresso das 5 missões iniciais (quests.gd, guardado no save).
@@ -408,6 +413,11 @@ func _ready() -> void:
 	update_camera(1.)
 	add_child(ground_cover)
 	ground_cover.setup(terrain,seed_value)
+	# A5: forest volume clusters + village tile paving (derived, unsaved).
+	add_child(forest_clusters)
+	forest_clusters.setup(terrain,forest,seed_value,scenery_occupies)
+	add_child(village_paving)
+	village_paving.setup(terrain,seed_value)
 	update_fog(0.0,true)
 	update_atmosphere()
 	reflection=WaterReflection.new()
@@ -802,10 +812,24 @@ func _physics_process(dt: float) -> void:
 		terrain.record_foot_traffic(old, player.position)
 	terrain.traffic.tick(dt, sim_dt)
 	ground_cover.update_motion(old,player.position,world_time,wind.velocity)
+	# A5 bend pushers: player + up to 7 nearest NPC actors.
+	var pusher_npcs: Array = []
+	for person in society.people:
+		if not person.get("alive", false): continue
+		var actor: Node3D = person.get("actor")
+		if actor == null or not is_instance_valid(actor): continue
+		var d2 := actor.position.distance_squared_to(player.position)
+		if d2 < 900.0: pusher_npcs.append([d2, actor.position])
+	pusher_npcs.sort_custom(func(a, b) -> bool: return a[0] < b[0])
+	var npc_pos: Array = []
+	for entry in pusher_npcs.slice(0, 7): npc_pos.append(entry[1])
+	ground_cover.set_pushers(player.position, npc_pos)
+	flora.set_pushers(player.position, npc_pos)
 	flora.update_motion(player.position,wind.velocity,world_time)
 	mass_metrics.record("environment",Time.get_ticks_usec()-stage_start)
 	stage_start=Time.get_ticks_usec()
 	forest.update_visible(player.position)
+	forest_clusters.refresh(player.position,camera_overview)
 	building_district.refresh(player.position,detail_radius,camera_overview)
 	mass_metrics.record("streaming",Time.get_ticks_usec()-stage_start)
 	stage_start=Time.get_ticks_usec()
@@ -853,7 +877,8 @@ func _physics_process(dt: float) -> void:
 	if canopy_dt>0.0:
 		processing_manager.begin_lane("canopy",1,0)
 		processing_manager.take("canopy")
-		forest.apply_wind(canopy_dt,wind.velocity)
+		forest.apply_wind(canopy_dt,wind.velocity,player.position)
+		forest_clusters.update_fade(player.position)
 		processing_manager.end_lane("canopy")
 	ground_cover.refresh(player.position,camera_overview,forest.season)
 	leaf_drift.simulate(dt,sim_dt,world_time,storm,rain_amount,forest.season,player.position,leaf_mode,camera_overview,detail_radius)
@@ -1977,14 +2002,17 @@ func begin_action(kind: String) -> void:
 	var point: Vector3 = candidate.point
 	player.orient(point - player.position)
 	if candidate.get("fallen", false):
-		var collected: int = forest.take_log(candidate.target)
+		# A5: the fallen trunk is harvested in segments (+2 Madeira per hit,
+		# trunk visibly shrinks; the stump remains at the end).
+		var collected: int = forest.chop_log(candidate.target, player.position)
 		action_target = {}
 		action = ""
 		player.activity = "idle"
 		bag["Madeira"] = int(bag.get("Madeira", 0)) + collected
 		if collected > 0:
 			record_practice("field")
-		status.text = "+%d Madeira" % collected
+		var seg_left := int(candidate.target.get("log_segments", 0))
+		status.text = "+%d Madeira · tronco: %d trechos" % [collected, seg_left] if seg_left > 0 else "+%d Madeira · restou o toco" % collected
 		return
 	# Fase 9: recolher a carcaça com E é imediato, como o tronco caído.
 	if candidate.get("loot", false):
@@ -1995,6 +2023,7 @@ func begin_action(kind: String) -> void:
 		return
 	action_target = candidate.target
 	action_timer = action_duration(kind, action_target)
+	action_hits = int(action_target.get("chops", 0)) if kind == "chop" else 0
 	action = kind
 	player.action_phase = 0.0
 	player.activity = kind
@@ -2288,13 +2317,25 @@ func update_action(dt: float) -> void:
 		status.text="Ação interrompida pela água."
 		return
 	action_timer-=dt
+	# A5: axe hits land during the chop action — each hit deepens the
+	# visible notch (forest.chop); the last hit fells the tree.
+	if action=="chop" and action_target.get("state","") == "alive":
+		var needed: int = forest.chops_needed(action_target)
+		var duration := action_duration(action, action_target)
+		var progress := clampf(1.0 - action_timer/maxf(duration, .01), 0.0, 1.0)
+		while action_hits < needed-1 and progress >= float(action_hits+1)/float(needed):
+			forest.chop(action_target, player.position)
+			action_hits += 1
 	if action_timer>0: return
 	if action=="chop":
 		if action_target.get("state","") == "alive":
-			forest.cut(action_target,player.position)
-			record_practice("craft")
-			status.text="Árvore cortada."
-			record_quest("chop")
+			var result: Dictionary = forest.chop(action_target,player.position)
+			if result.get("felled", false):
+				record_practice("craft")
+				status.text="Árvore cortada."
+				record_quest("chop")
+			else:
+				status.text="O entalhe aprofunda (%d/%d)." % [int(result.get("chops",0)), int(result.get("needed",0))]
 	elif action=="fish":
 		var species: String=fish_ecology.catch_at(action_target.get("water",Vector2(player.position.x,player.position.z)))
 		if species!="":

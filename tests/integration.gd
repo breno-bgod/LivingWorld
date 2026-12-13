@@ -44,7 +44,9 @@ func run() -> void:
 			styled+=1
 			count+=1
 			if cleaned.get_data()!=img.get_data(): changed+=1
-	check(count==190,"all 190 PNGs")
+	# A5: the 50 retired vegetation PNGs were removed (Kit Exterior 3D
+	# substitutes); 140 building/modular PNGs remain for the Kit Casa stage.
+	check(count==140,"all 140 remaining PNGs")
 	print("ASSET AUDIT: ",count," processed, ",changed," changed in memory, ",styled," pixel styled")
 	check(Buildings.ENTRIES.size()==58,"58 buildings")
 	check(Parts.entries().size()==82,"82 modular parts")

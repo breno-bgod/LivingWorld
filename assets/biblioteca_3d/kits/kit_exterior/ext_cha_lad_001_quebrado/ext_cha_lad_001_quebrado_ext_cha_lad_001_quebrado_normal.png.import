@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmhbe7fwjlmtv"
-path="res://.godot/imported/ext_cha_lad_001_quebrado_ext_cha_lad_001_quebrado_normal.png-756ac05cf8efc0b81e865806e5c267e6.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_001_quebrado_ext_cha_lad_001_quebrado_normal.png-756ac05cf8efc0b81e865806e5c267e6.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_001_quebrado_ext_cha_lad_001_quebrado_normal.png-756ac05cf8efc0b81e865806e5c267e6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "18f91ceab2d62f1681d64ae907cfcb06"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_001_quebrado/ext_cha_lad_001_quebrado_ext_cha_lad_001_quebrado_normal.png"
-dest_files=["res://.godot/imported/ext_cha_lad_001_quebrado_ext_cha_lad_001_quebrado_normal.png-756ac05cf8efc0b81e865806e5c267e6.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_001_quebrado_ext_cha_lad_001_quebrado_normal.png-756ac05cf8efc0b81e865806e5c267e6.s3tc.ctex", "res://.godot/imported/ext_cha_lad_001_quebrado_ext_cha_lad_001_quebrado_normal.png-756ac05cf8efc0b81e865806e5c267e6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

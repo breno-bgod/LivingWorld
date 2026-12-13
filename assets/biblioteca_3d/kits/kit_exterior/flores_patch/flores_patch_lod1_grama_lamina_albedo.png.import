@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dm7umvou2qfih"
-path="res://.godot/imported/flores_patch_lod1_grama_lamina_albedo.png-951a650a8d9d3a075741a7f0a3492fe2.ctex"
+path.s3tc="res://.godot/imported/flores_patch_lod1_grama_lamina_albedo.png-951a650a8d9d3a075741a7f0a3492fe2.s3tc.ctex"
+path.etc2="res://.godot/imported/flores_patch_lod1_grama_lamina_albedo.png-951a650a8d9d3a075741a7f0a3492fe2.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cbbcc00ef4e87f5906389d5164e644ca"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/flores_patch/flores_patch_lod1_grama_lamina_albedo.png"
-dest_files=["res://.godot/imported/flores_patch_lod1_grama_lamina_albedo.png-951a650a8d9d3a075741a7f0a3492fe2.ctex"]
+dest_files=["res://.godot/imported/flores_patch_lod1_grama_lamina_albedo.png-951a650a8d9d3a075741a7f0a3492fe2.s3tc.ctex", "res://.godot/imported/flores_patch_lod1_grama_lamina_albedo.png-951a650a8d9d3a075741a7f0a3492fe2.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

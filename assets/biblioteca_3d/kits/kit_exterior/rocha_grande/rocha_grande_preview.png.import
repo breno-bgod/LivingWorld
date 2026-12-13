@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://emn0rxocgakw"
-path="res://.godot/imported/rocha_grande_preview.png-acd1a4b8e45999067bc5c0e8e3519e34.ctex"
+path.s3tc="res://.godot/imported/rocha_grande_preview.png-acd1a4b8e45999067bc5c0e8e3519e34.s3tc.ctex"
+path.etc2="res://.godot/imported/rocha_grande_preview.png-acd1a4b8e45999067bc5c0e8e3519e34.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/rocha_grande/rocha_grande_preview.png"
-dest_files=["res://.godot/imported/rocha_grande_preview.png-acd1a4b8e45999067bc5c0e8e3519e34.ctex"]
+dest_files=["res://.godot/imported/rocha_grande_preview.png-acd1a4b8e45999067bc5c0e8e3519e34.s3tc.ctex", "res://.godot/imported/rocha_grande_preview.png-acd1a4b8e45999067bc5c0e8e3519e34.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

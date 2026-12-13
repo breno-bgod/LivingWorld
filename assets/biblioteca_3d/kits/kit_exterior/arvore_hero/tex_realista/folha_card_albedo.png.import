@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dv52omwbr21kf"
-path="res://.godot/imported/folha_card_albedo.png-503159bb4925b653da835e2bbbfa18af.ctex"
+path.s3tc="res://.godot/imported/folha_card_albedo.png-503159bb4925b653da835e2bbbfa18af.s3tc.ctex"
+path.etc2="res://.godot/imported/folha_card_albedo.png-503159bb4925b653da835e2bbbfa18af.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arvore_hero/tex_realista/folha_card_albedo.png"
-dest_files=["res://.godot/imported/folha_card_albedo.png-503159bb4925b653da835e2bbbfa18af.ctex"]
+dest_files=["res://.godot/imported/folha_card_albedo.png-503159bb4925b653da835e2bbbfa18af.s3tc.ctex", "res://.godot/imported/folha_card_albedo.png-503159bb4925b653da835e2bbbfa18af.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

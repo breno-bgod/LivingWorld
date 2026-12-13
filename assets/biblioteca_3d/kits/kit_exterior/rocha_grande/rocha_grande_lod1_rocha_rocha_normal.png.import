@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://du1vbf0rhw0q2"
-path="res://.godot/imported/rocha_grande_lod1_rocha_rocha_normal.png-a8b085faa4bad25a9fde38dff0aa08ce.ctex"
+path.s3tc="res://.godot/imported/rocha_grande_lod1_rocha_rocha_normal.png-a8b085faa4bad25a9fde38dff0aa08ce.s3tc.ctex"
+path.etc2="res://.godot/imported/rocha_grande_lod1_rocha_rocha_normal.png-a8b085faa4bad25a9fde38dff0aa08ce.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "51478640c5d0067e31a3aca38671897c"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/rocha_grande/rocha_grande_lod1_rocha_rocha_normal.png"
-dest_files=["res://.godot/imported/rocha_grande_lod1_rocha_rocha_normal.png-a8b085faa4bad25a9fde38dff0aa08ce.ctex"]
+dest_files=["res://.godot/imported/rocha_grande_lod1_rocha_rocha_normal.png-a8b085faa4bad25a9fde38dff0aa08ce.s3tc.ctex", "res://.godot/imported/rocha_grande_lod1_rocha_rocha_normal.png-a8b085faa4bad25a9fde38dff0aa08ce.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

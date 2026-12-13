@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmeiphs8uuj2b"
-path="res://.godot/imported/tronco_caido_set_musgo_lod1_tronco_set_casca_musgo_ao.png-23363b6bc9e8995ec9e561463aff588b.ctex"
+path.s3tc="res://.godot/imported/tronco_caido_set_musgo_lod1_tronco_set_casca_musgo_ao.png-23363b6bc9e8995ec9e561463aff588b.s3tc.ctex"
+path.etc2="res://.godot/imported/tronco_caido_set_musgo_lod1_tronco_set_casca_musgo_ao.png-23363b6bc9e8995ec9e561463aff588b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a9e6424b099561c2c11dc02b0e1854c8"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/tronco_caido_set_musgo/tronco_caido_set_musgo_lod1_tronco_set_casca_musgo_ao.png"
-dest_files=["res://.godot/imported/tronco_caido_set_musgo_lod1_tronco_set_casca_musgo_ao.png-23363b6bc9e8995ec9e561463aff588b.ctex"]
+dest_files=["res://.godot/imported/tronco_caido_set_musgo_lod1_tronco_set_casca_musgo_ao.png-23363b6bc9e8995ec9e561463aff588b.s3tc.ctex", "res://.godot/imported/tronco_caido_set_musgo_lod1_tronco_set_casca_musgo_ao.png-23363b6bc9e8995ec9e561463aff588b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

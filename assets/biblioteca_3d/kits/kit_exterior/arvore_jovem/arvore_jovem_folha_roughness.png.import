@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cc431jjfi8a2i"
-path="res://.godot/imported/arvore_jovem_folha_roughness.png-21c05cab6144205ae76289cbc7f05279.ctex"
+path.s3tc="res://.godot/imported/arvore_jovem_folha_roughness.png-21c05cab6144205ae76289cbc7f05279.s3tc.ctex"
+path.etc2="res://.godot/imported/arvore_jovem_folha_roughness.png-21c05cab6144205ae76289cbc7f05279.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9f1b667c65fbf365fa40f820004339de"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arvore_jovem/arvore_jovem_folha_roughness.png"
-dest_files=["res://.godot/imported/arvore_jovem_folha_roughness.png-21c05cab6144205ae76289cbc7f05279.ctex"]
+dest_files=["res://.godot/imported/arvore_jovem_folha_roughness.png-21c05cab6144205ae76289cbc7f05279.s3tc.ctex", "res://.godot/imported/arvore_jovem_folha_roughness.png-21c05cab6144205ae76289cbc7f05279.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

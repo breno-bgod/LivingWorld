@@ -17,6 +17,10 @@ const Races=preload("res://scripts/life/races.gd")
 const Tiger=preload("res://scripts/ecosystem/tiger.gd")
 const DecisionFilter=preload("res://scripts/life/decision_filter.gd")
 const LifeRelationships=preload("res://scripts/life/relationships.gd")
+const AnimeMateriais = preload("res://assets/biblioteca_3d/anime_materiais.gd")
+# A5: wood-pile depots (pilha de madeira) visualize timber stock.
+var depot_pile: Node3D
+var depot_pile_level := -1
 var life:=LifeEngine.new()
 const FamilyEngine=preload("res://scripts/family/engine.gd")
 const Childhood=preload("res://scripts/family/childhood.gd")
@@ -616,6 +620,7 @@ func simulate(dt: float,hour: float, observer: Vector3 = Vector3(INF,0,INF), sto
 	if first_deferred>=0: life.execution_cursor=first_deferred
 	virtual_execution=false
 	finish_site()
+	update_wood_piles()
 	economy.sync_visuals()
 
 func act(person: Dictionary, dt: float, observer: Vector3, sawyer: int) -> float:
@@ -946,14 +951,19 @@ func wood_work(p: Dictionary, dt: float) -> float:
 	else:
 		point.y += .12
 	actor.set_work_pose(point, p.timer, 20.0 if standing else 4.0)
-	if target.state=="alive" and p.timer>=20.0:
-		forest.cut(target,actor.position)
+	if target.state=="alive" and p.timer>=4.0:
+		# A5: each axe hit deepens the visible notch; the tree falls when
+		# the notch completes (3-6 hits by height, ~12-24 s of work).
+		forest.chop(target,actor.position)
 		p.timer = 0.0
-	elif target.state=="fallen" and p.timer>=4.0:
-		p.cargo = forest.take_log(target)
-		actor.set_carrying(p.cargo>0)
-		p.target = {}
-		p.timer = 0.0
+	elif target.state=="fallen":
+		# The trunk visibly shrinks while the NPC gathers it.
+		forest.set_log_progress(target, clampf(p.timer/4.0, 0.0, 1.0))
+		if p.timer>=4.0:
+			p.cargo = forest.take_log(target)
+			actor.set_carrying(p.cargo>0)
+			p.target = {}
+			p.timer = 0.0
 	return 0.0
 
 func haul_timber(p: Dictionary, dt: float) -> float:
@@ -970,6 +980,49 @@ func haul_timber(p: Dictionary, dt: float) -> float:
 	p.cargo = 0
 	actor.set_carrying(false)
 	return 0.0
+
+func make_wood_pile() -> Node3D:
+	var path := "res://assets/biblioteca_3d/kits/kit_exterior/pilha_madeira/pilha_madeira.glb"
+	if not ResourceLoader.exists(path): return null
+	var pile := (load(path) as PackedScene).instantiate() as Node3D
+	AnimeMateriais.apply(pile)
+	for mi_v in pile.find_children("*", "MeshInstance3D", true, false):
+		(mi_v as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return pile
+
+func set_pile_level(pile: Node3D, level: int) -> void:
+	if pile == null: return
+	pile.visible = level > 0
+	for i in range(1, 4):
+		var mesh := pile.find_child("pilha_nivel%d" % i, true, false) as Node3D
+		if mesh != null: mesh.visible = i == level
+
+func update_wood_piles() -> void:
+	# Depot pile mirrors the village timber stock (NPCs haul logs here).
+	var want := 0
+	if timber >= 20: want = 3
+	elif timber >= 8: want = 2
+	elif timber >= 1: want = 1
+	if want != depot_pile_level:
+		depot_pile_level = want
+		if depot_pile == null and want > 0:
+			depot_pile = make_wood_pile()
+			if depot_pile != null:
+				var at: Vector3 = economy.depot_position + Vector3(1.96, 0, 0)
+				at.y = terrain.height(at.x, at.z)
+				depot_pile.position = at
+				add_child(depot_pile)
+		set_pile_level(depot_pile, want)
+	# Site piles mirror delivered material at each construction site.
+	for site in sites:
+		if not site.has("pile") or site.pile == null: continue
+		var ratio := float(site.delivered)/maxf(float(site.wood), 1.0)
+		var level := 0
+		if site.phase >= 3: level = 0
+		elif ratio >= .75: level = 3
+		elif ratio >= .4: level = 2
+		elif ratio > 0.0: level = 1
+		set_pile_level(site.pile, level)
 
 func queue_work(position: Vector3, variant: int, owned: bool, wood: int) -> void:
 	var house := add_house_at(position,0.0,variant,true)
@@ -989,6 +1042,14 @@ func register_site(house: Node3D, site: Dictionary) -> void:
 	stack.name = "DeliveredBoards"
 	house.add_child(stack)
 	var footprint: Vector2 = house.get_meta("footprint")
+	# A5: log pile depot beside the boards stack, fill = delivered stock.
+	var pile := make_wood_pile()
+	if pile != null:
+		house.add_child(pile)
+		pile.position = Vector3(-(footprint.x*.5+1.7), 0, -1.4)
+		pile.position.y = terrain.height(pile.global_position.x, pile.global_position.z)-house.position.y
+		pile.visible = false
+	site.pile = pile
 	stack.position = Vector3(footprint.x*.5+1.05,-.05,1.85)
 	stack.position.y = terrain.height(stack.global_position.x,stack.global_position.z)-house.position.y
 	for i in site.wood:

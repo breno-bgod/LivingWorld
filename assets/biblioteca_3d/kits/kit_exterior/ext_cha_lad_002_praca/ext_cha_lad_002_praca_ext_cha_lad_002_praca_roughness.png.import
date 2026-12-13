@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1ks5dexcyilt"
-path="res://.godot/imported/ext_cha_lad_002_praca_ext_cha_lad_002_praca_roughness.png-aff3530c9b8bfb7384666db90874d830.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_002_praca_ext_cha_lad_002_praca_roughness.png-aff3530c9b8bfb7384666db90874d830.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_002_praca_ext_cha_lad_002_praca_roughness.png-aff3530c9b8bfb7384666db90874d830.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9210c588f9fc0829901223080abefb63"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_002_praca/ext_cha_lad_002_praca_ext_cha_lad_002_praca_roughness.png"
-dest_files=["res://.godot/imported/ext_cha_lad_002_praca_ext_cha_lad_002_praca_roughness.png-aff3530c9b8bfb7384666db90874d830.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_002_praca_ext_cha_lad_002_praca_roughness.png-aff3530c9b8bfb7384666db90874d830.s3tc.ctex", "res://.godot/imported/ext_cha_lad_002_praca_ext_cha_lad_002_praca_roughness.png-aff3530c9b8bfb7384666db90874d830.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -1,0 +1,35 @@
+{
+ "piece": "ext_cha_lad_009_degrau",
+ "tris": 80,
+ "budget": 140,
+ "within_budget": true,
+ "group_tris": {
+  "ladrilho_velho": 80
+ },
+ "dims_m": [
+  1.98,
+  0.62,
+  0.186
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 10.6,
+  "ao": 70.5,
+  "diffuse": 18.1,
+  "emit_normal": 2.7,
+  "emit_rough": 2.8
+ },
+ "high_tris": 80,
+ "glb_bytes": 1692244,
+ "occlusion": [
+  [
+   "MAT_LADRILHO-VELHO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 122.1,
+ "groups": [
+  "ladrilho_velho"
+ ]
+}

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0j63vkkiyi5p"
-path="res://.godot/imported/ext_cha_lad_007_grama_1x05_ext_cha_lad_007_grama_1x05_albedo.png-2ab5adb84f83a3bee232949b9d207d65.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_007_grama_1x05_ext_cha_lad_007_grama_1x05_albedo.png-2ab5adb84f83a3bee232949b9d207d65.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_007_grama_1x05_ext_cha_lad_007_grama_1x05_albedo.png-2ab5adb84f83a3bee232949b9d207d65.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f6f176a24c842306b9f12bdd5e91c2c4"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_007_grama_1x05/ext_cha_lad_007_grama_1x05_ext_cha_lad_007_grama_1x05_albedo.png"
-dest_files=["res://.godot/imported/ext_cha_lad_007_grama_1x05_ext_cha_lad_007_grama_1x05_albedo.png-2ab5adb84f83a3bee232949b9d207d65.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_007_grama_1x05_ext_cha_lad_007_grama_1x05_albedo.png-2ab5adb84f83a3bee232949b9d207d65.s3tc.ctex", "res://.godot/imported/ext_cha_lad_007_grama_1x05_ext_cha_lad_007_grama_1x05_albedo.png-2ab5adb84f83a3bee232949b9d207d65.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

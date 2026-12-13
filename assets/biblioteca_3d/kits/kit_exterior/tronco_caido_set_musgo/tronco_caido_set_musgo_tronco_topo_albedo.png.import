@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cuw86nh3ju26e"
-path="res://.godot/imported/tronco_caido_set_musgo_tronco_topo_albedo.png-968dfe0073c0de93df3b558bbca16078.ctex"
+path.s3tc="res://.godot/imported/tronco_caido_set_musgo_tronco_topo_albedo.png-968dfe0073c0de93df3b558bbca16078.s3tc.ctex"
+path.etc2="res://.godot/imported/tronco_caido_set_musgo_tronco_topo_albedo.png-968dfe0073c0de93df3b558bbca16078.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4fa95e5fc43bd6176954314239d6aa7d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/tronco_caido_set_musgo/tronco_caido_set_musgo_tronco_topo_albedo.png"
-dest_files=["res://.godot/imported/tronco_caido_set_musgo_tronco_topo_albedo.png-968dfe0073c0de93df3b558bbca16078.ctex"]
+dest_files=["res://.godot/imported/tronco_caido_set_musgo_tronco_topo_albedo.png-968dfe0073c0de93df3b558bbca16078.s3tc.ctex", "res://.godot/imported/tronco_caido_set_musgo_tronco_topo_albedo.png-968dfe0073c0de93df3b558bbca16078.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

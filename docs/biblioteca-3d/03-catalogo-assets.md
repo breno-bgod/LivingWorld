@@ -60,10 +60,12 @@ Decisão do proprietário (2026-12-13): **não usar mais**; substituir por objet
 | `building_*` casas/edifícios da vila (58 modelos) | `illustrated_buildings.gd` ← `society.gd` | Kit Casa (apresentação das casas) | A5 (após piloto A4/A6) |
 | `building_castle_keep/royal` e demais castelos | idem + distrito | Kit Castelo (muralha/torre v2 modularizadas + keep novo) | A6/A7 |
 | `mod_*` peças ilustradas (82) | `modular_parts.gd`, catálogo/distrito | Peças do Kit Casa/Mercado no distrito-vitrine | A5/A7 |
-| Vegetação ilustrada (bush/herb/crown) | `illustrated_vegetation.gd`, `illustrated_wood.gd` | Vegetação própria (RootCause/biblioteca) | A7 |
+| Vegetação ilustrada (bush/herb/crown/branch/dead/log/stump/wood_pile — 50 PNGs) | `illustrated_vegetation.gd`, `illustrated_wood.gd` | Vegetação própria Kit Exterior (A5) | **REMOVIDO na A5** (substitutos validados; loaders de card apagados) |
 | Texturas da pasta | idem | Materiais mestres MAT-* | A3 (prontos) / A5 |
 
 Sequência de remoção (registrada na A2): substituir apresentação (A4–A6) → vegetação/kits (A7) → remover loaders (`illustrated_*.gd`, IDs `mod_*` sem uso) e a pasta `assets/vegetation_local/` em branch com suíte verde e diff revisado. Até lá: placeholder local apenas, fora de qualquer build comercial.
+
+**Execução A5 (2026-12-13):** os 50 PNGs de vegetação/madeira e os loaders mortos (`illustrated_wood.gd`, cards de `illustrated_vegetation.gd`, shader) foram removidos após a integração do Kit Exterior (árvores/clusters/grama/flora/pilhas no mundo real, suíte verde). Restam 140 PNGs `building_*`/`mod_*` + `illustrated_vegetation.art()` apenas para previews de catálogo/distrito, até os substitutos do Kit Casa (A6/A7). Teste de integração atualizado: 140 PNGs.
 
 ## 4. Regras de manutenção do catálogo
 

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://t7kju4x1y2gv"
-path="res://.godot/imported/arvore_hero_lod1_casca_albedo.png-072d38e7fafc35d2aa525c0189120283.ctex"
+path.s3tc="res://.godot/imported/arvore_hero_lod1_casca_albedo.png-072d38e7fafc35d2aa525c0189120283.s3tc.ctex"
+path.etc2="res://.godot/imported/arvore_hero_lod1_casca_albedo.png-072d38e7fafc35d2aa525c0189120283.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a9871652b14ff9f415c2d8450e63c830"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arvore_hero/arvore_hero_lod1_casca_albedo.png"
-dest_files=["res://.godot/imported/arvore_hero_lod1_casca_albedo.png-072d38e7fafc35d2aa525c0189120283.ctex"]
+dest_files=["res://.godot/imported/arvore_hero_lod1_casca_albedo.png-072d38e7fafc35d2aa525c0189120283.s3tc.ctex", "res://.godot/imported/arvore_hero_lod1_casca_albedo.png-072d38e7fafc35d2aa525c0189120283.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -4,6 +4,8 @@ const WeatherCycle = preload("res://scripts/weather_cycle.gd")
 const Geo = preload("res://scripts/geometry.gd")
 const CrownShader = preload("res://shaders/tree_crown.gdshader")
 const SurfaceSupport = preload("res://scripts/surface_support.gd")
+const AnimeMateriais = preload("res://assets/biblioteca_3d/anime_materiais.gd")
+const KITDIR := "res://assets/biblioteca_3d/kits/kit_exterior/"
 const CELL_SIZE := 7
 const FRUITS = {
 	"Morango silvestre": [0, 5, Color("#dc3144")],
@@ -24,6 +26,10 @@ var plant_meshes: Dictionary = {}
 var bush_meshes: Dictionary = {}
 var bush_materials: Dictionary = {}
 var occupied_ground: Callable
+var kit_scenes: Dictionary = {}
+var kit_sizes: Dictionary = {}
+var flex_materials: Array = []
+var flex_by_key: Dictionary = {}
 
 func setup(ground: Node3D, village: Vector3, seed_number: int, houses: Array, occupied: Callable = Callable()) -> void:
 	terrain = ground
@@ -153,6 +159,79 @@ func choose_kind(p: Vector2, roll: float) -> String:
 	if roll>.72: return "Flor silvestre"
 	return "Erva" if roll>.22 else "Pedra"
 
+# --- A5 Kit Exterior flora ---------------------------------------------------
+func kit_scene(asset: String) -> PackedScene:
+	if kit_scenes.has(asset): return kit_scenes[asset]
+	var path := KITDIR+asset+"/"+asset+".glb"
+	var scene: PackedScene = load(path) if ResourceLoader.exists(path) else null
+	kit_scenes[asset] = scene
+	return scene
+
+func kit_native_size(asset: String) -> Vector3:
+	if kit_sizes.has(asset): return kit_sizes[asset]
+	var size := Vector3.ONE
+	var scene := kit_scene(asset)
+	if scene != null:
+		var probe := scene.instantiate() as Node3D
+		add_child(probe)
+		var merged := AABB()
+		var first := true
+		for mi in probe.find_children("*", "MeshInstance3D", true, false):
+			var box: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+			merged = box if first else merged.merge(box)
+			first = false
+		if not first: size = merged.size
+		probe.queue_free()
+	kit_sizes[asset] = size
+	return size
+
+func kit_flex_material(src_mat: Material, strength: float, height_ref: float, tint: Color) -> ShaderMaterial:
+	var key := "%s|%.2f|%.2f|%s" % [str(src_mat.get_instance_id()) if src_mat else "null", strength, height_ref, tint.to_html()]
+	if flex_by_key.has(key): return flex_by_key[key]
+	var m := ShaderMaterial.new()
+	m.shader = load(KITDIR + "vegetacao_flexao.gdshader")
+	var scissor := 0.0
+	if src_mat is StandardMaterial3D:
+		var sm := src_mat as StandardMaterial3D
+		if sm.albedo_texture: m.set_shader_parameter("albedo_tex", sm.albedo_texture)
+		if sm.normal_texture: m.set_shader_parameter("normal_tex", sm.normal_texture)
+		if sm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or sm.alpha_scissor_threshold > 0.01:
+			scissor = 0.45
+	m.set_shader_parameter("albedo_tint", tint)
+	m.set_shader_parameter("alpha_scissor", scissor)
+	m.set_shader_parameter("bend_strength", strength)
+	m.set_shader_parameter("bend_height_ref", height_ref)
+	m.set_shader_parameter("max_bend", 0.7)
+	flex_materials.append(m)
+	flex_by_key[key] = m
+	return m
+
+func kit_visual(asset: String, bend: float, height_ref: float, tint: Color = Color.WHITE) -> Node3D:
+	var scene := kit_scene(asset)
+	if scene == null: return null
+	var visual := scene.instantiate() as Node3D
+	if bend >= 0.0:
+		for mi_v in visual.find_children("*", "MeshInstance3D", true, false):
+			(mi_v as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for mi_v in visual.find_children("*", "MeshInstance3D", true, false):
+			var mi := mi_v as MeshInstance3D
+			for s in mi.mesh.get_surface_count():
+				mi.set_surface_override_material(s, kit_flex_material(mi.mesh.surface_get_material(s), bend, height_ref, tint))
+	else:
+		AnimeMateriais.apply(visual)
+	return visual
+
+func set_pushers(player: Vector3, npcs: Array) -> void:
+	var arr: Array[Vector4] = []
+	if player != Vector3.INF: arr.append(Vector4(player.x, player.z, 1.15, 1.0))
+	for p_v in npcs:
+		if arr.size() >= 8: break
+		var p := p_v as Vector3
+		arr.append(Vector4(p.x, p.z, 1.05, .9))
+	while arr.size() < 8: arr.append(Vector4.ZERO)
+	for m_v in flex_materials:
+		(m_v as ShaderMaterial).set_shader_parameter("pushers", arr)
+
 func plant(key: Vector2i,p: Vector2,kind: String) -> void:
 	var clearance := .54 if FRUITS.has(kind) else (.43 if kind == "Pedra" else .12)
 	if occupied_ground.is_valid() and occupied_ground.call(p, clearance):
@@ -167,31 +246,72 @@ func plant(key: Vector2i,p: Vector2,kind: String) -> void:
 	if kind=="Pedra":
 		var radius := height * .34
 		root.set_meta("support_footprint", Vector2(radius * 1.30, radius * .84))
-		var rock := Geo.ball(root, Vector3(0, radius * .69 + .01, 0), radius, Color("#89867b"), 5)
-		rock.scale = Vector3(1.45, .69, .98)
-		rock.name = "Rock"
-		Geo.pixel_surface(rock, Color("#89867b"))
-		var hull := rock.mesh.create_convex_shape(true)
-		var points := hull.points
-		for i in points.size():
-			points[i] = rock.transform * points[i]
-		hull.points = points
+		var rock_visual := kit_visual("rocha_grande", -1.0, 0.5)
+		var hull: ConvexPolygonShape3D
+		if rock_visual != null:
+			rock_visual.name = "Rock"
+			var native := kit_native_size("rocha_grande")
+			var rs := (radius * 2.0) / maxf(native.x, .1)
+			rock_visual.scale = Vector3(rs * 1.2, rs * .85, rs)
+			root.add_child(rock_visual)
+			hull = ConvexPolygonShape3D.new()
+			var pts := PackedVector3Array()
+			for mi_v in rock_visual.find_children("*", "MeshInstance3D", true, false):
+				var mi := mi_v as MeshInstance3D
+				var mh := mi.mesh.create_convex_shape(true)
+				for pt in mh.points: pts.append(rock_visual.transform * mi.transform * pt)
+			hull.points = pts
+		else:
+			var rock := Geo.ball(root, Vector3(0, radius * .69 + .01, 0), radius, Color("#89867b"), 5)
+			rock.scale = Vector3(1.45, .69, .98)
+			rock.name = "Rock"
+			Geo.pixel_surface(rock, Color("#89867b"))
+			hull = rock.mesh.create_convex_shape(true)
+			var points := hull.points
+			for i in points.size():
+				points[i] = rock.transform * points[i]
+			hull.points = points
 		var solid := Geo.solid_shape(root, hull)
 		solid.name = "RockCollision"
 	elif kind == "Graveto":
-		Geo.limb(root, Vector3(-.21,.06,-.12), Vector3(.23,.12,.12), .039, .025, Color("#886044"))
-		Geo.limb(root, Vector3(.03,.09,0), Vector3(.19,.15,-.18), .026, .014, Color("#a27a52"))
+		var variant: String = ["galho_quebrado_a", "galho_quebrado_b", "galho_quebrado_c"][posmod(key.x * 3 + key.y, 3)]
+		var twig := kit_visual(variant, -1.0, 0.3)
+		if twig != null:
+			twig.rotation.y = sample(key, 707) * TAU
+			root.add_child(twig)
+		else:
+			Geo.limb(root, Vector3(-.21,.06,-.12), Vector3(.23,.12,.12), .039, .025, Color("#886044"))
+			Geo.limb(root, Vector3(.03,.09,0), Vector3(.19,.15,-.18), .026, .014, Color("#a27a52"))
 	elif FRUITS.has(kind):
 		var low := kind=="Morango silvestre"
 		root.set_meta("support_footprint", Vector2(.40,.34) if low else Vector2(.55,.43))
 		var variety := mini(6, floori(sample(key,706)*7.0))
 		if kind == "Maçã":
-			Geo.limb(root, Vector3.ZERO, Vector3(.04, 1.2, 0), .095, .053, Color("#6d4c33"))
-			for shift in [Vector3(-.28,1.21,0), Vector3(.24,1.24,.1), Vector3(0,1.54,-.07)]:
-				Geo.foliage(root, shift, .46, Color("#648a51"))
+			var tree_visual := kit_visual("arvore_frutifera", -1.0, 1.0)
+			if tree_visual != null:
+				var native := kit_native_size("arvore_frutifera")
+				var ts := 2.3 / maxf(native.y, .1)
+				tree_visual.scale = Vector3(ts, ts, ts)
+				tree_visual.rotation.y = sample(key, 708) * TAU
+				for mi_v in tree_visual.find_children("*", "MeshInstance3D", true, false):
+					if (mi_v as MeshInstance3D).name.to_lower().contains("fruto"):
+						(mi_v as MeshInstance3D).hide()
+				root.add_child(tree_visual)
+			else:
+				Geo.limb(root, Vector3.ZERO, Vector3(.04, 1.2, 0), .095, .053, Color("#6d4c33"))
+				for shift in [Vector3(-.28,1.21,0), Vector3(.24,1.24,.1), Vector3(0,1.54,-.07)]:
+					Geo.foliage(root, shift, .46, Color("#648a51"))
 			Geo.box_collider(root, Vector3.UP*.52, Vector3(.20,1.0,.20))
 		else:
-			add_bush(root, variety, low)
+			var bush_visual := kit_visual("arbusto_patch", .3, .6)
+			if bush_visual != null:
+				bush_visual.name = "Bush"
+				var bs := .55 if low else .85
+				bush_visual.scale = Vector3(bs, bs * .9, bs)
+				bush_visual.rotation.y = sample(key, 708) * TAU
+				root.add_child(bush_visual)
+			else:
+				add_bush(root, variety, low)
 		var fruit := Node3D.new()
 		fruit.name = "Fruit"
 		root.add_child(fruit)
@@ -199,13 +319,104 @@ func plant(key: Vector2i,p: Vector2,kind: String) -> void:
 		for i in range(5):
 			var angle := i * TAU / 5.0
 			var side := Vector3(cos(angle),0,sin(angle))
-			var fruit_height := 1.18 if kind == "Maçã" else (.37 if low else .69)
-			Geo.ball(fruit,side*(.31 if low else .43)+Vector3.UP*fruit_height,
+			var fruit_height := 1.45 if kind == "Maçã" else (.37 if low else .69)
+			var fruit_radius := .62 if kind == "Maçã" else (.31 if low else .43)
+			Geo.ball(fruit,side*fruit_radius+Vector3.UP*fruit_height,
 				.085 if low else .12,definition[2],7)
 	else:
-		add_stems(root,kind,height)
+		if not add_kit_stems(root, kind, height, key):
+			add_stems(root,kind,height)
 	place_on_ground(root, p)
+	add_decor(root, key, p, kind)
 	sync_harvestable(key,root)
+
+func add_kit_stems(root: Node3D, kind: String, height: float, key: Vector2i) -> bool:
+	var asset := ""
+	var tint := Color.WHITE
+	var bend := .8
+	var href := .5
+	var sc := .8
+	match kind:
+		"Samambaia":
+			asset = "samambaia_grupo"; bend = .35; href = .5; sc = .85
+		"Junco":
+			asset = "junco"; bend = .6; href = 1.0; sc = .9
+			if kit_scene(asset) == null: asset = "grama_patch_alta"
+		"Capim-dourado":
+			asset = "grama_patch_alta"; tint = Color("#d9b85e"); href = .85; sc = .85
+		"Erva":
+			asset = "grama_patch_1x1"; sc = .75
+		"Sal":
+			asset = "pedras_patch"; bend = -1.0; tint = Color(1.25, 1.22, 1.15); sc = .6
+		"Flor silvestre":
+			asset = "flores_patch"; bend = .5; tint = Color("#f5d7e0"); sc = .8
+		"Flor creme":
+			asset = "flores_patch"; bend = .5; tint = Color("#f2e6b8"); sc = .8
+		"Flor rosada":
+			asset = "flores_patch"; bend = .5; tint = Color("#e8a7bd"); sc = .8
+		"Flor lilás":
+			asset = "flores_patch"; bend = .5; tint = Color("#b3aee0"); sc = .8
+	if asset == "": return false
+	var visual := kit_visual(asset, bend, href, tint)
+	if visual == null: return false
+	visual.scale = Vector3(sc, sc * height, sc)
+	visual.rotation.y = sample(key, 709) * TAU
+	root.add_child(visual)
+	return true
+
+func add_decor(root: Node3D, key: Vector2i, p: Vector2, kind: String) -> void:
+	# Decorative (non-harvestable) kit dressing around the cell plant:
+	# brush, rock groups, mushrooms, dry leaves, path stones by biome.
+	if kind == "Pedra": return
+	var biome: String = terrain.biome(p.x, p.y)
+	var cover: float = terrain.ground_cover(p.x, p.y)
+	var count := 1 + (1 if sample(key, 710) > .55 else 0)
+	for k in range(count):
+		var roll := sample(key, 711 + k)
+		var asset := ""
+		var bend := .3
+		var href := .6
+		var sc := 1.0
+		var path_near: float = terrain.village_path(p.x, p.y)
+		if path_near > .18 and path_near < .55 and roll < .5:
+			asset = "pedra_caminho"; bend = -1.0; sc = .9
+		elif biome == "forest":
+			if roll < .30: asset = "arbusto_patch"
+			elif roll < .48: asset = "mato_patch"; sc = 1.1
+			elif roll < .62: asset = "cogumelos_grupo"; bend = -1.0; sc = 1.2
+			elif roll < .76: asset = "folhas_secas"; bend = -1.0; sc = 1.1
+			elif roll < .88: asset = "rochas_grupo_a_musgo"; bend = -1.0; sc = .8
+			elif roll < .96: asset = "planta_folhas_largas"; bend = .35
+			else: asset = "tronco_caido_set_musgo"; bend = -1.0; sc = .9
+		elif biome == "mountain":
+			if roll < .45: asset = "rochas_grupo_b"; bend = -1.0; sc = .9
+			elif roll < .7: asset = "pedras_patch"; bend = -1.0
+			else: asset = "rocha_encosta"; bend = -1.0; sc = .7
+		elif biome == "shore":
+			if roll < .4: asset = "pedras_patch"; bend = -1.0
+			elif roll < .7: asset = "mato_patch"
+			else: asset = "planta_folhas_largas"; bend = .35
+		else:
+			if roll < .35: asset = "arbusto_patch"; sc = .85
+			elif roll < .6: asset = "mato_patch"
+			elif roll < .8 and cover > .35: asset = "flores_patch"; bend = .5
+			else: asset = "pedras_patch"; bend = -1.0; sc = .8
+		if asset == "": continue
+		var visual := kit_visual(asset, bend, href)
+		if visual == null: continue
+		var angle := sample(key, 714 + k) * TAU
+		var dist := 1.6 + sample(key, 716 + k) * 1.8
+		var wp := Vector2(p.x + cos(angle) * dist, p.y + sin(angle) * dist)
+		if wp.x < 2 or wp.y < 2 or wp.x > 1022 or wp.y > 1022: continue
+		if terrain.depth(wp.x, wp.y) > .05 or terrain.village_path(wp.x, wp.y) > .3: continue
+		if occupied_ground.is_valid() and occupied_ground.call(wp, .35): continue
+		root.add_child(visual)
+		visual.set_meta("decor", true)
+		for mi_v in visual.find_children("*", "MeshInstance3D", true, false):
+			(mi_v as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		visual.global_position = Vector3(wp.x, terrain.height(wp.x, wp.y) - .02, wp.y)
+		visual.rotation.y = sample(key, 718 + k) * TAU
+		visual.scale = Vector3(sc, sc, sc)
 
 func update_motion(_position: Vector3, field: Vector2, world_time: float) -> void:
 	for material: ShaderMaterial in bush_materials.values():
@@ -327,7 +538,8 @@ func sync_harvestable(key: Vector2i, root: Node3D) -> void:
 		root.get_node("RockCollision").set_deferred("collision_layer", Geo.STRUCTURE_LAYER if root.visible and ready else 0)
 	if kind == "Graveto":
 		for piece in root.get_children():
-			piece.visible = ready
+			if not piece.has_meta("decor"):
+				piece.visible = ready
 	root.set_meta("ready",ready)
 
 func nearby(position: Vector3, ready_only: bool = true) -> Dictionary:
@@ -349,4 +561,6 @@ func collect(target: Dictionary) -> String:
 	var days: int = FRUITS[kind][1] if FRUITS.has(kind) else (360 if kind=="Pedra" else 3)
 	depleted_until[key] = day + days
 	sync_harvestable(key,root)
-	return "Madeira" if kind == "Graveto" else kind
+	# A5: gravetos are their own kindling resource (below Madeira);
+	# four of them bundle into one Madeira at a bench (item_catalog).
+	return kind

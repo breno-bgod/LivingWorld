@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdcnegqg8gnia"
-path="res://.godot/imported/camp_corner_madeira_tabua_ao.png-200a42b06bf4db4fedf6692ad6917d66.ctex"
+path.s3tc="res://.godot/imported/camp_corner_madeira_tabua_ao.png-200a42b06bf4db4fedf6692ad6917d66.s3tc.ctex"
+path.etc2="res://.godot/imported/camp_corner_madeira_tabua_ao.png-200a42b06bf4db4fedf6692ad6917d66.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/camp_corner/tex/camp_corner_madeira_tabua_ao.png"
-dest_files=["res://.godot/imported/camp_corner_madeira_tabua_ao.png-200a42b06bf4db4fedf6692ad6917d66.ctex"]
+dest_files=["res://.godot/imported/camp_corner_madeira_tabua_ao.png-200a42b06bf4db4fedf6692ad6917d66.s3tc.ctex", "res://.godot/imported/camp_corner_madeira_tabua_ao.png-200a42b06bf4db4fedf6692ad6917d66.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

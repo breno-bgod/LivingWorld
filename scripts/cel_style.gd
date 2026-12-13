@@ -68,6 +68,10 @@ static func apply_shader(mat: ShaderMaterial,spec: float,rim: float) -> bool:
 	if mode==0 and mat.shader==original: return true
 	var target: Shader=original
 	if mode>0:
+		if original.code.contains("void light("):
+			# Anime shaders (A5+) already carry their own toon light();
+			# appending LIGHT_CODE would duplicate it. They are already cel.
+			return true
 		if not variants.has(original):
 			# Existing shaders are spatial, opaque and have no custom light().
 			# Keep all vertex/fragment logic and absolute shader include paths.

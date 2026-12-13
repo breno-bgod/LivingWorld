@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cix05bp543a7y"
-path="res://.godot/imported/ext_cha_lad_001_sujo_ext_cha_lad_001_sujo_albedo.png-5d40b6c59f14f546854c6503ef3baa6d.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_001_sujo_ext_cha_lad_001_sujo_albedo.png-5d40b6c59f14f546854c6503ef3baa6d.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_001_sujo_ext_cha_lad_001_sujo_albedo.png-5d40b6c59f14f546854c6503ef3baa6d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6e0e6ca3654a22c1ba05c7cb9ff3d6dc"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_001_sujo/ext_cha_lad_001_sujo_ext_cha_lad_001_sujo_albedo.png"
-dest_files=["res://.godot/imported/ext_cha_lad_001_sujo_ext_cha_lad_001_sujo_albedo.png-5d40b6c59f14f546854c6503ef3baa6d.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_001_sujo_ext_cha_lad_001_sujo_albedo.png-5d40b6c59f14f546854c6503ef3baa6d.s3tc.ctex", "res://.godot/imported/ext_cha_lad_001_sujo_ext_cha_lad_001_sujo_albedo.png-5d40b6c59f14f546854c6503ef3baa6d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

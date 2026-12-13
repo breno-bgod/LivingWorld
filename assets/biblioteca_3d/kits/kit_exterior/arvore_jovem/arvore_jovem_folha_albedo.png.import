@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dlqs1bcwo356t"
-path="res://.godot/imported/arvore_jovem_folha_albedo.png-e2949fecb5c7e427e05acdefc451fca5.ctex"
+path.s3tc="res://.godot/imported/arvore_jovem_folha_albedo.png-e2949fecb5c7e427e05acdefc451fca5.s3tc.ctex"
+path.etc2="res://.godot/imported/arvore_jovem_folha_albedo.png-e2949fecb5c7e427e05acdefc451fca5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "70aa81d8a736e59e1cfa65b0dca69c1d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arvore_jovem/arvore_jovem_folha_albedo.png"
-dest_files=["res://.godot/imported/arvore_jovem_folha_albedo.png-e2949fecb5c7e427e05acdefc451fca5.ctex"]
+dest_files=["res://.godot/imported/arvore_jovem_folha_albedo.png-e2949fecb5c7e427e05acdefc451fca5.s3tc.ctex", "res://.godot/imported/arvore_jovem_folha_albedo.png-e2949fecb5c7e427e05acdefc451fca5.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cug8yko1486e4"
-path="res://.godot/imported/cluster_arvores_folha_albedo.png-529f439556d0d81705bdf7fa3363fcd0.ctex"
+path.s3tc="res://.godot/imported/cluster_arvores_folha_albedo.png-529f439556d0d81705bdf7fa3363fcd0.s3tc.ctex"
+path.etc2="res://.godot/imported/cluster_arvores_folha_albedo.png-529f439556d0d81705bdf7fa3363fcd0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ca887894ea50953e763d1fd005e60eda"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/cluster_arvores/cluster_arvores_folha_albedo.png"
-dest_files=["res://.godot/imported/cluster_arvores_folha_albedo.png-529f439556d0d81705bdf7fa3363fcd0.ctex"]
+dest_files=["res://.godot/imported/cluster_arvores_folha_albedo.png-529f439556d0d81705bdf7fa3363fcd0.s3tc.ctex", "res://.godot/imported/cluster_arvores_folha_albedo.png-529f439556d0d81705bdf7fa3363fcd0.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bsvach1pn48aw"
-path="res://.godot/imported/mato_patch_lod1_casca_albedo.png-9bf690d6ecc0a93400e4973429d7445f.ctex"
+path.s3tc="res://.godot/imported/mato_patch_lod1_casca_albedo.png-9bf690d6ecc0a93400e4973429d7445f.s3tc.ctex"
+path.etc2="res://.godot/imported/mato_patch_lod1_casca_albedo.png-9bf690d6ecc0a93400e4973429d7445f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "508d8b2694e4ff4f757f81826e193f81"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/mato_patch/mato_patch_lod1_casca_albedo.png"
-dest_files=["res://.godot/imported/mato_patch_lod1_casca_albedo.png-9bf690d6ecc0a93400e4973429d7445f.ctex"]
+dest_files=["res://.godot/imported/mato_patch_lod1_casca_albedo.png-9bf690d6ecc0a93400e4973429d7445f.s3tc.ctex", "res://.godot/imported/mato_patch_lod1_casca_albedo.png-9bf690d6ecc0a93400e4973429d7445f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

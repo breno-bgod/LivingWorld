@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6m51fq65jsfr"
-path="res://.godot/imported/casca_height.png-8a0d3f9423cb34254e3cf95308109927.ctex"
+path.s3tc="res://.godot/imported/casca_height.png-8a0d3f9423cb34254e3cf95308109927.s3tc.ctex"
+path.etc2="res://.godot/imported/casca_height.png-8a0d3f9423cb34254e3cf95308109927.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/materiais/casca/casca_height.png"
-dest_files=["res://.godot/imported/casca_height.png-8a0d3f9423cb34254e3cf95308109927.ctex"]
+dest_files=["res://.godot/imported/casca_height.png-8a0d3f9423cb34254e3cf95308109927.s3tc.ctex", "res://.godot/imported/casca_height.png-8a0d3f9423cb34254e3cf95308109927.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

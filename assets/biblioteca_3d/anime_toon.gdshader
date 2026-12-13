@@ -30,6 +30,11 @@ uniform float rim_strength : hint_range(0.0, 1.0) = 0.18;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.95, 0.80);
 uniform float top_light_strength : hint_range(0.0, 1.0) = 0.12;
 uniform vec3 top_light_color : source_color = vec3(1.0, 0.98, 0.82);
+// A5: fade de copa perto do jogador (camera top-down nao pode esconder o
+// personagem sob a copa). fade_radius=0 desliga; dither por pixel.
+uniform vec2 fade_center = vec2(0.0);
+uniform float fade_radius : hint_range(0.0, 12.0) = 0.0;
+uniform float fade_min_y = 0.0;
 
 varying vec3 wpos;
 varying vec3 wnormal;
@@ -46,6 +51,12 @@ vec4 tri_sample(sampler2D t, vec3 p, vec3 n, float s) {
 }
 
 void fragment() {
+	if (fade_radius > 0.01 && wpos.y > fade_min_y) {
+		float fd = distance(wpos.xz, fade_center);
+		float keep = smoothstep(fade_radius * 0.5, fade_radius, fd);
+		float dither = fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.9898, 78.233))) * 43758.5453);
+		if (dither > keep) discard;
+	}
 	vec3 wn = normalize(wnormal);
 	vec4 alb;
 	vec3 nrm;

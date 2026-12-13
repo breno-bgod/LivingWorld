@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://p4yrmx31ks8b"
-path="res://.godot/imported/ext_cha_lad_004_canto_ext_cha_lad_004_canto_albedo.png-bcc316b283228383c07dbbb9246fe190.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_004_canto_ext_cha_lad_004_canto_albedo.png-bcc316b283228383c07dbbb9246fe190.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_004_canto_ext_cha_lad_004_canto_albedo.png-bcc316b283228383c07dbbb9246fe190.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5277e3c38902131efa350c4b2cb40307"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_004_canto/ext_cha_lad_004_canto_ext_cha_lad_004_canto_albedo.png"
-dest_files=["res://.godot/imported/ext_cha_lad_004_canto_ext_cha_lad_004_canto_albedo.png-bcc316b283228383c07dbbb9246fe190.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_004_canto_ext_cha_lad_004_canto_albedo.png-bcc316b283228383c07dbbb9246fe190.s3tc.ctex", "res://.godot/imported/ext_cha_lad_004_canto_ext_cha_lad_004_canto_albedo.png-bcc316b283228383c07dbbb9246fe190.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

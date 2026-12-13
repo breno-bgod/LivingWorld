@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://lfvi635u82s2"
-path="res://.godot/imported/ferro_albedo_realista.png-dcb0f6010067b0d9fb2886ed3557daca.ctex"
+path.s3tc="res://.godot/imported/ferro_albedo_realista.png-dcb0f6010067b0d9fb2886ed3557daca.s3tc.ctex"
+path.etc2="res://.godot/imported/ferro_albedo_realista.png-dcb0f6010067b0d9fb2886ed3557daca.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/materiais/ferro/ferro_albedo_realista.png"
-dest_files=["res://.godot/imported/ferro_albedo_realista.png-dcb0f6010067b0d9fb2886ed3557daca.ctex"]
+dest_files=["res://.godot/imported/ferro_albedo_realista.png-dcb0f6010067b0d9fb2886ed3557daca.s3tc.ctex", "res://.godot/imported/ferro_albedo_realista.png-dcb0f6010067b0d9fb2886ed3557daca.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

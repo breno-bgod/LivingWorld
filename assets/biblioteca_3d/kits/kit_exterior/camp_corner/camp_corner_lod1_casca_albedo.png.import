@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bl0k3fyspcjf2"
-path="res://.godot/imported/camp_corner_lod1_casca_albedo.png-811f328e6b610a2f05982288ab0ddd03.ctex"
+path.s3tc="res://.godot/imported/camp_corner_lod1_casca_albedo.png-811f328e6b610a2f05982288ab0ddd03.s3tc.ctex"
+path.etc2="res://.godot/imported/camp_corner_lod1_casca_albedo.png-811f328e6b610a2f05982288ab0ddd03.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "70b8150657e2e45952396a9627fab2b3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/camp_corner/camp_corner_lod1_casca_albedo.png"
-dest_files=["res://.godot/imported/camp_corner_lod1_casca_albedo.png-811f328e6b610a2f05982288ab0ddd03.ctex"]
+dest_files=["res://.godot/imported/camp_corner_lod1_casca_albedo.png-811f328e6b610a2f05982288ab0ddd03.s3tc.ctex", "res://.godot/imported/camp_corner_lod1_casca_albedo.png-811f328e6b610a2f05982288ab0ddd03.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

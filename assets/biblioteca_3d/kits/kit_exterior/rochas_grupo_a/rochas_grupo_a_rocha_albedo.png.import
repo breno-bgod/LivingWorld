@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://co5gs273gp7i4"
-path="res://.godot/imported/rochas_grupo_a_rocha_albedo.png-aa49392a0ce8400e7f20e3e9a2272ad4.ctex"
+path.s3tc="res://.godot/imported/rochas_grupo_a_rocha_albedo.png-aa49392a0ce8400e7f20e3e9a2272ad4.s3tc.ctex"
+path.etc2="res://.godot/imported/rochas_grupo_a_rocha_albedo.png-aa49392a0ce8400e7f20e3e9a2272ad4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d370d90226862f200a712e0bda433f01"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/rochas_grupo_a/rochas_grupo_a_rocha_albedo.png"
-dest_files=["res://.godot/imported/rochas_grupo_a_rocha_albedo.png-aa49392a0ce8400e7f20e3e9a2272ad4.ctex"]
+dest_files=["res://.godot/imported/rochas_grupo_a_rocha_albedo.png-aa49392a0ce8400e7f20e3e9a2272ad4.s3tc.ctex", "res://.godot/imported/rochas_grupo_a_rocha_albedo.png-aa49392a0ce8400e7f20e3e9a2272ad4.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dp0086eymohoc"
-path="res://.godot/imported/arbusto_patch_folha_albedo.png-b53fa390b655493cb712c214fce55bba.ctex"
+path.s3tc="res://.godot/imported/arbusto_patch_folha_albedo.png-b53fa390b655493cb712c214fce55bba.s3tc.ctex"
+path.etc2="res://.godot/imported/arbusto_patch_folha_albedo.png-b53fa390b655493cb712c214fce55bba.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fae1c9825d50e9619eb8a90afce52779"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arbusto_patch/arbusto_patch_folha_albedo.png"
-dest_files=["res://.godot/imported/arbusto_patch_folha_albedo.png-b53fa390b655493cb712c214fce55bba.ctex"]
+dest_files=["res://.godot/imported/arbusto_patch_folha_albedo.png-b53fa390b655493cb712c214fce55bba.s3tc.ctex", "res://.godot/imported/arbusto_patch_folha_albedo.png-b53fa390b655493cb712c214fce55bba.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

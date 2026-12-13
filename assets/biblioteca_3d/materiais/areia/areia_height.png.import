@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfg1gmgb6njm"
-path="res://.godot/imported/areia_height.png-e03a757d5abae4bb4d8e3deb9cf9cb86.ctex"
+path.s3tc="res://.godot/imported/areia_height.png-e03a757d5abae4bb4d8e3deb9cf9cb86.s3tc.ctex"
+path.etc2="res://.godot/imported/areia_height.png-e03a757d5abae4bb4d8e3deb9cf9cb86.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/materiais/areia/areia_height.png"
-dest_files=["res://.godot/imported/areia_height.png-e03a757d5abae4bb4d8e3deb9cf9cb86.ctex"]
+dest_files=["res://.godot/imported/areia_height.png-e03a757d5abae4bb4d8e3deb9cf9cb86.s3tc.ctex", "res://.godot/imported/areia_height.png-e03a757d5abae4bb4d8e3deb9cf9cb86.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

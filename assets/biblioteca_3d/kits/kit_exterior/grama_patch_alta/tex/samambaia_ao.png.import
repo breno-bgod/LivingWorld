@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drs0x5hnp7sdq"
-path="res://.godot/imported/samambaia_ao.png-d264837eda7229f2097191c2760764de.ctex"
+path.s3tc="res://.godot/imported/samambaia_ao.png-d264837eda7229f2097191c2760764de.s3tc.ctex"
+path.etc2="res://.godot/imported/samambaia_ao.png-d264837eda7229f2097191c2760764de.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/grama_patch_alta/tex/samambaia_ao.png"
-dest_files=["res://.godot/imported/samambaia_ao.png-d264837eda7229f2097191c2760764de.ctex"]
+dest_files=["res://.godot/imported/samambaia_ao.png-d264837eda7229f2097191c2760764de.s3tc.ctex", "res://.godot/imported/samambaia_ao.png-d264837eda7229f2097191c2760764de.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

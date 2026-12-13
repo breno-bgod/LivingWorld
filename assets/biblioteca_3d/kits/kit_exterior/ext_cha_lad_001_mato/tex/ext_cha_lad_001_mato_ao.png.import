@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://byw1rfq7bnbk5"
-path="res://.godot/imported/ext_cha_lad_001_mato_ao.png-eee518da4f8113f21c99c5b7ae316eae.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_001_mato_ao.png-eee518da4f8113f21c99c5b7ae316eae.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_001_mato_ao.png-eee518da4f8113f21c99c5b7ae316eae.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_001_mato/tex/ext_cha_lad_001_mato_ao.png"
-dest_files=["res://.godot/imported/ext_cha_lad_001_mato_ao.png-eee518da4f8113f21c99c5b7ae316eae.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_001_mato_ao.png-eee518da4f8113f21c99c5b7ae316eae.s3tc.ctex", "res://.godot/imported/ext_cha_lad_001_mato_ao.png-eee518da4f8113f21c99c5b7ae316eae.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

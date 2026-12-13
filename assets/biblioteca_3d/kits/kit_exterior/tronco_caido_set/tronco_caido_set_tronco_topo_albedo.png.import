@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://k5n1lfenfdr5"
-path="res://.godot/imported/tronco_caido_set_tronco_topo_albedo.png-ae1aa2253483346d224c70550dce69d8.ctex"
+path.s3tc="res://.godot/imported/tronco_caido_set_tronco_topo_albedo.png-ae1aa2253483346d224c70550dce69d8.s3tc.ctex"
+path.etc2="res://.godot/imported/tronco_caido_set_tronco_topo_albedo.png-ae1aa2253483346d224c70550dce69d8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2d53d23c38338101780dbd5887b7d1a7"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/tronco_caido_set/tronco_caido_set_tronco_topo_albedo.png"
-dest_files=["res://.godot/imported/tronco_caido_set_tronco_topo_albedo.png-ae1aa2253483346d224c70550dce69d8.ctex"]
+dest_files=["res://.godot/imported/tronco_caido_set_tronco_topo_albedo.png-ae1aa2253483346d224c70550dce69d8.s3tc.ctex", "res://.godot/imported/tronco_caido_set_tronco_topo_albedo.png-ae1aa2253483346d224c70550dce69d8.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

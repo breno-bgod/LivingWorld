@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://1en58ww8qc2k"
-path="res://.godot/imported/camp_corner_lod1_madeira_tabua_albedo.png-f7e6d81f587d7038f9cc553a7907cc3a.ctex"
+path.s3tc="res://.godot/imported/camp_corner_lod1_madeira_tabua_albedo.png-f7e6d81f587d7038f9cc553a7907cc3a.s3tc.ctex"
+path.etc2="res://.godot/imported/camp_corner_lod1_madeira_tabua_albedo.png-f7e6d81f587d7038f9cc553a7907cc3a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "708ebf824fca60675fb72e33491aebad"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/camp_corner/camp_corner_lod1_madeira_tabua_albedo.png"
-dest_files=["res://.godot/imported/camp_corner_lod1_madeira_tabua_albedo.png-f7e6d81f587d7038f9cc553a7907cc3a.ctex"]
+dest_files=["res://.godot/imported/camp_corner_lod1_madeira_tabua_albedo.png-f7e6d81f587d7038f9cc553a7907cc3a.s3tc.ctex", "res://.godot/imported/camp_corner_lod1_madeira_tabua_albedo.png-f7e6d81f587d7038f9cc553a7907cc3a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

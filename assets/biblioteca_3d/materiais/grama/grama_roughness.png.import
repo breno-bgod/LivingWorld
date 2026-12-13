@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqybn2os680kq"
-path="res://.godot/imported/grama_roughness.png-54319ccd8487ed65571189c04177730c.ctex"
+path.s3tc="res://.godot/imported/grama_roughness.png-54319ccd8487ed65571189c04177730c.s3tc.ctex"
+path.etc2="res://.godot/imported/grama_roughness.png-54319ccd8487ed65571189c04177730c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/materiais/grama/grama_roughness.png"
-dest_files=["res://.godot/imported/grama_roughness.png-54319ccd8487ed65571189c04177730c.ctex"]
+dest_files=["res://.godot/imported/grama_roughness.png-54319ccd8487ed65571189c04177730c.s3tc.ctex", "res://.godot/imported/grama_roughness.png-54319ccd8487ed65571189c04177730c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

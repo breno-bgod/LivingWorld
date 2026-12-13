@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bucfan4il6yhx"
-path="res://.godot/imported/arvore_jovem_casca_albedo.png-a87bdeea7833e700c3e2450fe9c74023.ctex"
+path.s3tc="res://.godot/imported/arvore_jovem_casca_albedo.png-a87bdeea7833e700c3e2450fe9c74023.s3tc.ctex"
+path.etc2="res://.godot/imported/arvore_jovem_casca_albedo.png-a87bdeea7833e700c3e2450fe9c74023.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "814dd0877fec9551af0f09f0e21fff43"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arvore_jovem/arvore_jovem_casca_albedo.png"
-dest_files=["res://.godot/imported/arvore_jovem_casca_albedo.png-a87bdeea7833e700c3e2450fe9c74023.ctex"]
+dest_files=["res://.godot/imported/arvore_jovem_casca_albedo.png-a87bdeea7833e700c3e2450fe9c74023.s3tc.ctex", "res://.godot/imported/arvore_jovem_casca_albedo.png-a87bdeea7833e700c3e2450fe9c74023.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

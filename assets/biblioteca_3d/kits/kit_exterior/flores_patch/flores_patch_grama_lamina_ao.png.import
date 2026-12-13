@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4rro8ma37dv3"
-path="res://.godot/imported/flores_patch_grama_lamina_ao.png-5e97eed0c248ee08e57c8fe9a2313d6f.ctex"
+path.s3tc="res://.godot/imported/flores_patch_grama_lamina_ao.png-5e97eed0c248ee08e57c8fe9a2313d6f.s3tc.ctex"
+path.etc2="res://.godot/imported/flores_patch_grama_lamina_ao.png-5e97eed0c248ee08e57c8fe9a2313d6f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a826ffd46b9bdcc9ea69369d39e09ee0"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/flores_patch/flores_patch_grama_lamina_ao.png"
-dest_files=["res://.godot/imported/flores_patch_grama_lamina_ao.png-5e97eed0c248ee08e57c8fe9a2313d6f.ctex"]
+dest_files=["res://.godot/imported/flores_patch_grama_lamina_ao.png-5e97eed0c248ee08e57c8fe9a2313d6f.s3tc.ctex", "res://.godot/imported/flores_patch_grama_lamina_ao.png-5e97eed0c248ee08e57c8fe9a2313d6f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

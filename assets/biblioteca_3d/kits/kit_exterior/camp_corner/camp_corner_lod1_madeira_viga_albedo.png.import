@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://di050n21vhdxp"
-path="res://.godot/imported/camp_corner_lod1_madeira_viga_albedo.png-cba18ccd3aa5571c819d8c29b2bf6248.ctex"
+path.s3tc="res://.godot/imported/camp_corner_lod1_madeira_viga_albedo.png-cba18ccd3aa5571c819d8c29b2bf6248.s3tc.ctex"
+path.etc2="res://.godot/imported/camp_corner_lod1_madeira_viga_albedo.png-cba18ccd3aa5571c819d8c29b2bf6248.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6a50d3a1797ae9503450dc26c53aa676"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/camp_corner/camp_corner_lod1_madeira_viga_albedo.png"
-dest_files=["res://.godot/imported/camp_corner_lod1_madeira_viga_albedo.png-cba18ccd3aa5571c819d8c29b2bf6248.ctex"]
+dest_files=["res://.godot/imported/camp_corner_lod1_madeira_viga_albedo.png-cba18ccd3aa5571c819d8c29b2bf6248.s3tc.ctex", "res://.godot/imported/camp_corner_lod1_madeira_viga_albedo.png-cba18ccd3aa5571c819d8c29b2bf6248.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

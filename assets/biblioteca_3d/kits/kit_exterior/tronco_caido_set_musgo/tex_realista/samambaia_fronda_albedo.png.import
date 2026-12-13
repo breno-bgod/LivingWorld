@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6x0eddnqdcjc"
-path="res://.godot/imported/samambaia_fronda_albedo.png-d1657df2ca47eccfd3c0a92c4b7cb117.ctex"
+path.s3tc="res://.godot/imported/samambaia_fronda_albedo.png-d1657df2ca47eccfd3c0a92c4b7cb117.s3tc.ctex"
+path.etc2="res://.godot/imported/samambaia_fronda_albedo.png-d1657df2ca47eccfd3c0a92c4b7cb117.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/tronco_caido_set_musgo/tex_realista/samambaia_fronda_albedo.png"
-dest_files=["res://.godot/imported/samambaia_fronda_albedo.png-d1657df2ca47eccfd3c0a92c4b7cb117.ctex"]
+dest_files=["res://.godot/imported/samambaia_fronda_albedo.png-d1657df2ca47eccfd3c0a92c4b7cb117.s3tc.ctex", "res://.godot/imported/samambaia_fronda_albedo.png-d1657df2ca47eccfd3c0a92c4b7cb117.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

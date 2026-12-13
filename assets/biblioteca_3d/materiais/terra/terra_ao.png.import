@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://blh7cebj6fovi"
-path="res://.godot/imported/terra_ao.png-2b321d077183593711b9063bd110373f.ctex"
+path.s3tc="res://.godot/imported/terra_ao.png-2b321d077183593711b9063bd110373f.s3tc.ctex"
+path.etc2="res://.godot/imported/terra_ao.png-2b321d077183593711b9063bd110373f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/materiais/terra/terra_ao.png"
-dest_files=["res://.godot/imported/terra_ao.png-2b321d077183593711b9063bd110373f.ctex"]
+dest_files=["res://.godot/imported/terra_ao.png-2b321d077183593711b9063bd110373f.s3tc.ctex", "res://.godot/imported/terra_ao.png-2b321d077183593711b9063bd110373f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

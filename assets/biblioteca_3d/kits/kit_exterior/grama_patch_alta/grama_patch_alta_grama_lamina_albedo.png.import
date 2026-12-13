@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dshx6iioc3ceg"
-path="res://.godot/imported/grama_patch_alta_grama_lamina_albedo.png-488afadd448c3d86a38a90cddee07989.ctex"
+path.s3tc="res://.godot/imported/grama_patch_alta_grama_lamina_albedo.png-488afadd448c3d86a38a90cddee07989.s3tc.ctex"
+path.etc2="res://.godot/imported/grama_patch_alta_grama_lamina_albedo.png-488afadd448c3d86a38a90cddee07989.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6a6486dd0a9530ea6ad222faa469096c"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/grama_patch_alta/grama_patch_alta_grama_lamina_albedo.png"
-dest_files=["res://.godot/imported/grama_patch_alta_grama_lamina_albedo.png-488afadd448c3d86a38a90cddee07989.ctex"]
+dest_files=["res://.godot/imported/grama_patch_alta_grama_lamina_albedo.png-488afadd448c3d86a38a90cddee07989.s3tc.ctex", "res://.godot/imported/grama_patch_alta_grama_lamina_albedo.png-488afadd448c3d86a38a90cddee07989.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

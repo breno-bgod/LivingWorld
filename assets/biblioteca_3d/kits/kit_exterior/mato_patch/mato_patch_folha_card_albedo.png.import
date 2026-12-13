@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://mykw5g8y70uh"
-path="res://.godot/imported/mato_patch_folha_card_albedo.png-f89953088f1a53a5469c6b6045d78867.ctex"
+path.s3tc="res://.godot/imported/mato_patch_folha_card_albedo.png-f89953088f1a53a5469c6b6045d78867.s3tc.ctex"
+path.etc2="res://.godot/imported/mato_patch_folha_card_albedo.png-f89953088f1a53a5469c6b6045d78867.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ae7e978860d83fef883e872afa91d328"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/mato_patch/mato_patch_folha_card_albedo.png"
-dest_files=["res://.godot/imported/mato_patch_folha_card_albedo.png-f89953088f1a53a5469c6b6045d78867.ctex"]
+dest_files=["res://.godot/imported/mato_patch_folha_card_albedo.png-f89953088f1a53a5469c6b6045d78867.s3tc.ctex", "res://.godot/imported/mato_patch_folha_card_albedo.png-f89953088f1a53a5469c6b6045d78867.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

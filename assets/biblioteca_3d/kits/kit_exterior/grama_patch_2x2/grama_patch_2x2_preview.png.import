@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dvad0nid6ti8p"
-path="res://.godot/imported/grama_patch_2x2_preview.png-1b661e54ef226f9593c2c7f0114055b5.ctex"
+path.s3tc="res://.godot/imported/grama_patch_2x2_preview.png-1b661e54ef226f9593c2c7f0114055b5.s3tc.ctex"
+path.etc2="res://.godot/imported/grama_patch_2x2_preview.png-1b661e54ef226f9593c2c7f0114055b5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/grama_patch_2x2/grama_patch_2x2_preview.png"
-dest_files=["res://.godot/imported/grama_patch_2x2_preview.png-1b661e54ef226f9593c2c7f0114055b5.ctex"]
+dest_files=["res://.godot/imported/grama_patch_2x2_preview.png-1b661e54ef226f9593c2c7f0114055b5.s3tc.ctex", "res://.godot/imported/grama_patch_2x2_preview.png-1b661e54ef226f9593c2c7f0114055b5.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

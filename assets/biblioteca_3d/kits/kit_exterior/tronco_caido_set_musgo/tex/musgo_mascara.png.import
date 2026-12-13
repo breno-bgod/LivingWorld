@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkysjpe3aolex"
-path="res://.godot/imported/musgo_mascara.png-5949ccd92a08de535259f9d9b5f600c9.ctex"
+path.s3tc="res://.godot/imported/musgo_mascara.png-5949ccd92a08de535259f9d9b5f600c9.s3tc.ctex"
+path.etc2="res://.godot/imported/musgo_mascara.png-5949ccd92a08de535259f9d9b5f600c9.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/tronco_caido_set_musgo/tex/musgo_mascara.png"
-dest_files=["res://.godot/imported/musgo_mascara.png-5949ccd92a08de535259f9d9b5f600c9.ctex"]
+dest_files=["res://.godot/imported/musgo_mascara.png-5949ccd92a08de535259f9d9b5f600c9.s3tc.ctex", "res://.godot/imported/musgo_mascara.png-5949ccd92a08de535259f9d9b5f600c9.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

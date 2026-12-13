@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bc3ek06v4xc4y"
-path="res://.godot/imported/pocao_madeira_viga_albedo.png-07d004c257a113cf6492ec9d69b9ff5a.ctex"
+path.s3tc="res://.godot/imported/pocao_madeira_viga_albedo.png-07d004c257a113cf6492ec9d69b9ff5a.s3tc.ctex"
+path.etc2="res://.godot/imported/pocao_madeira_viga_albedo.png-07d004c257a113cf6492ec9d69b9ff5a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e0d54516ae4c6300619a76a450fec1c2"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/pocao/pocao_madeira_viga_albedo.png"
-dest_files=["res://.godot/imported/pocao_madeira_viga_albedo.png-07d004c257a113cf6492ec9d69b9ff5a.ctex"]
+dest_files=["res://.godot/imported/pocao_madeira_viga_albedo.png-07d004c257a113cf6492ec9d69b9ff5a.s3tc.ctex", "res://.godot/imported/pocao_madeira_viga_albedo.png-07d004c257a113cf6492ec9d69b9ff5a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

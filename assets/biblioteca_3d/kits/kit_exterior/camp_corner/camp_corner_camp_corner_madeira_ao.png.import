@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bobog55mqvuoq"
-path="res://.godot/imported/camp_corner_camp_corner_madeira_ao.png-9cea57250d93941f292c54d9c057d57a.ctex"
+path.s3tc="res://.godot/imported/camp_corner_camp_corner_madeira_ao.png-9cea57250d93941f292c54d9c057d57a.s3tc.ctex"
+path.etc2="res://.godot/imported/camp_corner_camp_corner_madeira_ao.png-9cea57250d93941f292c54d9c057d57a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cb18a5d28e77522dfec6a6255bc3847e"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/camp_corner/camp_corner_camp_corner_madeira_ao.png"
-dest_files=["res://.godot/imported/camp_corner_camp_corner_madeira_ao.png-9cea57250d93941f292c54d9c057d57a.ctex"]
+dest_files=["res://.godot/imported/camp_corner_camp_corner_madeira_ao.png-9cea57250d93941f292c54d9c057d57a.s3tc.ctex", "res://.godot/imported/camp_corner_camp_corner_madeira_ao.png-9cea57250d93941f292c54d9c057d57a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

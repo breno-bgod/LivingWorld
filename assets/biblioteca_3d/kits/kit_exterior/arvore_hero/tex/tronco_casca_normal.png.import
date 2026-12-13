@@ -3,25 +3,27 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://duki52lng4ram"
-path="res://.godot/imported/tronco_casca_normal.png-3c7c903d7d9a14762468ed7f7e77ba0d.ctex"
+path.s3tc="res://.godot/imported/tronco_casca_normal.png-3c7c903d7d9a14762468ed7f7e77ba0d.s3tc.ctex"
+path.etc2="res://.godot/imported/tronco_casca_normal.png-3c7c903d7d9a14762468ed7f7e77ba0d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arvore_hero/tex/tronco_casca_normal.png"
-dest_files=["res://.godot/imported/tronco_casca_normal.png-3c7c903d7d9a14762468ed7f7e77ba0d.ctex"]
+dest_files=["res://.godot/imported/tronco_casca_normal.png-3c7c903d7d9a14762468ed7f7e77ba0d.s3tc.ctex", "res://.godot/imported/tronco_casca_normal.png-3c7c903d7d9a14762468ed7f7e77ba0d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1

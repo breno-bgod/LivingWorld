@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkat81x2ud1x0"
-path="res://.godot/imported/cluster_arvores_folha_card_ao.png-53f9fce46e968ee948232a98fe4721d6.ctex"
+path.s3tc="res://.godot/imported/cluster_arvores_folha_card_ao.png-53f9fce46e968ee948232a98fe4721d6.s3tc.ctex"
+path.etc2="res://.godot/imported/cluster_arvores_folha_card_ao.png-53f9fce46e968ee948232a98fe4721d6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "efe4033293ab437e39aac76bc8831f26"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/cluster_arvores/cluster_arvores_folha_card_ao.png"
-dest_files=["res://.godot/imported/cluster_arvores_folha_card_ao.png-53f9fce46e968ee948232a98fe4721d6.ctex"]
+dest_files=["res://.godot/imported/cluster_arvores_folha_card_ao.png-53f9fce46e968ee948232a98fe4721d6.s3tc.ctex", "res://.godot/imported/cluster_arvores_folha_card_ao.png-53f9fce46e968ee948232a98fe4721d6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

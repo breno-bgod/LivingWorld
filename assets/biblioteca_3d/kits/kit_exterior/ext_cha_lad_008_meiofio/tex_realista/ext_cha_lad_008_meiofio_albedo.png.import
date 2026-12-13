@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ntpo55vuc13b"
-path="res://.godot/imported/ext_cha_lad_008_meiofio_albedo.png-c404082904094fdc8642390fcd1c3d27.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_008_meiofio_albedo.png-c404082904094fdc8642390fcd1c3d27.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_008_meiofio_albedo.png-c404082904094fdc8642390fcd1c3d27.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_008_meiofio/tex_realista/ext_cha_lad_008_meiofio_albedo.png"
-dest_files=["res://.godot/imported/ext_cha_lad_008_meiofio_albedo.png-c404082904094fdc8642390fcd1c3d27.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_008_meiofio_albedo.png-c404082904094fdc8642390fcd1c3d27.s3tc.ctex", "res://.godot/imported/ext_cha_lad_008_meiofio_albedo.png-c404082904094fdc8642390fcd1c3d27.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

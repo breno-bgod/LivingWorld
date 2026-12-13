@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://i324vm7fsmr4"
-path="res://.godot/imported/arvore_hero_galhos_casca_ao.png-31e02eab1602e6d1152f563051fc836a.ctex"
+path.s3tc="res://.godot/imported/arvore_hero_galhos_casca_ao.png-31e02eab1602e6d1152f563051fc836a.s3tc.ctex"
+path.etc2="res://.godot/imported/arvore_hero_galhos_casca_ao.png-31e02eab1602e6d1152f563051fc836a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "00294c257815d6659dc0a6aa7fe59cc9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arvore_hero/arvore_hero_galhos_casca_ao.png"
-dest_files=["res://.godot/imported/arvore_hero_galhos_casca_ao.png-31e02eab1602e6d1152f563051fc836a.ctex"]
+dest_files=["res://.godot/imported/arvore_hero_galhos_casca_ao.png-31e02eab1602e6d1152f563051fc836a.s3tc.ctex", "res://.godot/imported/arvore_hero_galhos_casca_ao.png-31e02eab1602e6d1152f563051fc836a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

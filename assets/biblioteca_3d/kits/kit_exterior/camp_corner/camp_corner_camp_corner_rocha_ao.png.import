@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://277sk7x1dy6m"
-path="res://.godot/imported/camp_corner_camp_corner_rocha_ao.png-b181dee71033e963d2c140d323fd3e00.ctex"
+path.s3tc="res://.godot/imported/camp_corner_camp_corner_rocha_ao.png-b181dee71033e963d2c140d323fd3e00.s3tc.ctex"
+path.etc2="res://.godot/imported/camp_corner_camp_corner_rocha_ao.png-b181dee71033e963d2c140d323fd3e00.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "785d832b9546728aac3f0984ccd31937"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/camp_corner/camp_corner_camp_corner_rocha_ao.png"
-dest_files=["res://.godot/imported/camp_corner_camp_corner_rocha_ao.png-b181dee71033e963d2c140d323fd3e00.ctex"]
+dest_files=["res://.godot/imported/camp_corner_camp_corner_rocha_ao.png-b181dee71033e963d2c140d323fd3e00.s3tc.ctex", "res://.godot/imported/camp_corner_camp_corner_rocha_ao.png-b181dee71033e963d2c140d323fd3e00.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

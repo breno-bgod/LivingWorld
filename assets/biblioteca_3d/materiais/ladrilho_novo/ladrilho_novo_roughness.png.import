@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://8np5vmpl536u"
-path="res://.godot/imported/ladrilho_novo_roughness.png-39504295fc54e08a5934b482d0e6b4ec.ctex"
+path.s3tc="res://.godot/imported/ladrilho_novo_roughness.png-39504295fc54e08a5934b482d0e6b4ec.s3tc.ctex"
+path.etc2="res://.godot/imported/ladrilho_novo_roughness.png-39504295fc54e08a5934b482d0e6b4ec.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/materiais/ladrilho_novo/ladrilho_novo_roughness.png"
-dest_files=["res://.godot/imported/ladrilho_novo_roughness.png-39504295fc54e08a5934b482d0e6b4ec.ctex"]
+dest_files=["res://.godot/imported/ladrilho_novo_roughness.png-39504295fc54e08a5934b482d0e6b4ec.s3tc.ctex", "res://.godot/imported/ladrilho_novo_roughness.png-39504295fc54e08a5934b482d0e6b4ec.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

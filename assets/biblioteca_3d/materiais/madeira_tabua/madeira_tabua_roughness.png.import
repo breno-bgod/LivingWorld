@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cji3vkh0e58u2"
-path="res://.godot/imported/madeira_tabua_roughness.png-0aa20794e7022807c700aecea8003513.ctex"
+path.s3tc="res://.godot/imported/madeira_tabua_roughness.png-0aa20794e7022807c700aecea8003513.s3tc.ctex"
+path.etc2="res://.godot/imported/madeira_tabua_roughness.png-0aa20794e7022807c700aecea8003513.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/materiais/madeira_tabua/madeira_tabua_roughness.png"
-dest_files=["res://.godot/imported/madeira_tabua_roughness.png-0aa20794e7022807c700aecea8003513.ctex"]
+dest_files=["res://.godot/imported/madeira_tabua_roughness.png-0aa20794e7022807c700aecea8003513.s3tc.ctex", "res://.godot/imported/madeira_tabua_roughness.png-0aa20794e7022807c700aecea8003513.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

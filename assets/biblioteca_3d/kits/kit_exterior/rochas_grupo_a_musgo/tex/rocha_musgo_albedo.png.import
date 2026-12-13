@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://daw2pdaop6ju"
-path="res://.godot/imported/rocha_musgo_albedo.png-29cf3e5bd4b568a12ec48421fd787485.ctex"
+path.s3tc="res://.godot/imported/rocha_musgo_albedo.png-29cf3e5bd4b568a12ec48421fd787485.s3tc.ctex"
+path.etc2="res://.godot/imported/rocha_musgo_albedo.png-29cf3e5bd4b568a12ec48421fd787485.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/rochas_grupo_a_musgo/tex/rocha_musgo_albedo.png"
-dest_files=["res://.godot/imported/rocha_musgo_albedo.png-29cf3e5bd4b568a12ec48421fd787485.ctex"]
+dest_files=["res://.godot/imported/rocha_musgo_albedo.png-29cf3e5bd4b568a12ec48421fd787485.s3tc.ctex", "res://.godot/imported/rocha_musgo_albedo.png-29cf3e5bd4b568a12ec48421fd787485.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

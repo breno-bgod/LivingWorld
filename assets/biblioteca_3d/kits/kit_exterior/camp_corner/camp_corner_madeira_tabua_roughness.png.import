@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddberr3248sba"
-path="res://.godot/imported/camp_corner_madeira_tabua_roughness.png-bf50fa294d30fe0010c64ec270ebe289.ctex"
+path.s3tc="res://.godot/imported/camp_corner_madeira_tabua_roughness.png-bf50fa294d30fe0010c64ec270ebe289.s3tc.ctex"
+path.etc2="res://.godot/imported/camp_corner_madeira_tabua_roughness.png-bf50fa294d30fe0010c64ec270ebe289.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d40fba67bcc48d5d1a54c95c7a84b603"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/camp_corner/camp_corner_madeira_tabua_roughness.png"
-dest_files=["res://.godot/imported/camp_corner_madeira_tabua_roughness.png-bf50fa294d30fe0010c64ec270ebe289.ctex"]
+dest_files=["res://.godot/imported/camp_corner_madeira_tabua_roughness.png-bf50fa294d30fe0010c64ec270ebe289.s3tc.ctex", "res://.godot/imported/camp_corner_madeira_tabua_roughness.png-bf50fa294d30fe0010c64ec270ebe289.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

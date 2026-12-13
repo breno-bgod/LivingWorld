@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b03fgkxy7qowr"
-path="res://.godot/imported/ext_cha_lad_001_novo_ext_cha_lad_001_novo_roughness.png-3dd1812f95a266302e5ea84f686acaeb.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_001_novo_ext_cha_lad_001_novo_roughness.png-3dd1812f95a266302e5ea84f686acaeb.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_001_novo_ext_cha_lad_001_novo_roughness.png-3dd1812f95a266302e5ea84f686acaeb.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "62d86b5d64815ffc534c0b7e92743739"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_001_novo/ext_cha_lad_001_novo_ext_cha_lad_001_novo_roughness.png"
-dest_files=["res://.godot/imported/ext_cha_lad_001_novo_ext_cha_lad_001_novo_roughness.png-3dd1812f95a266302e5ea84f686acaeb.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_001_novo_ext_cha_lad_001_novo_roughness.png-3dd1812f95a266302e5ea84f686acaeb.s3tc.ctex", "res://.godot/imported/ext_cha_lad_001_novo_ext_cha_lad_001_novo_roughness.png-3dd1812f95a266302e5ea84f686acaeb.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

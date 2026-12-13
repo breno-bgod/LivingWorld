@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1ix8h8yye2sx"
-path="res://.godot/imported/arvore_hero_lod1_folha_card_albedo.png-3bb6f9815739a6f956ae67c598dca019.ctex"
+path.s3tc="res://.godot/imported/arvore_hero_lod1_folha_card_albedo.png-3bb6f9815739a6f956ae67c598dca019.s3tc.ctex"
+path.etc2="res://.godot/imported/arvore_hero_lod1_folha_card_albedo.png-3bb6f9815739a6f956ae67c598dca019.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1245fe596895fb36df09a46f3d6bbb96"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arvore_hero/arvore_hero_lod1_folha_card_albedo.png"
-dest_files=["res://.godot/imported/arvore_hero_lod1_folha_card_albedo.png-3bb6f9815739a6f956ae67c598dca019.ctex"]
+dest_files=["res://.godot/imported/arvore_hero_lod1_folha_card_albedo.png-3bb6f9815739a6f956ae67c598dca019.s3tc.ctex", "res://.godot/imported/arvore_hero_lod1_folha_card_albedo.png-3bb6f9815739a6f956ae67c598dca019.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://o0pxhiiqrexd"
-path="res://.godot/imported/rochas_grupo_a_musgo_lod1_rochas_rocha_musgo_ao.png-0b4fa2ff8b25e9720fb624bb498621e4.ctex"
+path.s3tc="res://.godot/imported/rochas_grupo_a_musgo_lod1_rochas_rocha_musgo_ao.png-0b4fa2ff8b25e9720fb624bb498621e4.s3tc.ctex"
+path.etc2="res://.godot/imported/rochas_grupo_a_musgo_lod1_rochas_rocha_musgo_ao.png-0b4fa2ff8b25e9720fb624bb498621e4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e4317f2341e74e02a2929e84d6796909"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/rochas_grupo_a_musgo/rochas_grupo_a_musgo_lod1_rochas_rocha_musgo_ao.png"
-dest_files=["res://.godot/imported/rochas_grupo_a_musgo_lod1_rochas_rocha_musgo_ao.png-0b4fa2ff8b25e9720fb624bb498621e4.ctex"]
+dest_files=["res://.godot/imported/rochas_grupo_a_musgo_lod1_rochas_rocha_musgo_ao.png-0b4fa2ff8b25e9720fb624bb498621e4.s3tc.ctex", "res://.godot/imported/rochas_grupo_a_musgo_lod1_rochas_rocha_musgo_ao.png-0b4fa2ff8b25e9720fb624bb498621e4.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

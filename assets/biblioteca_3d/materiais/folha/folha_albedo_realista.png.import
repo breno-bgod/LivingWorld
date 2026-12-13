@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1noeqjwh8hem"
-path="res://.godot/imported/folha_albedo_realista.png-30a3accd1d182686b718c2bfb9e42950.ctex"
+path.s3tc="res://.godot/imported/folha_albedo_realista.png-30a3accd1d182686b718c2bfb9e42950.s3tc.ctex"
+path.etc2="res://.godot/imported/folha_albedo_realista.png-30a3accd1d182686b718c2bfb9e42950.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/materiais/folha/folha_albedo_realista.png"
-dest_files=["res://.godot/imported/folha_albedo_realista.png-30a3accd1d182686b718c2bfb9e42950.ctex"]
+dest_files=["res://.godot/imported/folha_albedo_realista.png-30a3accd1d182686b718c2bfb9e42950.s3tc.ctex", "res://.godot/imported/folha_albedo_realista.png-30a3accd1d182686b718c2bfb9e42950.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

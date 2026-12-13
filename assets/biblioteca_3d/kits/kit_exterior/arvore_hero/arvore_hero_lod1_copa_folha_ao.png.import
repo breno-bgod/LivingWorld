@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bin6xwarwg6y1"
-path="res://.godot/imported/arvore_hero_lod1_copa_folha_ao.png-260bfd5da529961dc81dd14e8a8474c8.ctex"
+path.s3tc="res://.godot/imported/arvore_hero_lod1_copa_folha_ao.png-260bfd5da529961dc81dd14e8a8474c8.s3tc.ctex"
+path.etc2="res://.godot/imported/arvore_hero_lod1_copa_folha_ao.png-260bfd5da529961dc81dd14e8a8474c8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ce8d679403a9e17f310ed0ad191d3f2b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arvore_hero/arvore_hero_lod1_copa_folha_ao.png"
-dest_files=["res://.godot/imported/arvore_hero_lod1_copa_folha_ao.png-260bfd5da529961dc81dd14e8a8474c8.ctex"]
+dest_files=["res://.godot/imported/arvore_hero_lod1_copa_folha_ao.png-260bfd5da529961dc81dd14e8a8474c8.s3tc.ctex", "res://.godot/imported/arvore_hero_lod1_copa_folha_ao.png-260bfd5da529961dc81dd14e8a8474c8.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

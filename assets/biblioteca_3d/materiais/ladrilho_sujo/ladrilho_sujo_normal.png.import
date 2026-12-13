@@ -3,25 +3,27 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3ong0m57yks8"
-path="res://.godot/imported/ladrilho_sujo_normal.png-8f5e0eee7ebab2cf961df4db22e902fe.ctex"
+path.s3tc="res://.godot/imported/ladrilho_sujo_normal.png-8f5e0eee7ebab2cf961df4db22e902fe.s3tc.ctex"
+path.etc2="res://.godot/imported/ladrilho_sujo_normal.png-8f5e0eee7ebab2cf961df4db22e902fe.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/materiais/ladrilho_sujo/ladrilho_sujo_normal.png"
-dest_files=["res://.godot/imported/ladrilho_sujo_normal.png-8f5e0eee7ebab2cf961df4db22e902fe.ctex"]
+dest_files=["res://.godot/imported/ladrilho_sujo_normal.png-8f5e0eee7ebab2cf961df4db22e902fe.s3tc.ctex", "res://.godot/imported/ladrilho_sujo_normal.png-8f5e0eee7ebab2cf961df4db22e902fe.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1

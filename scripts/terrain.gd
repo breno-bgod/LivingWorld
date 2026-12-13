@@ -52,6 +52,17 @@ var lot_pads: Array = []
 var lot_cells: Dictionary = {}
 var lot_dirty := false
 var defer_lot_rebuild := true
+# A5: anime ground splat atlas (2048², 2 px/m). Tiles of 256² per sector,
+# generated lazily from the world fields; deterministic from seed+pads, never
+# saved. R=terra G=areia B=ladrilho A=rocha; grama is the base remainder.
+var anime_ground := true
+const SPLAT_TILE := 256
+var splat_image: Image
+var splat_texture: ImageTexture
+var splat_ready: Dictionary = {}
+var splat_dirty: Dictionary = {}
+var splat_upload_pending := false
+var splat_last_ms := 0.0
 
 func rand_at(x: int, z: int, s: int) -> float:
 	var n = (x * 374761393 + z * 668265263 + s * 1446648777) & 0xffffffff
@@ -89,6 +100,8 @@ func generate(seed_value: int) -> void:
 	lot_pads.clear()
 	lot_cells.clear()
 	lot_dirty=false
+	splat_ready.clear()
+	splat_dirty.clear()
 	world_seed = seed_value
 	# Approximate watershed: downhill-oriented channel from interior lake to coast.
 	lake_level = raw_height(lake.x,lake.y)-1.5
@@ -247,6 +260,7 @@ func prepare_lot(pos: Vector3,yaw: float,size: Vector2) -> bool:
 			if sample(factors,p.x,p.y)>.25 or water_level(p.x,p.y)>raw-.15: return false
 			if absf(raw-target)>2.4: return false
 	lot_pads.append({"center":center,"yaw":yaw,"half":half,"margin":margin,"level":target})
+	mark_splat_dirty(center, half.length()+margin+2.0)
 	rebuild_lot_cells()
 	lot_dirty=true
 	return true
@@ -286,6 +300,7 @@ func grade_road(a: Vector2, b: Vector2) -> bool:
 		lot_pads.append({"center":a.lerp(b,offset), "yaw":-(b-a).angle(),
 			"half":Vector2(length/(2.0*count)+.12,1.02), "margin":1.35,
 			"level":lerpf(start,finish,offset), "grade":rise})
+		mark_splat_dirty(a.lerp(b,offset), 5.0)
 	rebuild_lot_cells()
 	lot_dirty = true
 	if not defer_lot_rebuild:
@@ -445,6 +460,102 @@ func desired_sectors(cell: Vector2i,overview: bool) -> Dictionary:
 		for x in range(lo.x,hi.x+1): result[Vector2i(x,z)]=true
 	return result
 
+# --- A5 anime ground splat -------------------------------------------------
+func ensure_splat() -> void:
+	if splat_image == null:
+		splat_image = Image.create(SPLAT_TILE*SECTOR_COUNT, SPLAT_TILE*SECTOR_COUNT, false, Image.FORMAT_RGBA8)
+		splat_image.fill(Color(0,0,0,0))
+		splat_texture = ImageTexture.create_from_image(splat_image)
+
+func mark_splat_dirty(center: Vector2, radius: float) -> void:
+	var lo := sector_at(center-Vector2(radius,radius))
+	var hi := sector_at(center+Vector2(radius,radius))
+	for sy in range(lo.y, hi.y+1):
+		for sx in range(lo.x, hi.x+1):
+			splat_dirty[Vector2i(sx,sy)] = true
+
+func ensure_splat_tile(key: Vector2i) -> void:
+	if splat_ready.has(key) and not splat_dirty.has(key): return
+	ensure_splat()
+	generate_splat_tile(key)
+	splat_ready[key] = true
+	splat_dirty.erase(key)
+	splat_upload_pending = true
+
+func flush_splat_upload() -> void:
+	if splat_upload_pending and splat_texture != null:
+		splat_texture.update(splat_image)
+		splat_upload_pending = false
+
+func village_tile_mask(x: float, z: float) -> float:
+	if from_zero: return 0.0
+	var lx := x-VILLAGE.x
+	var lz := z-VILLAGE.y
+	var plaza := 1.0-smoothstep(6.0, 6.7, maxf(absf(lx), absf(lz)))
+	var avenue := (1.0-smoothstep(1.05, 1.55, absf(lx)))*(1.0-smoothstep(19.0, 20.0, absf(lz)))
+	var lane_d := absf(fposmod(lz+6.0, 12.0)-6.0)
+	var lanes := (1.0-smoothstep(0.85, 1.3, lane_d))*(1.0-smoothstep(8.0, 8.8, absf(lx)))*(1.0-smoothstep(21.5, 22.5, absf(lz)))
+	return maxf(plaza, maxf(avenue, lanes))
+
+func generate_splat_tile(key: Vector2i) -> void:
+	var t0 := Time.get_ticks_msec()
+	var origin := Vector2(key.x*SECTOR_SIZE, key.y*SECTOR_SIZE)
+	var px_m := SECTOR_SIZE/float(SPLAT_TILE)
+	# Coarse fields at 2 m spacing, bilinearly sampled per pixel; paths and
+	# tile mask stay analytic per pixel so road edges remain crisp.
+	const CG := 65
+	var ch := PackedFloat32Array(); ch.resize(CG*CG)
+	var cd := PackedFloat32Array(); cd.resize(CG*CG)
+	var cs := PackedFloat32Array(); cs.resize(CG*CG)
+	for j in range(CG):
+		for i in range(CG):
+			var x := origin.x+float(i)*2.0
+			var z := origin.y+float(j)*2.0
+			var h := height(x,z)
+			ch[j*CG+i] = h
+			cd[j*CG+i] = sample(levels,x,z)-h
+	for j in range(CG):
+		for i in range(CG):
+			# Slope from global height samples so tile borders stay continuous.
+			var x := origin.x+float(i)*2.0
+			var z := origin.y+float(j)*2.0
+			var gx := (height(x+2.0,z)-height(x-2.0,z))/4.0
+			var gz := (height(x,z+2.0)-height(x,z-2.0))/4.0
+			cs[j*CG+i] = 1.0-1.0/sqrt(1.0+gx*gx+gz*gz)
+	var sector_pads: Array = []
+	for pad in lot_pads:
+		var c: Vector2 = pad.center
+		if c.x > origin.x-14.0 and c.x < origin.x+SECTOR_SIZE+14.0 and c.y > origin.y-14.0 and c.y < origin.y+SECTOR_SIZE+14.0:
+			sector_pads.append(pad)
+	for py in range(SPLAT_TILE):
+		var z := origin.y+(float(py)+0.5)*px_m
+		var cz := clampf((z-origin.y)/2.0, 0.0, float(CG-1)-0.001)
+		var j0 := floori(cz)
+		var v := cz-float(j0)
+		for px in range(SPLAT_TILE):
+			var x := origin.x+(float(px)+0.5)*px_m
+			var cx := clampf((x-origin.x)/2.0, 0.0, float(CG-1)-0.001)
+			var i0 := floori(cx)
+			var u := cx-float(i0)
+			var h := lerpf(lerpf(ch[j0*CG+i0],ch[j0*CG+i0+1],u), lerpf(ch[(j0+1)*CG+i0],ch[(j0+1)*CG+i0+1],u), v)
+			var d0 := lerpf(lerpf(cd[j0*CG+i0],cd[j0*CG+i0+1],u), lerpf(cd[(j0+1)*CG+i0],cd[(j0+1)*CG+i0+1],u), v)
+			var slope := lerpf(lerpf(cs[j0*CG+i0],cs[j0*CG+i0+1],u), lerpf(cs[(j0+1)*CG+i0],cs[(j0+1)*CG+i0+1],u), v)
+			var path := village_path(x,z,0.0)
+			var r := smoothstep(0.35, 0.8, path)
+			var b := village_tile_mask(x,z)
+			for pad in sector_pads:
+				var c: Vector2 = pad.center
+				var q := (Vector2(x,z)-c).rotated(float(pad.yaw))
+				var half: Vector2 = pad.half
+				var outside := maxf(absf(q.x)-half.x, absf(q.y)-half.y)
+				var apron := (1.0-smoothstep(0.0, float(pad.margin)+1.6, outside))*(0.35 if pad.has("grade") else 0.55)
+				r = maxf(r, apron)
+			r *= 1.0-b
+			var g := smoothstep(-0.85, -0.12, d0)
+			var a := maxf(smoothstep(0.20, 0.45, slope), smoothstep(92.0, 112.0, h)*0.75)
+			splat_image.set_pixel(key.x*SPLAT_TILE+px, key.y*SPLAT_TILE+py, Color(r,g,b,a))
+	splat_last_ms = float(Time.get_ticks_msec()-t0)
+
 func ensure_render_roots() -> void:
 	if not is_instance_valid(terrain_node):
 		terrain_node=Node3D.new()
@@ -456,10 +567,20 @@ func ensure_render_roots() -> void:
 		add_child(water_node)
 	if not terrain_material:
 		terrain_material=ShaderMaterial.new()
-		terrain_material.shader=preload("res://shaders/terrain_cover.gdshader")
-		terrain_material.set_shader_parameter("grass_dense", DENSE_GRASS)
-		terrain_material.set_shader_parameter("grass_old_paving", PAVING_GRASS)
-		terrain_material.set_shader_parameter("grass_dusty_paving", DUSTY_PAVING)
+		if anime_ground:
+			terrain_material.shader=preload("res://shaders/terrain_anime.gdshader")
+			ensure_splat()
+			terrain_material.set_shader_parameter("splat_atlas", splat_texture)
+			for set_name in ["grama","terra","areia","ladrilho_velho","rocha"]:
+				var prefix: String = "ladrilho" if set_name=="ladrilho_velho" else set_name
+				for map_name in ["albedo","normal","height","ao"]:
+					var path := "res://assets/biblioteca_3d/materiais/%s/%s_%s.png" % [set_name,set_name,map_name]
+					terrain_material.set_shader_parameter(prefix+"_"+map_name, load(path))
+		else:
+			terrain_material.shader=preload("res://shaders/terrain_cover.gdshader")
+			terrain_material.set_shader_parameter("grass_dense", DENSE_GRASS)
+			terrain_material.set_shader_parameter("grass_old_paving", PAVING_GRASS)
+			terrain_material.set_shader_parameter("grass_dusty_paving", DUSTY_PAVING)
 		terrain_material.set_shader_parameter("ground_traffic", traffic.texture)
 		terrain_material.set_shader_parameter("ground_extent", SIZE)
 	if not water_material:
@@ -499,6 +620,7 @@ func refresh_sectors(position: Vector3,overview: bool=false) -> void:
 		build_water_sector(key)
 		resident_sectors[key]=true
 		sector_loads+=1
+	flush_splat_upload()
 
 func build_terrain() -> void:
 	rebuild_lot_cells()
@@ -509,8 +631,10 @@ func build_terrain() -> void:
 	for key in resident_sectors:
 		release_sector(ground_sectors,key)
 		build_ground_sector(key)
+	flush_splat_upload()
 
 func build_ground_sector(key: Vector2i) -> void:
+	if anime_ground: ensure_splat_tile(key)
 	var st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in range(key.y*SECTOR_CELLS,mini(GRID,(key.y+1)*SECTOR_CELLS)):
@@ -524,8 +648,12 @@ func build_ground_sector(key: Vector2i) -> void:
 						st.set_color(ground_dry_color(p.x,p.z))
 						st.set_uv(Vector2(ground_cover(p.x,p.z),sample(levels,p.x,p.z)-p.y))
 						st.set_uv2(Vector2(sample(factors,p.x,p.z),puddle_basin(p.x,p.z)))
+						# Analytic heightfield normal: smooth shading across coarse facets.
+						var e := 2.0
+						var gx := (height(p.x+e,p.z)-height(p.x-e,p.z))/(2.0*e)
+						var gz := (height(p.x,p.z+e)-height(p.x,p.z-e))/(2.0*e)
+						st.set_normal(Vector3(-gx,1.0,-gz).normalized())
 						st.add_vertex(p)
-	st.generate_normals()
 	var node:=MeshInstance3D.new()
 	node.name="Ground_%d_%d" % [key.x,key.y]
 	node.mesh=st.commit()

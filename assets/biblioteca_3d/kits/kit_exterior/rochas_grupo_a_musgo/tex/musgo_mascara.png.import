@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://si5hqgeav5pa"
-path="res://.godot/imported/musgo_mascara.png-64b60846d773bbcf57f944be7a0f9f32.ctex"
+path.s3tc="res://.godot/imported/musgo_mascara.png-64b60846d773bbcf57f944be7a0f9f32.s3tc.ctex"
+path.etc2="res://.godot/imported/musgo_mascara.png-64b60846d773bbcf57f944be7a0f9f32.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/rochas_grupo_a_musgo/tex/musgo_mascara.png"
-dest_files=["res://.godot/imported/musgo_mascara.png-64b60846d773bbcf57f944be7a0f9f32.ctex"]
+dest_files=["res://.godot/imported/musgo_mascara.png-64b60846d773bbcf57f944be7a0f9f32.s3tc.ctex", "res://.godot/imported/musgo_mascara.png-64b60846d773bbcf57f944be7a0f9f32.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

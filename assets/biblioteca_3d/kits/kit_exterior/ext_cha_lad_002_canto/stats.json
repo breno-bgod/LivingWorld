@@ -1,0 +1,63 @@
+{
+ "piece": "ext_cha_lad_002_canto",
+ "tris": 156,
+ "budget": 1200,
+ "within_budget": true,
+ "group_tris": {
+  "ladrilho_velho": 40,
+  "ladrilho_sujo": 20,
+  "ladrilho_quebrado": 56,
+  "fissura": 24,
+  "folha": 16
+ },
+ "dims_m": [
+  1.98,
+  1.98,
+  0.233
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 9.6,
+  "ao": 61.0,
+  "diffuse": 16.0,
+  "emit_normal": 3.2,
+  "emit_rough": 3.2
+ },
+ "high_tris": 1820,
+ "glb_bytes": 2376204,
+ "occlusion": [
+  [
+   "MAT_LADRILHO-VELHO",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-SUJO",
+   true,
+   true
+  ],
+  [
+   "MAT_LADRILHO-QUEBRADO",
+   true,
+   true
+  ],
+  [
+   "MAT_FISSURA",
+   true,
+   true
+  ],
+  [
+   "MAT_FOLHA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 123.7,
+ "groups": [
+  "ladrilho_velho",
+  "ladrilho_sujo",
+  "ladrilho_quebrado",
+  "fissura",
+  "folha"
+ ]
+}

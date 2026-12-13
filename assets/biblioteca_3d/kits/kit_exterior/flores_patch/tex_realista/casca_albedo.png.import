@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wqgctk1wb65i"
-path="res://.godot/imported/casca_albedo.png-c13af62f378ee01812916d9dff5f445a.ctex"
+path.s3tc="res://.godot/imported/casca_albedo.png-c13af62f378ee01812916d9dff5f445a.s3tc.ctex"
+path.etc2="res://.godot/imported/casca_albedo.png-c13af62f378ee01812916d9dff5f445a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/flores_patch/tex_realista/casca_albedo.png"
-dest_files=["res://.godot/imported/casca_albedo.png-c13af62f378ee01812916d9dff5f445a.ctex"]
+dest_files=["res://.godot/imported/casca_albedo.png-c13af62f378ee01812916d9dff5f445a.s3tc.ctex", "res://.godot/imported/casca_albedo.png-c13af62f378ee01812916d9dff5f445a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

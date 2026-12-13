@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbpdq2piva42v"
-path="res://.godot/imported/mato_patch_lod1_mato_casca_ao.png-9240bd1c37d4f2f36b37232796da1c48.ctex"
+path.s3tc="res://.godot/imported/mato_patch_lod1_mato_casca_ao.png-9240bd1c37d4f2f36b37232796da1c48.s3tc.ctex"
+path.etc2="res://.godot/imported/mato_patch_lod1_mato_casca_ao.png-9240bd1c37d4f2f36b37232796da1c48.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cb18a5d28e77522dfec6a6255bc3847e"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/mato_patch/mato_patch_lod1_mato_casca_ao.png"
-dest_files=["res://.godot/imported/mato_patch_lod1_mato_casca_ao.png-9240bd1c37d4f2f36b37232796da1c48.ctex"]
+dest_files=["res://.godot/imported/mato_patch_lod1_mato_casca_ao.png-9240bd1c37d4f2f36b37232796da1c48.s3tc.ctex", "res://.godot/imported/mato_patch_lod1_mato_casca_ao.png-9240bd1c37d4f2f36b37232796da1c48.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

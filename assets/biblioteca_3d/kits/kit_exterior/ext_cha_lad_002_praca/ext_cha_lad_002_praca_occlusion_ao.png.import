@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6lqhpkojbl05"
-path="res://.godot/imported/ext_cha_lad_002_praca_occlusion_ao.png-4e04be73599d7305d78d90787706a789.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_002_praca_occlusion_ao.png-4e04be73599d7305d78d90787706a789.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_002_praca_occlusion_ao.png-4e04be73599d7305d78d90787706a789.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b7b56e75a01f8f37a675accc93c85760"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_002_praca/ext_cha_lad_002_praca_occlusion_ao.png"
-dest_files=["res://.godot/imported/ext_cha_lad_002_praca_occlusion_ao.png-4e04be73599d7305d78d90787706a789.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_002_praca_occlusion_ao.png-4e04be73599d7305d78d90787706a789.s3tc.ctex", "res://.godot/imported/ext_cha_lad_002_praca_occlusion_ao.png-4e04be73599d7305d78d90787706a789.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

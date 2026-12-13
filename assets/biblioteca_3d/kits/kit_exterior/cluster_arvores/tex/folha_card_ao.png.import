@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://draf0bur3ajcv"
-path="res://.godot/imported/folha_card_ao.png-a3507581ddb63296deae8b0965faf10c.ctex"
+path.s3tc="res://.godot/imported/folha_card_ao.png-a3507581ddb63296deae8b0965faf10c.s3tc.ctex"
+path.etc2="res://.godot/imported/folha_card_ao.png-a3507581ddb63296deae8b0965faf10c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/cluster_arvores/tex/folha_card_ao.png"
-dest_files=["res://.godot/imported/folha_card_ao.png-a3507581ddb63296deae8b0965faf10c.ctex"]
+dest_files=["res://.godot/imported/folha_card_ao.png-a3507581ddb63296deae8b0965faf10c.s3tc.ctex", "res://.godot/imported/folha_card_ao.png-a3507581ddb63296deae8b0965faf10c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

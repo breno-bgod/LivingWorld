@@ -3,25 +3,27 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qatlm5ufphp0"
-path="res://.godot/imported/casca_grupo_casca_normal.png-e76eada1b26c1bf0be118dd8cfc8890c.ctex"
+path.s3tc="res://.godot/imported/casca_grupo_casca_normal.png-e76eada1b26c1bf0be118dd8cfc8890c.s3tc.ctex"
+path.etc2="res://.godot/imported/casca_grupo_casca_normal.png-e76eada1b26c1bf0be118dd8cfc8890c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/cluster_arvores/tex/casca_grupo_casca_normal.png"
-dest_files=["res://.godot/imported/casca_grupo_casca_normal.png-e76eada1b26c1bf0be118dd8cfc8890c.ctex"]
+dest_files=["res://.godot/imported/casca_grupo_casca_normal.png-e76eada1b26c1bf0be118dd8cfc8890c.s3tc.ctex", "res://.godot/imported/casca_grupo_casca_normal.png-e76eada1b26c1bf0be118dd8cfc8890c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1

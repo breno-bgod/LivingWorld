@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/samambaia_ao.png-670e260f097ba56abef7820c33b5
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6nwtlvqkml4d"
-path="res://.godot/imported/reboco_albedo.png-2e75baae7f6646d1cf737a70e1fab8fb.ctex"
+path.s3tc="res://.godot/imported/reboco_albedo.png-2e75baae7f6646d1cf737a70e1fab8fb.s3tc.ctex"
+path.etc2="res://.godot/imported/reboco_albedo.png-2e75baae7f6646d1cf737a70e1fab8fb.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/materiais/reboco/reboco_albedo.png"
-dest_files=["res://.godot/imported/reboco_albedo.png-2e75baae7f6646d1cf737a70e1fab8fb.ctex"]
+dest_files=["res://.godot/imported/reboco_albedo.png-2e75baae7f6646d1cf737a70e1fab8fb.s3tc.ctex", "res://.godot/imported/reboco_albedo.png-2e75baae7f6646d1cf737a70e1fab8fb.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

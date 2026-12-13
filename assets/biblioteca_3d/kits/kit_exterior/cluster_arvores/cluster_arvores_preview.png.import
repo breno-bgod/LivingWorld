@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://crbj2ks2ld7ta"
-path="res://.godot/imported/cluster_arvores_preview.png-542664f4fd26c648823b835fc055d5c5.ctex"
+path.s3tc="res://.godot/imported/cluster_arvores_preview.png-542664f4fd26c648823b835fc055d5c5.s3tc.ctex"
+path.etc2="res://.godot/imported/cluster_arvores_preview.png-542664f4fd26c648823b835fc055d5c5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/cluster_arvores/cluster_arvores_preview.png"
-dest_files=["res://.godot/imported/cluster_arvores_preview.png-542664f4fd26c648823b835fc055d5c5.ctex"]
+dest_files=["res://.godot/imported/cluster_arvores_preview.png-542664f4fd26c648823b835fc055d5c5.s3tc.ctex", "res://.godot/imported/cluster_arvores_preview.png-542664f4fd26c648823b835fc055d5c5.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,25 +3,27 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cuvbf31mvs3oy"
-path="res://.godot/imported/copa_folha_normal.png-83df636f1a1e099a5719abf5b77e3863.ctex"
+path.s3tc="res://.godot/imported/copa_folha_normal.png-83df636f1a1e099a5719abf5b77e3863.s3tc.ctex"
+path.etc2="res://.godot/imported/copa_folha_normal.png-83df636f1a1e099a5719abf5b77e3863.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arvore_jovem/tex/copa_folha_normal.png"
-dest_files=["res://.godot/imported/copa_folha_normal.png-83df636f1a1e099a5719abf5b77e3863.ctex"]
+dest_files=["res://.godot/imported/copa_folha_normal.png-83df636f1a1e099a5719abf5b77e3863.s3tc.ctex", "res://.godot/imported/copa_folha_normal.png-83df636f1a1e099a5719abf5b77e3863.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1

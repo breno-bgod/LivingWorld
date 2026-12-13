@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqpxqa43axis0"
-path="res://.godot/imported/madeira_tabua_albedo.png-aed5bcb770ca1f1490c856dcbb957619.ctex"
+path.s3tc="res://.godot/imported/madeira_tabua_albedo.png-aed5bcb770ca1f1490c856dcbb957619.s3tc.ctex"
+path.etc2="res://.godot/imported/madeira_tabua_albedo.png-aed5bcb770ca1f1490c856dcbb957619.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/camp_corner/tex_realista/madeira_tabua_albedo.png"
-dest_files=["res://.godot/imported/madeira_tabua_albedo.png-aed5bcb770ca1f1490c856dcbb957619.ctex"]
+dest_files=["res://.godot/imported/madeira_tabua_albedo.png-aed5bcb770ca1f1490c856dcbb957619.s3tc.ctex", "res://.godot/imported/madeira_tabua_albedo.png-aed5bcb770ca1f1490c856dcbb957619.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

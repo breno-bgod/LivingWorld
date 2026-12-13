@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bljpowfaxrw15"
-path="res://.godot/imported/ext_cha_lad_006_terra_1x05_occlusion_ao.png-7954ed93764b7a07506ded3483071ade.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_006_terra_1x05_occlusion_ao.png-7954ed93764b7a07506ded3483071ade.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_006_terra_1x05_occlusion_ao.png-7954ed93764b7a07506ded3483071ade.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9afe775fbf0dfe9408476d099fd5e134"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_006_terra_1x05/ext_cha_lad_006_terra_1x05_occlusion_ao.png"
-dest_files=["res://.godot/imported/ext_cha_lad_006_terra_1x05_occlusion_ao.png-7954ed93764b7a07506ded3483071ade.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_006_terra_1x05_occlusion_ao.png-7954ed93764b7a07506ded3483071ade.s3tc.ctex", "res://.godot/imported/ext_cha_lad_006_terra_1x05_occlusion_ao.png-7954ed93764b7a07506ded3483071ade.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

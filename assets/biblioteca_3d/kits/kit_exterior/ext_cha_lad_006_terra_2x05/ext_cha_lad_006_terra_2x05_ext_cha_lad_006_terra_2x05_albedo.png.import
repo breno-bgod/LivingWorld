@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4xs56iurkk82"
-path="res://.godot/imported/ext_cha_lad_006_terra_2x05_ext_cha_lad_006_terra_2x05_albedo.png-ef619d85d5631871a6812be6b598a8dd.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_006_terra_2x05_ext_cha_lad_006_terra_2x05_albedo.png-ef619d85d5631871a6812be6b598a8dd.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_006_terra_2x05_ext_cha_lad_006_terra_2x05_albedo.png-ef619d85d5631871a6812be6b598a8dd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "83a4993d552a60f17b8ed7bcdc45b2c4"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_006_terra_2x05/ext_cha_lad_006_terra_2x05_ext_cha_lad_006_terra_2x05_albedo.png"
-dest_files=["res://.godot/imported/ext_cha_lad_006_terra_2x05_ext_cha_lad_006_terra_2x05_albedo.png-ef619d85d5631871a6812be6b598a8dd.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_006_terra_2x05_ext_cha_lad_006_terra_2x05_albedo.png-ef619d85d5631871a6812be6b598a8dd.s3tc.ctex", "res://.godot/imported/ext_cha_lad_006_terra_2x05_ext_cha_lad_006_terra_2x05_albedo.png-ef619d85d5631871a6812be6b598a8dd.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

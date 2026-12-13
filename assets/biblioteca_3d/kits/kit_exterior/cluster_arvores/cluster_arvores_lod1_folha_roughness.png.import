@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7lnenoq6st3v"
-path="res://.godot/imported/cluster_arvores_lod1_folha_roughness.png-39e74b25cdbda98c8a43b641d21dc102.ctex"
+path.s3tc="res://.godot/imported/cluster_arvores_lod1_folha_roughness.png-39e74b25cdbda98c8a43b641d21dc102.s3tc.ctex"
+path.etc2="res://.godot/imported/cluster_arvores_lod1_folha_roughness.png-39e74b25cdbda98c8a43b641d21dc102.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9f1b667c65fbf365fa40f820004339de"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/cluster_arvores/cluster_arvores_lod1_folha_roughness.png"
-dest_files=["res://.godot/imported/cluster_arvores_lod1_folha_roughness.png-39e74b25cdbda98c8a43b641d21dc102.ctex"]
+dest_files=["res://.godot/imported/cluster_arvores_lod1_folha_roughness.png-39e74b25cdbda98c8a43b641d21dc102.s3tc.ctex", "res://.godot/imported/cluster_arvores_lod1_folha_roughness.png-39e74b25cdbda98c8a43b641d21dc102.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://betykwwf6h6w"
-path="res://.godot/imported/folha_card_ao.png-b967db7b2ce3310f02c4b747dccc4c8c.ctex"
+path.s3tc="res://.godot/imported/folha_card_ao.png-b967db7b2ce3310f02c4b747dccc4c8c.s3tc.ctex"
+path.etc2="res://.godot/imported/folha_card_ao.png-b967db7b2ce3310f02c4b747dccc4c8c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/mato_patch/tex/folha_card_ao.png"
-dest_files=["res://.godot/imported/folha_card_ao.png-b967db7b2ce3310f02c4b747dccc4c8c.ctex"]
+dest_files=["res://.godot/imported/folha_card_ao.png-b967db7b2ce3310f02c4b747dccc4c8c.s3tc.ctex", "res://.godot/imported/folha_card_ao.png-b967db7b2ce3310f02c4b747dccc4c8c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

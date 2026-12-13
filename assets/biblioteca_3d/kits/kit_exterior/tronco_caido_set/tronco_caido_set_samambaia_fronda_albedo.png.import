@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dnb4kljdwpca3"
-path="res://.godot/imported/tronco_caido_set_samambaia_fronda_albedo.png-886cc9f0c8a4ddc236a39c86115b0d6a.ctex"
+path.s3tc="res://.godot/imported/tronco_caido_set_samambaia_fronda_albedo.png-886cc9f0c8a4ddc236a39c86115b0d6a.s3tc.ctex"
+path.etc2="res://.godot/imported/tronco_caido_set_samambaia_fronda_albedo.png-886cc9f0c8a4ddc236a39c86115b0d6a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6ffa1e37941ef539b53d477f158937e2"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/tronco_caido_set/tronco_caido_set_samambaia_fronda_albedo.png"
-dest_files=["res://.godot/imported/tronco_caido_set_samambaia_fronda_albedo.png-886cc9f0c8a4ddc236a39c86115b0d6a.ctex"]
+dest_files=["res://.godot/imported/tronco_caido_set_samambaia_fronda_albedo.png-886cc9f0c8a4ddc236a39c86115b0d6a.s3tc.ctex", "res://.godot/imported/tronco_caido_set_samambaia_fronda_albedo.png-886cc9f0c8a4ddc236a39c86115b0d6a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

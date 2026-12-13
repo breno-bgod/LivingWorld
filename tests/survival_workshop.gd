@@ -61,7 +61,7 @@ func run() -> void:
 	world.flora.occupied_ground = occupancy
 	if world.flora.cells.has(key):
 		var stick := {"key":key,"kind":"Graveto"}
-		check(world.flora.collect(stick) == "Madeira" and world.flora.collect(stick).is_empty(), "stick gives exactly one collectible wood")
+		check(world.flora.collect(stick) == "Graveto" and world.flora.collect(stick).is_empty(), "stick gives exactly one collectible graveto (A5 kindling resource)")
 	else:
 		check(false, "stick fixture placed")
 	var tasks := {}

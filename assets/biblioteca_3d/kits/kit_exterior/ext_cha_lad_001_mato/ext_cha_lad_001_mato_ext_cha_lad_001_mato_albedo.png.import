@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckmrx0k6ac3s2"
-path="res://.godot/imported/ext_cha_lad_001_mato_ext_cha_lad_001_mato_albedo.png-91ac36a748198653a779f29278087352.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_001_mato_ext_cha_lad_001_mato_albedo.png-91ac36a748198653a779f29278087352.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_001_mato_ext_cha_lad_001_mato_albedo.png-91ac36a748198653a779f29278087352.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ee4e97fcad39436c229c15c6f8ac4cde"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_001_mato/ext_cha_lad_001_mato_ext_cha_lad_001_mato_albedo.png"
-dest_files=["res://.godot/imported/ext_cha_lad_001_mato_ext_cha_lad_001_mato_albedo.png-91ac36a748198653a779f29278087352.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_001_mato_ext_cha_lad_001_mato_albedo.png-91ac36a748198653a779f29278087352.s3tc.ctex", "res://.godot/imported/ext_cha_lad_001_mato_ext_cha_lad_001_mato_albedo.png-91ac36a748198653a779f29278087352.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c71h1dxp7u3r4"
-path="res://.godot/imported/mato_patch_lod1_grama_lamina_ao.png-39ebe5d504d7dd161ee181bf6b2f31c4.ctex"
+path.s3tc="res://.godot/imported/mato_patch_lod1_grama_lamina_ao.png-39ebe5d504d7dd161ee181bf6b2f31c4.s3tc.ctex"
+path.etc2="res://.godot/imported/mato_patch_lod1_grama_lamina_ao.png-39ebe5d504d7dd161ee181bf6b2f31c4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a826ffd46b9bdcc9ea69369d39e09ee0"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/mato_patch/mato_patch_lod1_grama_lamina_ao.png"
-dest_files=["res://.godot/imported/mato_patch_lod1_grama_lamina_ao.png-39ebe5d504d7dd161ee181bf6b2f31c4.ctex"]
+dest_files=["res://.godot/imported/mato_patch_lod1_grama_lamina_ao.png-39ebe5d504d7dd161ee181bf6b2f31c4.s3tc.ctex", "res://.godot/imported/mato_patch_lod1_grama_lamina_ao.png-39ebe5d504d7dd161ee181bf6b2f31c4.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

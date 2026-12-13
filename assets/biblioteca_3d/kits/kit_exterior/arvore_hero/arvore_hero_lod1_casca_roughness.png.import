@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ditrioploh7cp"
-path="res://.godot/imported/arvore_hero_lod1_casca_roughness.png-ce7111901276c28877f035b87d4d654f.ctex"
+path.s3tc="res://.godot/imported/arvore_hero_lod1_casca_roughness.png-ce7111901276c28877f035b87d4d654f.s3tc.ctex"
+path.etc2="res://.godot/imported/arvore_hero_lod1_casca_roughness.png-ce7111901276c28877f035b87d4d654f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "41ed46fa67648571b692e60059e4c0db"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arvore_hero/arvore_hero_lod1_casca_roughness.png"
-dest_files=["res://.godot/imported/arvore_hero_lod1_casca_roughness.png-ce7111901276c28877f035b87d4d654f.ctex"]
+dest_files=["res://.godot/imported/arvore_hero_lod1_casca_roughness.png-ce7111901276c28877f035b87d4d654f.s3tc.ctex", "res://.godot/imported/arvore_hero_lod1_casca_roughness.png-ce7111901276c28877f035b87d4d654f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

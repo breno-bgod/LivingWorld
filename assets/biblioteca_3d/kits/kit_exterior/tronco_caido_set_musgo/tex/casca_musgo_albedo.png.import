@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rj8kkt13dp8s"
-path="res://.godot/imported/casca_musgo_albedo.png-38390cff29aba4cb2ce4e806e66d67ca.ctex"
+path.s3tc="res://.godot/imported/casca_musgo_albedo.png-38390cff29aba4cb2ce4e806e66d67ca.s3tc.ctex"
+path.etc2="res://.godot/imported/casca_musgo_albedo.png-38390cff29aba4cb2ce4e806e66d67ca.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/tronco_caido_set_musgo/tex/casca_musgo_albedo.png"
-dest_files=["res://.godot/imported/casca_musgo_albedo.png-38390cff29aba4cb2ce4e806e66d67ca.ctex"]
+dest_files=["res://.godot/imported/casca_musgo_albedo.png-38390cff29aba4cb2ce4e806e66d67ca.s3tc.ctex", "res://.godot/imported/casca_musgo_albedo.png-38390cff29aba4cb2ce4e806e66d67ca.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

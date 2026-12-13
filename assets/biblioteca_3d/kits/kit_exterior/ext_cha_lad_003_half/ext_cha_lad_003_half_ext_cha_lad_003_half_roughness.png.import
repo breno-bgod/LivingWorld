@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bm3wb1rbv1drj"
-path="res://.godot/imported/ext_cha_lad_003_half_ext_cha_lad_003_half_roughness.png-f1aa40d3b8d79174cc425ef04b6c4e42.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_003_half_ext_cha_lad_003_half_roughness.png-f1aa40d3b8d79174cc425ef04b6c4e42.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_003_half_ext_cha_lad_003_half_roughness.png-f1aa40d3b8d79174cc425ef04b6c4e42.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e9d934e66ce1e3289d427a4f0c804312"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_003_half/ext_cha_lad_003_half_ext_cha_lad_003_half_roughness.png"
-dest_files=["res://.godot/imported/ext_cha_lad_003_half_ext_cha_lad_003_half_roughness.png-f1aa40d3b8d79174cc425ef04b6c4e42.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_003_half_ext_cha_lad_003_half_roughness.png-f1aa40d3b8d79174cc425ef04b6c4e42.s3tc.ctex", "res://.godot/imported/ext_cha_lad_003_half_ext_cha_lad_003_half_roughness.png-f1aa40d3b8d79174cc425ef04b6c4e42.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

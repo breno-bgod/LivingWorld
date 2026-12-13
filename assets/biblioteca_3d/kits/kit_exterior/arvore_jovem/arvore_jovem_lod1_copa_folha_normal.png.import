@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://8xoiiym7b2mr"
-path="res://.godot/imported/arvore_jovem_lod1_copa_folha_normal.png-5e841b8a9262a11bb08f1971e279445a.ctex"
+path.s3tc="res://.godot/imported/arvore_jovem_lod1_copa_folha_normal.png-5e841b8a9262a11bb08f1971e279445a.s3tc.ctex"
+path.etc2="res://.godot/imported/arvore_jovem_lod1_copa_folha_normal.png-5e841b8a9262a11bb08f1971e279445a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0abfcbf0a50aecb54ead3d0712b16113"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/arvore_jovem/arvore_jovem_lod1_copa_folha_normal.png"
-dest_files=["res://.godot/imported/arvore_jovem_lod1_copa_folha_normal.png-5e841b8a9262a11bb08f1971e279445a.ctex"]
+dest_files=["res://.godot/imported/arvore_jovem_lod1_copa_folha_normal.png-5e841b8a9262a11bb08f1971e279445a.s3tc.ctex", "res://.godot/imported/arvore_jovem_lod1_copa_folha_normal.png-5e841b8a9262a11bb08f1971e279445a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

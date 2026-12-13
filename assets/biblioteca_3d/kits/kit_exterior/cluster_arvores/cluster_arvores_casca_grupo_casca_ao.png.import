@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dafv54ctt8six"
-path="res://.godot/imported/cluster_arvores_casca_grupo_casca_ao.png-b1aca7d1fe3525f1bac220792314e786.ctex"
+path.s3tc="res://.godot/imported/cluster_arvores_casca_grupo_casca_ao.png-b1aca7d1fe3525f1bac220792314e786.s3tc.ctex"
+path.etc2="res://.godot/imported/cluster_arvores_casca_grupo_casca_ao.png-b1aca7d1fe3525f1bac220792314e786.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "06cbbc46528734503cdb2b17ef25ba38"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/cluster_arvores/cluster_arvores_casca_grupo_casca_ao.png"
-dest_files=["res://.godot/imported/cluster_arvores_casca_grupo_casca_ao.png-b1aca7d1fe3525f1bac220792314e786.ctex"]
+dest_files=["res://.godot/imported/cluster_arvores_casca_grupo_casca_ao.png-b1aca7d1fe3525f1bac220792314e786.s3tc.ctex", "res://.godot/imported/cluster_arvores_casca_grupo_casca_ao.png-b1aca7d1fe3525f1bac220792314e786.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

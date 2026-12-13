@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dh6idll7r87tu"
-path="res://.godot/imported/ext_cha_lad_008_meiofio_occlusion_ao.png-76e087edbbad40ff4b0b45e05a539332.ctex"
+path.s3tc="res://.godot/imported/ext_cha_lad_008_meiofio_occlusion_ao.png-76e087edbbad40ff4b0b45e05a539332.s3tc.ctex"
+path.etc2="res://.godot/imported/ext_cha_lad_008_meiofio_occlusion_ao.png-76e087edbbad40ff4b0b45e05a539332.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "14b1af8757c6f83f4b4fe1bbdcfcf1ec"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/ext_cha_lad_008_meiofio/ext_cha_lad_008_meiofio_occlusion_ao.png"
-dest_files=["res://.godot/imported/ext_cha_lad_008_meiofio_occlusion_ao.png-76e087edbbad40ff4b0b45e05a539332.ctex"]
+dest_files=["res://.godot/imported/ext_cha_lad_008_meiofio_occlusion_ao.png-76e087edbbad40ff4b0b45e05a539332.s3tc.ctex", "res://.godot/imported/ext_cha_lad_008_meiofio_occlusion_ao.png-76e087edbbad40ff4b0b45e05a539332.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

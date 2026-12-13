@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1n03wghkkhmq"
-path="res://.godot/imported/tronco_caido_set_tronco_set_casca_ao.png-d75b5b0da44e7d159202d9d2811f41ea.ctex"
+path.s3tc="res://.godot/imported/tronco_caido_set_tronco_set_casca_ao.png-d75b5b0da44e7d159202d9d2811f41ea.s3tc.ctex"
+path.etc2="res://.godot/imported/tronco_caido_set_tronco_set_casca_ao.png-d75b5b0da44e7d159202d9d2811f41ea.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a9e6424b099561c2c11dc02b0e1854c8"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/tronco_caido_set/tronco_caido_set_tronco_set_casca_ao.png"
-dest_files=["res://.godot/imported/tronco_caido_set_tronco_set_casca_ao.png-d75b5b0da44e7d159202d9d2811f41ea.ctex"]
+dest_files=["res://.godot/imported/tronco_caido_set_tronco_set_casca_ao.png-d75b5b0da44e7d159202d9d2811f41ea.s3tc.ctex", "res://.godot/imported/tronco_caido_set_tronco_set_casca_ao.png-d75b5b0da44e7d159202d9d2811f41ea.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

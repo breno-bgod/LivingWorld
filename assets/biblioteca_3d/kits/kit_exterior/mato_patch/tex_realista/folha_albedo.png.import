@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://buewvgd6pu7kb"
-path="res://.godot/imported/folha_albedo.png-48e934f0e3212ef0c335689b905bc22b.ctex"
+path.s3tc="res://.godot/imported/folha_albedo.png-48e934f0e3212ef0c335689b905bc22b.s3tc.ctex"
+path.etc2="res://.godot/imported/folha_albedo.png-48e934f0e3212ef0c335689b905bc22b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/biblioteca_3d/kits/kit_exterior/mato_patch/tex_realista/folha_albedo.png"
-dest_files=["res://.godot/imported/folha_albedo.png-48e934f0e3212ef0c335689b905bc22b.ctex"]
+dest_files=["res://.godot/imported/folha_albedo.png-48e934f0e3212ef0c335689b905bc22b.s3tc.ctex", "res://.godot/imported/folha_albedo.png-48e934f0e3212ef0c335689b905bc22b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
