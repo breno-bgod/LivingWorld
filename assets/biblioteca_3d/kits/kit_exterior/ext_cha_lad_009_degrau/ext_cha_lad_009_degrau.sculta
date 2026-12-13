@@ -1,0 +1,6 @@
+# ext_cha_lad_009_degrau — fonte parametrica Sculta (Olime Road A5, Kit Exterior / chao)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+degrau_baixo_0 = box(0.98, 0.48, 0.09, at=(-0.5,-0.13,0.045)) | inset(top, 0.06, depth=0.006) | bevel(top_rim, 0.010) | mat("ladrilho_velho", color=(0.62,0.59,0.54), roughness=0.92) | unwrap()
+degrau_alto_0 = box(0.98, 0.24, 0.18, at=(-0.5,0.13,0.09)) | inset(top, 0.06, depth=0.006) | bevel(top_rim, 0.010) | mat("ladrilho_velho", color=(0.62,0.59,0.54), roughness=0.92) | unwrap()
+degrau_baixo_1 = box(0.98, 0.48, 0.09, at=(0.5,-0.13,0.045)) | inset(top, 0.06, depth=0.006) | bevel(top_rim, 0.010) | mat("ladrilho_velho", color=(0.62,0.59,0.54), roughness=0.92) | unwrap()
+degrau_alto_1 = box(0.98, 0.24, 0.18, at=(0.5,0.13,0.09)) | inset(top, 0.06, depth=0.006) | bevel(top_rim, 0.010) | mat("ladrilho_velho", color=(0.62,0.59,0.54), roughness=0.92) | unwrap()
