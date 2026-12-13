@@ -1,6 +1,6 @@
 # OLIME ROAD — Constituição do projeto e mapa para agentes de IA
 
-**Versão 1.2 | 2026-12-12 | Documento vivo | Idioma: pt-BR**
+**Versão 1.3 | 2026-12-13 | Documento vivo | Idioma: pt-BR**
 **Repositório:** breno-bgod/LivingWorld | **Branch de referência:** main
 
 ## 0. Leia primeiro — contrato de continuidade
@@ -112,6 +112,90 @@ Criar uma biblioteca única, compartilhada entre todos os geradores, cenas, regi
 
 **Roteamento para qualquer IA:** arquitetura/móveis/objetos rígidos → Sculta; árvores/rochas/terreno/biomas → RootCause; reparo, UV, bake e colisores → Hullyeah quando necessário; rig/animação → BoneDry quando aplicável; prévia visual → Jolteon; encadeamento → Goal Planner; acabamento especializado → Blender/Material Maker; integração e simulação → Godot. A validação no jogo e o padrão visual da seção 1 são obrigatórios. Não executar todos os motores para toda peça.
 
+
+### 5.2. Kits completos de construção e composição por ambiente (ART-09)
+
+**Decisão do proprietário:** a biblioteca 3D será organizada principalmente por **kits completos de ambientes**, não apenas por listas genéricas de objetos ou famílias isoladas. Cada kit deverá prever o inventário necessário para construir, mobiliar, equipar, decorar e compor aquele local no mundo de Olime Road. O catálogo será escrito em Markdown e servirá como plano de produção, referência principal de organização e contrato de continuidade para qualquer agente ou desenvolvedor.
+
+**Princípio obrigatório:** antes de modelar uma área, documentar seu kit em profundidade, identificar dependências e elementos compartilhados, pesquisar e aprovar referências visuais/técnicas e definir critérios de aceitação. Não iniciar produção em massa com inventário superficial ou lacunas conhecidas. Protótipos temporários só são permitidos quando necessários para validar escala, encaixe, colisão, navegação ou pipeline; devem ser identificados como protótipos e não como assets aprovados.
+
+**Kits iniciais previstos (lista expansível):**
+
+| Kit | Escopo mínimo de inventário |
+|---|---|
+| Casa | Fundação, estrutura inferior, pisos, paredes, divisórias, pilares, vigas, portas, janelas, telhados, cobertura, cômodos, mobiliário, utensílios, decoração, armazenamento, iluminação, instalações e área externa. |
+| Castelo | Terreno e fundações, muralhas, ameias, torres, guaritas, portões, mecanismos, pontes, passagens, escadarias, pátios, salões, trono, aposentos, cozinhas, depósitos, áreas de serviço, defesa, sinalização, mobiliário e decoração. |
+| Mercado | Praça e circulação, barracas, bancas, estruturas fixas/móveis, toldos, suportes, balcões, expositores, balanças, recipientes, produtos, alimentos, tecidos, ferramentas, armazenamento, transporte, sinalização, iluminação e resíduos. |
+| Jardim | Preparação do terreno, limites, muros e cercas, caminhos, pisos, canteiros, bordas, árvores, arbustos, flores, ervas, vasos, treliças, pergolados, fontes, lagos, canais, bancos, estátuas, iluminação e elementos de manutenção. |
+| Vila | Malha de ruas, caminhos, praças, drenagem, iluminação, casas, oficinas, comércio, edifícios comunitários, poços, pontes, cercas, depósitos, sinalização, mobiliário urbano e elementos de infraestrutura. |
+| Fazenda | Terrenos e talhões, solo preparado, plantações, canteiros, irrigação, cercas, porteiras, celeiros, armazéns, estábulos, abrigos, silos, ferramentas, máquinas/implementos, recipientes, transporte, armazenamento e áreas de trabalho. |
+| Taverna | Estrutura, fachada, entrada, salão, balcão, cozinha, despensa, adega, quartos, sanitários quando aplicáveis, lareira, mesas, assentos, utensílios, recipientes, alimentos, bebidas fictícias, sinalização, iluminação e decoração. |
+| Oficina | Estrutura, zonas de trabalho, bancadas, tornos e equipamentos pertinentes, ferramentas, suportes, matérias-primas, peças em produção, armazenamento, fornalha quando aplicável, ventilação, iluminação, segurança e resíduos. |
+| Floresta | Terreno, subsolo visível, árvores por espécie/estágio, raízes, troncos, galhos, copas, folhas, arbustos, gramíneas, flores, fungos, plantas, rochas, água, madeira caída, serapilheira, trilhas e sinais ambientais. |
+
+Novos kits poderão ser adicionados (por exemplo, estábulo, porto, mina, pedreira, templo, fortificação, acampamento, ponte, caverna ou ruínas) quando a auditoria do mundo ou a expansão do catálogo justificar. Não criar kits duplicados quando um subconjunto puder ser referenciado por outro.
+
+**Profundidade mínima de cada kit:** dividir o ambiente em conjuntos construtivos e funcionais, depois em subconjuntos e itens individuais. Incluir elementos principais, peças secundárias, componentes pequenos, ferragens, conectores, suportes, acabamentos, acessórios, decoração, elementos de uso/consumo, variantes e estados. Cada cômodo ou zona funcional terá seu próprio inventário (ex.: casa: cozinha, quarto, sala, banheiro, despensa, depósito, corredor, área de trabalho e exterior; castelo: muralha, torre, portão, pátio, salão, aposentos, cozinha, depósito e serviço). A lista de exemplos é ponto de partida, não limite máximo.
+
+Para cada ambiente, responder explicitamente:
+1. **O que construir:** inventário completo das estruturas, componentes, objetos e detalhes.
+2. **Como construir:** especificação de geometria, componentes, materiais, escala, pivôs, sockets, colisões, requisitos técnicos e integração.
+3. **Quais variações:** variações estruturais, dimensionais, culturais/funcionais quando aprovadas, de riqueza, acabamento, material, uso e conservação; não aceitar simples recoloração como única variação quando a forma ou função deveria mudar.
+4. **Como combinar:** regras de montagem, encaixes, dependências, espaço de circulação, acessibilidade, composição, compatibilidade e reutilização.
+5. **Como aprovar:** checklist técnico e artístico, referências aprovadas, testes no ângulo real de jogo e critérios objetivos de conclusão.
+
+**Variações obrigatórias:** prever níveis de construção/riqueza e condições de conservação adequados ao kit. Para casas, por exemplo: muito simples, humilde, comum, confortável, rica, reformada, envelhecida, abandonada e deteriorada. As variações podem afetar planta, dimensões, pavimentos, componentes, materiais, acabamento, mobiliário, decoração e integridade. Outros kits devem definir seus próprios eixos de variação, sem copiar mecanicamente a matriz da casa. Separar variação visual, variação funcional e estado de conservação.
+
+**Biblioteca compartilhada e não duplicação:** cada item deve ser classificado como (a) exclusivo do kit, (b) compartilhado entre kits ou (c) variante derivada de um item mestre. Um objeto compartilhado (ex.: mesa, cadeira, barril, luminária, janela ou material) terá uma única identidade/catalogação principal; os kits consumidores apontam para seu ID e registram apenas requisitos de uso ou montagem específicos. Criar variante apenas quando houver diferença real de geometria, função, proporção ou acabamento que justifique identidade própria. Não copiar arquivos-fonte, malhas ou materiais para cada ambiente. Preservar compatibilidade e versionamento.
+
+**Ficha obrigatória de cada elemento:** ID estável; nome; kit principal; conjunto/subconjunto; tipo; função; descrição; componentes; dimensões/unidade; pivô/origem; orientação/eixos; sockets e encaixes; materiais; requisitos de geometria/topologia; UV/texturas; colisores/bounds; interações e partes móveis; variantes; estados de conservação; ambientes compatíveis; dependências; ferramenta e versão; seed/parâmetros quando procedural; fonte editável e caminho final; licença/autoria; links e IDs das referências; estado de produção; prévias; testes; critérios de aprovação. Campos ainda desconhecidos ficam marcados como "A definir" — nunca inventar valores para preencher a ficha.
+
+**Identificação:** usar IDs estáveis e legíveis no padrão `KIT-ZONA-TIPO-NNN`, por exemplo `CASA-COZ-MOB-001` para uma bancada de cozinha. Definir e manter uma tabela de códigos de zonas e tipos; não reutilizar IDs removidos. Para assets compartilhados, usar prefixo próprio da biblioteca compartilhada e referenciar o mesmo ID em todos os kits consumidores.
+
+**Referências e direitos:** cada item ou família relevante deve apontar para referências visuais/técnicas aprovadas, com autor/fonte, URL, data de consulta, licença/condições de uso, observações do que será aproveitado e o que não será copiado. A referência orienta a produção; não autoriza copiar assets protegidos. Se não houver permissão para armazenar imagem, guardar link, metadados e análise textual. Separar claramente referência coletada, em análise, aprovada, rejeitada e arquivada.
+
+**Estados de catálogo:** Não catalogado | Inventário em elaboração | Inventário revisado | Referências em pesquisa | Referências aprovadas | Pronto para produção | Em produção | Em revisão | Aprovado | Integrado | Bloqueado | Arquivado. Estado de documentação não prova que o modelo existe; estado de asset não prova integração no jogo.
+
+**Estrutura documental proposta (criar incrementalmente após auditoria do repositório; não mover nem substituir arquivos existentes sem necessidade):**
+```text
+BIBLIOTECA_3D/
+├── BIBLIOTECA_CENTRAL.md
+├── KITS/
+│   ├── CASA/       (CASA.md, ESTRUTURA.md, COZINHA.md, QUARTOS.md, SALA.md, BANHEIRO.md, DEPOSITO.md, AREA_EXTERNA.md...)
+│   ├── CASTELO/
+│   ├── MERCADO/
+│   ├── JARDIM/
+│   ├── VILA/
+│   ├── FAZENDA/
+│   ├── TAVERNA/
+│   ├── OFICINA/
+│   └── FLORESTA/
+├── BIBLIOTECA_COMPARTILHADA/
+│   ├── MOBILIARIO/
+│   ├── UTENSILIOS/
+│   ├── VEGETACAO/
+│   ├── MATERIAIS/
+│   ├── ILUMINACAO/
+│   └── DECORACAO/
+├── PADROES_DE_PRODUCAO/
+│   ├── MODELAGEM_3D.md
+│   ├── MATERIAIS_E_TEXTURAS.md
+│   ├── ESCALA_E_PROPORCOES.md
+│   ├── MODULARIDADE.md
+│   ├── OTIMIZACAO.md
+│   └── APROVACAO_DE_ASSETS.md
+└── MODELOS_DE_DOCUMENTACAO/
+    ├── FICHA_DE_ELEMENTO.md
+    └── FICHA_DE_KIT.md
+```
+
+A estrutura acima é uma organização documental pretendida, não declaração de pastas já criadas. Um kit poderá ser dividido em arquivos por zona quando o volume justificar; manter um índice no arquivo principal do kit e links relativos válidos. Não criar centenas de arquivos vazios: criar documentos quando houver conteúdo útil e manter rastreabilidade.
+
+**Checklist de conclusão de kit:** (1) todas as zonas funcionais e estruturais identificadas; (2) inventário de grandes, médios e pequenos elementos revisado; (3) dependências e elementos compartilhados mapeados; (4) variações e estados definidos; (5) fichas e IDs consistentes; (6) referências visuais/técnicas aprovadas e licenças verificadas; (7) especificações de produção suficientes para modelagem; (8) regras de montagem e compatibilidade descritas; (9) critérios de QA e integração definidos; (10) lacunas, itens adiados e justificativas registrados. Só marcar "Pronto para produção" quando os itens aplicáveis estiverem cumpridos ou explicitamente aceitos como pendência pelo proprietário.
+
+**Regra para agentes:** antes de propor ou criar qualquer asset de ambiente, ler este contrato e o kit correspondente; procurar IDs e componentes existentes; declarar lacunas; propor novos elementos com ficha e dependências; não duplicar itens compartilhados; não alterar a direção visual nem inventar cânone cultural; registrar novos elementos e decisões no Markdown; atualizar estados somente com evidência. A Biblioteca Central é a referência principal de organização e planejamento. Referências externas aprovadas sustentam decisões visuais/técnicas, mas não substituem nem contradizem silenciosamente os padrões do projeto.
+
+
 ## 6. Envelhecimento procedural (ART-04)
 
 Estado independente da geometria base: idade, qualidade de construção, integridade, exposição à chuva, umidade, cobertura vegetal, manutenção, ocupação, eventos. Estados iniciais: nova, envelhecida, abandonada; ruína é extensão prevista. Evoluir com o relógio e eventos do mundo, não tempo de sessão; manutenção de NPC pode recuperar conservação. Separar desgaste cosmético (sujeira, descoloração, musgo, fissuras superficiais) de dano estrutural (telhas ausentes, vigas quebradas, colapso), com alterações de colisão/navegação só quando de fato necessárias. Transições graduais, variações por material e seed, persistência entre setores e saves. Evitar três modelos completos exclusivos quando máscaras e módulos substituíveis resolverem. Testar uma mesma residência nos três estados com identidade preservada.
@@ -180,8 +264,8 @@ Separar evidência estática de teste executado; incluir versão Godot, cenário
 
 A1. Auditar assets atuais, referências, importação, versões Blender/Godot e compatibilidade dos agentes; selecionar skills públicas necessárias e fixar identidade visual e contrato modular.
 A2. Instalar seletivamente e validar as skills públicas escolhidas; montar pipeline reproduzível e testar Sculta → acabamento no Blender → GLB → Godot com um módulo. Validar ferramentas e MCP complementar individualmente.
-A3. Criar catálogo central de assets, materiais mestres e kit arquitetônico inicial (ART-02/03/06).
-A4. Gerador de residência: dez variações reais, pavimentos e terreno.
+A3. Criar a documentação Markdown da Biblioteca Central 3D e dos kits por ambiente (ART-09); inventariar conjuntos, subconjuntos, componentes, variações, dependências e elementos compartilhados antes da produção. Criar catálogo de assets e materiais mestres (ART-02/03/06).
+A4. Pesquisar e aprovar referências para o primeiro kit; completar especificações e iniciar piloto modular de residência somente após checklist de prontidão. Gerador de residência: dez variações reais, pavimentos e terreno.
 A5. Envelhecimento procedural, estados e persistência.
 A6. Pilotos finais de casa, muralha e fonte; testar em cena e obter aprovação visual.
 A7. Expandir biblioteca de mobiliário e cenário, vegetação com RootCause, famílias de construções, povos e biomas (ART-06/07/08); substituir assets antigos gradualmente.
@@ -200,6 +284,7 @@ Próxima etapa recomendada: A1. Não interpretar esta ordem como autorização p
 | 2026-12-12 | ART-05 | Pilotos casa, muralha e fonte; aprovação artística e técnica antes de expansão. |
 | 2026-12-12 | ART-01/06/07/08 | Adoção do conjunto Sculta, Hullyeah, BoneDry, Jolteon, RootCause e Goal Planner para assets 3D; ampliar biblioteca central com árvores, flora, móveis, módulos e cenários reutilizáveis. Integração ainda a validar. |
 | 2026-12-12 | AI-01 | Decisão de não criar skills próprias; selecionar skills públicas populares do Awesome GameDev Agent Skills, EL4CTEO Blender Skills e arjun988 Blender Skills, com MCP for Blender opcional. Instalação e compatibilidade pendentes. |
+| 2026-12-13 | ART-09 | Biblioteca 3D organizada por kits completos de ambientes (casa, castelo, mercado, jardim, vila, fazenda, taverna, oficina e floresta), com inventário profundo, fichas por elemento, variações estruturais/funcionais/visuais, estados, IDs estáveis, referências aprovadas, regras de montagem e reutilização sem duplicação. Documentação Markdown é pré-requisito para produção em cada área. |
 | 2026-12-12 | VIS-03 | Ordem de desenvolvimento: mundo, geografia, natureza, arquitetura, mobiliário e simulação primeiro; personagens, raças, classes, magia e combate adiados. |
 
 Para nova decisão: acrescentar data, ID, decisão aprovada e seção afetada; preservar o histórico. Para novo requisito, adicionar critérios verificáveis e status inicial. Este arquivo deve evoluir junto com o jogo.
