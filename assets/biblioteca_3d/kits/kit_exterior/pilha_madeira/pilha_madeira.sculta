@@ -1,0 +1,2 @@
+# EXT-VEG-DEP-001 - esboco parametrico Sculta (estrutura). Fonte autoritativa: pilha_madeira.blend + build_a5_veg.py (organico = Blender primario, padroes §8).
+pilha_nivel3 = logs(10, len=2.2, r=0.14) | mat("casca", color=(0.36,0.26,0.18), roughness=0.95)
