@@ -1,0 +1,2 @@
+# EXT-GEO-ROC-005 - esboco parametrico Sculta (estrutura). Fonte autoritativa: pedras_patch.blend + build_a5_veg.py (organico = Blender primario, padroes §8).
+base = box(1.5, 1.5, 0.1, at=(0,0,0.05)) | mat("rocha", color=(0.55,0.52,0.47), roughness=0.95)
