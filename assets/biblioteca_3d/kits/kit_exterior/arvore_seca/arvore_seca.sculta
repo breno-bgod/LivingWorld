@@ -1,0 +1,2 @@
+# EXT-ARB-ARV-005 - esboco parametrico Sculta (estrutura). Fonte autoritativa: arvore_seca.blend + build_a5_veg.py (organico = Blender primario, padroes §8).
+tronco = cylinder(0.30, 6.2, at=(0,0,3.1)) | mat("casca", color=(0.40,0.32,0.24), roughness=0.95) | unwrap()
