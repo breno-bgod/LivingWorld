@@ -1,6 +1,6 @@
 # OLIME ROAD — Constituição do projeto e mapa para agentes de IA
 
-**Versão 1.1 | 2026-12-12 | Documento vivo | Idioma: pt-BR**
+**Versão 1.2 | 2026-12-12 | Documento vivo | Idioma: pt-BR**
 **Repositório:** breno-bgod/LivingWorld | **Branch de referência:** main
 
 ## 0. Leia primeiro — contrato de continuidade
@@ -46,6 +46,31 @@ Pipeline oficial de autoria planejado — Olime Asset Engine. Decisão do propri
 Sculta, Hullyeah, BoneDry, Jolteon, RootCause e Goal Planner compõem o conjunto principal aprovado. Blender, Material Maker e meshoptimizer são complementos quando necessários. Links não significam instalações efetuadas. Os READMEs dos quatro motores complementares foram consultados; alguns fazem referência a um motor chamado Forma. Não assumir que Forma e Sculta são intercambiáveis nem que versões atuais são compatíveis: testar o Goal Planner e fixar versões funcionais antes da integração. Sculta está sob GPL-3.0-or-later; verificar obrigações ao redistribuir ferramenta/código modificado; não presumir licença dos demais projetos ou assets. Registrar origem e licença de cada asset, textura, animação e dependência. Preferir fontes próprias ou licenças que permitam o uso pretendido.
 
 **Restrições verificadas do Sculta:** https://github.com/wrong-nebula/sculta/blob/main/docs/reference/language-and-formats.md — exporta geometria, fatores PBR e UV; não preserva/exporta normal maps, mapas metálico-rugosidade/oclusão, skeletons, skinning ou animações em round trip GLB. Texturas base/emissivas importadas podem ser preservadas sob condições. Faça modelagem primeiro e acabamento, bake e rig depois; não reimporte o asset final no Sculta esperando preservar esses atributos. Guarde o original e regenere a partir da fonte paramétrica. Use lint/inspect e prévias para integridade geométrica; não confunda isso com qualidade artística. Consulte documentação da versão utilizada.
+
+### 3.1. Skills públicas para agentes de IA (AI-01)
+
+**Decisão do proprietário:** não criar skills próprias do Olime Road. Reutilizar skills públicas já mantidas no GitHub, com adoção relevante, documentação, compatibilidade com agentes e licença verificável. As skills orientam o agente; não substituem Blender, Sculta, RootCause, Godot nem produzem assets por si só. Estrelas são uma fotografia da popularidade, não garantia de qualidade.
+
+**Estrelas consultadas em 2026-12-12** (podem mudar). Antes de instalar, conferir README, release, commit recente, licença, dependências, scripts e compatibilidade com as versões instaladas. Instalar somente o subconjunto necessário; não instalar coleções inteiras por padrão. Ler os SKILL.md e referências pertinentes antes de executar ações. Não executar instaladores ou scripts sem revisar sua origem e seu conteúdo.
+
+| Repositório / licença / popularidade | Skills selecionadas e aplicação no Olime Road | Papel |
+|---|---|---|
+| [Awesome GameDev Agent Skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) — 79 skills, 12 engines; Apache-2.0; 14.896 estrelas | `godot-3d-essentials` (câmeras, luzes, ambiente, materiais e cenas 3D); `godot-nodes-scenes` (árvore de cenas, instâncias e autoloads); `godot-resources` (recursos de dados compartilhados); `godot-shaders` (shaders); `procedural-gen` (geração determinística, ruído e distribuição); `create-game-assets` (direção de arte, famílias de assets, padronização e QA); `performance-optimization` (medir gargalos antes de otimizar). O router seleciona skills conforme engine e tarefa. | Base principal para desenvolvimento de mundo e integração Godot. Compatível com Codex e outros agentes; a coleção documenta instalação via `npx skills add gamedev-skills/awesome-gamedev-agent-skills`. Pré-visualizar com `--list` e instalar para o agente/projeto correto. |
+| [EL4CTEO Blender Skills](https://github.com/EL4CTEO/blender-skills) — 32 skills e 45 ferramentas headless; MIT; 5.790 estrelas | `blender-core` (entrada/roteamento, obrigatório ao usar o pack); `blender-scene-setup` (unidades, coleções e organização); `blender-hardsurface-modeling` (peças rígidas); `blender-sculpting` (formas orgânicas); `blender-geometry-nodes` (modelagem procedural); `blender-environment-kits` (terreno, distribuição de protótipos e encaixes modulares); `blender-pbr-materials`, `blender-texturing` e `blender-texture-baking` (materiais, desgaste e mapas); `blender-game-optimization` (orçamentos e LOD); `blender-export-pipelines` e `blender-interchange-qa` (exportação e reimportação de validação); `blender-asset-qa` (topologia, UV, pesos, texturas e prévias); `blender-workflow-recipes` (planejamento de pipelines). | Pack principal de produção Blender. README declara suporte a Blender 5.2 LTS e 5.3; confirmar a versão local. Para Codex, seguir o marketplace/plugin ou instalador seletivo documentado no próprio repositório. Começar por `blender-core` mais os especialistas necessários. |
+| [arjun988 Blender Skills](https://github.com/arjun988/blender-skills) — MIT; 7.171 estrelas | Complemento artístico seletivo: `blender-director` (planejamento e roteamento); `environment-artist` (arquitetura, terreno e kits modulares); `vegetation-artist` (árvores, plantas, grama e folhagem); `prop-artist` (objetos e mobiliário); `procedural-modeling` e `geometry-nodes` (procedural); `scene-assembly` e `set-dressing` (montagem e decoração); `fantasy-worlds`, `sci-fi-punk-worlds` e `biome-worlds` (referências de mundo e biomas); `isometric-style`, `stylized-style` e `realistic-style` (direção visual); `godot-export` e `qa-review` (entrega e revisão). | Complemento para vegetação, props, composição e identidade visual; não instalar indiscriminadamente junto ao pack EL4CTEO. O catálogo apresenta divergência de contagem: a descrição do repositório informa 94 skills e o SKILLS_GUIDE informa 95; verificar os arquivos reais antes de selecionar. O guia informa fluxos baseados em Blender MCP; validar compatibilidade com a ponte escolhida. |
+| [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) — GPL-3.0-or-later; 38.600 estrelas | Não é uma skill: é uma ponte MCP para o agente inspecionar e manipular uma cena Blender, criar/editar objetos, materiais e cenas por comandos. | Integração opcional para controle direto do Blender por Codex e outros agentes. O repositório atual usa o nome `mcp-for-blender`; seguir o README atual (por exemplo, `uvx mcp-for-blender setup`). É projeto comunitário, não oficial da Blender Foundation. Manter o servidor local em localhost: o modo remoto não possui autenticação nem criptografia. Executar apenas uma instância MCP por vez. |
+
+**Roteamento de trabalho:**
+- Lógica, cenas, recursos, shaders e simulação do continente na Godot → Awesome GameDev Agent Skills; carregar apenas as skills Godot e disciplinas que correspondem à tarefa.
+- Modelagem, Geometry Nodes, materiais, baking, QA e exportação no Blender → EL4CTEO como referência principal.
+- Vegetação, mobiliário, composição de cenário e referências de estilo → consultar as skills específicas do arjun988 como complemento, somente quando agregarem algo não coberto pelo fluxo principal.
+- Controle do Blender por IA → MCP for Blender, opcional, depois de validar instalação, segurança e compatibilidade.
+- Geometria paramétrica e construção modular → Sculta; árvores, terreno e biomas → RootCause; as skills instruem o agente sobre o fluxo, mas não substituem esses motores.
+- Integração, física, persistência e validação final → Godot. Todo asset deve ser conferido dentro da câmera real do jogo e seguir as seções 1 e 7.
+
+**Regras de compatibilidade e segurança:** não carregar duas skills concorrentes para a mesma tarefa sem motivo; não configurar duas pontes MCP de Blender simultaneamente; não expor a ponte Blender à rede. Conferir dependências, versões de Blender/Godot, permissões e licença antes da instalação. Licença de uma skill ou ferramenta não concede automaticamente direitos sobre assets gerados ou fontes externas. Registrar versão/commit e licença do que for efetivamente adotado. Status atual: repositórios selecionados e documentados; instalação e validação ainda não realizadas.
+
+**Escopo desta fase:** desenvolver o mundo, não personagens. Priorizar geografia, terreno, água, biomas, flora, clima, materiais, arquitetura modular, mobiliário, construções, ecossistemas, simulação e ferramentas de composição. Skills de personagens, raças, criaturas, rigging de personagens, classes, magia e combate permanecem adiadas. Usar placeholders apenas quando indispensáveis para testar escala, colisão, navegação ou interação ambiental; não iniciar produção definitiva sem nova autorização do proprietário.
 
 ## 4. Biblioteca de materiais compartilhados (ART-02)
 
@@ -103,7 +128,9 @@ Estado independente da geometria base: idade, qualidade de construção, integri
 8. Testar importação, colisões, acessibilidade, animações, estados e save/load; registrar limitações. Não aprovar em massa sem validação artística do proprietário.
 9. Piloto obrigatório antes de substituição ampla: casa modular (10 variações e 3 estados), muralha com torre e portão, fonte de pedra com água dinâmica. Água deve usar o sistema compartilhado do jogo, não água estática azul. Aprovação do piloto antes de expandir a biblioteca.
 
-## 8. Personagens, raças, classes, magia e combate
+## 8. Personagens, raças, classes, magia e combate — fase posterior
+
+**Fora do escopo de desenvolvimento atual.** A prioridade aprovada é construir primeiro o mundo e seus sistemas ambientais, geográficos, arquitetônicos e de simulação. Personagens, raças, classes, magia, combate e produção definitiva de fauna/creaturas ficam adiados até a conclusão das etapas do mundo ou nova autorização. Manter apenas placeholders indispensáveis para testes de escala, colisão, navegação e interação.
 
 | ID | Intenção de projeto | Estado inicial neste documento |
 |---|---|---|
@@ -151,8 +178,8 @@ Separar evidência estática de teste executado; incluir versão Godot, cenário
 
 ## 11. Ordem proposta de implementação da linha de assets
 
-A1. Auditar assets atuais, referências, importação e ferramentas disponíveis; fixar identidade visual e contrato modular.
-A2. Montar pipeline de autoria reproduzível; testar Sculta → acabamento → GLB → Godot com um módulo. Validar ferramentas complementares individualmente.
+A1. Auditar assets atuais, referências, importação, versões Blender/Godot e compatibilidade dos agentes; selecionar skills públicas necessárias e fixar identidade visual e contrato modular.
+A2. Instalar seletivamente e validar as skills públicas escolhidas; montar pipeline reproduzível e testar Sculta → acabamento no Blender → GLB → Godot com um módulo. Validar ferramentas e MCP complementar individualmente.
 A3. Criar catálogo central de assets, materiais mestres e kit arquitetônico inicial (ART-02/03/06).
 A4. Gerador de residência: dez variações reais, pavimentos e terreno.
 A5. Envelhecimento procedural, estados e persistência.
@@ -172,5 +199,7 @@ Próxima etapa recomendada: A1. Não interpretar esta ordem como autorização p
 | 2026-12-12 | ART-03/04 | Arquitetura modular procedural como prioridade, dez casas distintas com peças comuns; envelhecimento nova/envelhecida/abandonada. |
 | 2026-12-12 | ART-05 | Pilotos casa, muralha e fonte; aprovação artística e técnica antes de expansão. |
 | 2026-12-12 | ART-01/06/07/08 | Adoção do conjunto Sculta, Hullyeah, BoneDry, Jolteon, RootCause e Goal Planner para assets 3D; ampliar biblioteca central com árvores, flora, móveis, módulos e cenários reutilizáveis. Integração ainda a validar. |
+| 2026-12-12 | AI-01 | Decisão de não criar skills próprias; selecionar skills públicas populares do Awesome GameDev Agent Skills, EL4CTEO Blender Skills e arjun988 Blender Skills, com MCP for Blender opcional. Instalação e compatibilidade pendentes. |
+| 2026-12-12 | VIS-03 | Ordem de desenvolvimento: mundo, geografia, natureza, arquitetura, mobiliário e simulação primeiro; personagens, raças, classes, magia e combate adiados. |
 
 Para nova decisão: acrescentar data, ID, decisão aprovada e seção afetada; preservar o histórico. Para novo requisito, adicionar critérios verificáveis e status inicial. Este arquivo deve evoluir junto com o jogo.
