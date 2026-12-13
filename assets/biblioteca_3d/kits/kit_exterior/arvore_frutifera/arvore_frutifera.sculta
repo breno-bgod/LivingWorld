@@ -1,0 +1,4 @@
+# EXT-ARB-ARV-001F - esboco parametrico Sculta (estrutura). Fonte autoritativa: arvore_frutifera.blend + build_a5_veg.py (organico = Blender primario, padroes §8).
+tronco = cylinder(0.30, 3.4, at=(0,0,1.7)) | mat("casca", color=(0.36,0.26,0.18), roughness=0.95) | unwrap()
+copa = sphere(3.1) | move(0,0,4.0) | mat("folha", color=(0.32,0.52,0.20), roughness=0.85)
+frutos = spheres(24, r=0.085) | mat("maca", color=(0.78,0.14,0.12), roughness=0.35)
