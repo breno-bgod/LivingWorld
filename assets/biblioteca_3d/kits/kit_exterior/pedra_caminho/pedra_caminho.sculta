@@ -1,0 +1,2 @@
+# EXT-GEO-ROC-006 - esboco parametrico Sculta (estrutura). Fonte autoritativa: pedra_caminho.blend + build_a5_veg.py (organico = Blender primario, padroes §8).
+pedra = box(0.8, 0.7, 0.2, at=(0,0,0.1)) | mat("rocha", color=(0.55,0.52,0.47), roughness=0.95) | unwrap()
