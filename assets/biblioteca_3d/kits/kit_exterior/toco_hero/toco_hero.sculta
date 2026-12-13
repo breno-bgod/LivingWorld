@@ -1,0 +1,2 @@
+# EXT-ARB-ARV-006 - esboco parametrico Sculta (estrutura). Fonte autoritativa: toco_hero.blend + build_a5_veg.py (organico = Blender primario, padroes §8).
+toco = cylinder(0.35, 0.45, at=(0,0,0.225)) | mat("casca", color=(0.36,0.26,0.18), roughness=0.95) | unwrap()
