@@ -73,6 +73,11 @@ static func convert_material(src: Material, use_uv2 := false) -> Material:
 		scissor = 0.45
 	m.set_shader_parameter("alpha_scissor", scissor)
 	m.set_shader_parameter("metallic_amount", metallic)
+	# emissao (A6): materiais com emission no GLB (vidro aceso, brasa) viram
+	# fonte de luz no toon; o albedo e o mapa de emissao.
+	if src is StandardMaterial3D and (src as StandardMaterial3D).emission_enabled:
+		var esm := src as StandardMaterial3D
+		m.set_shader_parameter("emission_strength", clampf(esm.emission_energy_multiplier, 0.0, 4.0))
 	# parametros por familia (coesao: mesma rampa, ajustes pequenos)
 	var n := mat_name.to_lower()
 	if n.contains("folha") or n.contains("copa"):
@@ -88,11 +93,17 @@ static func convert_material(src: Material, use_uv2 := false) -> Material:
 	elif n.contains("ferro"):
 		m.set_shader_parameter("roughness_flat", 0.55)
 		m.set_shader_parameter("rim_strength", 0.28)
-	elif n.contains("ladrilho") or n.contains("telha"):
+	elif n.contains("ladrilho") or n.contains("telha") or n.contains("tijolo") or n.contains("ceramica"):
 		m.set_shader_parameter("shadow_tint", Color(0.62, 0.46, 0.40))
 		m.set_shader_parameter("normal_strength", 0.5)
-	elif n.contains("casca") or n.contains("madeira") or n.contains("tronco"):
+	elif n.contains("casca") or n.contains("madeira") or n.contains("tronco") or n.contains("couro") or n.contains("palha"):
 		m.set_shader_parameter("shadow_tint", Color(0.55, 0.42, 0.34))
+	elif n.contains("vidro"):
+		m.set_shader_parameter("roughness_flat", 0.35)
+		m.set_shader_parameter("rim_strength", 0.24)
+	elif n.contains("tecido"):
+		m.set_shader_parameter("shadow_tint", Color(0.62, 0.52, 0.44))
+		m.set_shader_parameter("normal_strength", 0.35)
 	_cache[key] = m
 	return m
 

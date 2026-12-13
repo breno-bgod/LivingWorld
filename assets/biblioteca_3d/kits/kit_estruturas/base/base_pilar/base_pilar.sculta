@@ -1,0 +1,7 @@
+# base_pilar (EST-BAS-PIL-001) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Pilar de madeira com capitel; varandas, juncoes T e juntas retas aparentes.
+poste = box(0.2, 0.2, 2.6, at=(0,0,1.3)) | bevel(vertical, 0.015) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+capitel = box(0.3, 0.3, 0.16, at=(0,0,2.52)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+base = box(0.28, 0.28, 0.2, at=(0,0,0.1)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+cavilha = cyl(0.02, 0.34, segs=8, axis=y, at=(0,0,2.52)) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()

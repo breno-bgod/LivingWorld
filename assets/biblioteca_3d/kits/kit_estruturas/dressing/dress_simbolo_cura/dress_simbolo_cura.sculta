@@ -1,0 +1,10 @@
+# dress_simbolo_cura (EST-DRE-CUR-001) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Simbolo da casa de cura (PLACEHOLDER neutro: folha entalhada — simbolo final e decisao do proprietario).
+tabua = box(0.8, 0.04, 0.8, at=(0,0,0.4)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+moldura_t = box(0.86, 0.05, 0.06, at=(0,0,0.83)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+moldura_b = box(0.86, 0.05, 0.06, at=(0,0,-0.03)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+moldura_e = box(0.06, 0.05, 0.86, at=(-0.43,0,0.4)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+moldura_d = box(0.06, 0.05, 0.86, at=(0.43,0,0.4)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+folha = sphere(0.26, segs=10) | scale(0.55,0.18,1.0) | move(0,-0.05,0.48) | mat("folha", color=(0.28,0.52,0.22), roughness=0.85) | unwrap()
+caule = cyl(0.018, 0.34, segs=8) | rot(18,0,0) | move(0,-0.05,0.16) | mat("folha", color=(0.28,0.52,0.22), roughness=0.85) | unwrap()

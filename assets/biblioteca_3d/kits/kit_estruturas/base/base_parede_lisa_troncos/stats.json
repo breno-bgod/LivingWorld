@@ -1,0 +1,53 @@
+{
+ "piece": "base_parede_lisa_troncos",
+ "id": "EST-BAS-PAR-019",
+ "family": "base",
+ "tris": 640,
+ "tris_raw": 640,
+ "decimated": false,
+ "budget": 900,
+ "within_budget": true,
+ "group_tris": {
+  "casca": 308,
+  "madeira_corte": 308,
+  "madeira_viga": 24
+ },
+ "dims_m": [
+  2.08,
+  0.23,
+  2.6
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 7.1,
+  "ao": 30.3,
+  "diffuse": 12.7,
+  "emit_normal": 2.6,
+  "emit_rough": 2.3
+ },
+ "high_tris": 640,
+ "glb_bytes": 3010772,
+ "occlusion": [
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 59.5,
+ "groups": [
+  "casca",
+  "madeira_corte",
+  "madeira_viga"
+ ]
+}

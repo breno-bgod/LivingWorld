@@ -1,0 +1,46 @@
+{
+ "piece": "base_cumeeira_juncao_palha",
+ "id": "EST-BAS-TEL-012",
+ "family": "base",
+ "tris": 44,
+ "tris_raw": 44,
+ "decimated": false,
+ "budget": 300,
+ "within_budget": true,
+ "group_tris": {
+  "palha": 32,
+  "madeira_viga": 12
+ },
+ "dims_m": [
+  0.36,
+  1.2,
+  0.24
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.0,
+  "ao": 9.1,
+  "diffuse": 3.6,
+  "emit_normal": 0.7,
+  "emit_rough": 0.8
+ },
+ "high_tris": 44,
+ "glb_bytes": 682636,
+ "occlusion": [
+  [
+   "MAT_PALHA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 16.8,
+ "groups": [
+  "palha",
+  "madeira_viga"
+ ]
+}

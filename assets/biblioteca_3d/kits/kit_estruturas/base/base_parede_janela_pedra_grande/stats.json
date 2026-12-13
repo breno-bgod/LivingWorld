@@ -1,0 +1,67 @@
+{
+ "piece": "base_parede_janela_pedra_grande",
+ "id": "EST-BAS-PAR-017",
+ "family": "base",
+ "tris": 456,
+ "tris_raw": 456,
+ "decimated": false,
+ "budget": 800,
+ "within_budget": true,
+ "group_tris": {
+  "argamassa": 12,
+  "madeira_viga": 48,
+  "pedra": 144,
+  "pedra_grande": 240,
+  "pedra_clara": 12
+ },
+ "dims_m": [
+  2.02,
+  0.334,
+  2.6
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 11.2,
+  "ao": 50.4,
+  "diffuse": 20.2,
+  "emit_normal": 2.8,
+  "emit_rough": 2.8
+ },
+ "high_tris": 456,
+ "glb_bytes": 2773968,
+ "occlusion": [
+  [
+   "MAT_ARGAMASSA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-GRANDE",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 93.8,
+ "groups": [
+  "argamassa",
+  "madeira_viga",
+  "pedra",
+  "pedra_grande",
+  "pedra_clara"
+ ]
+}

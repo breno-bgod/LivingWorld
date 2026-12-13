@@ -1,0 +1,9 @@
+# base_telhado_agua_meia_palha (EST-BAS-TEL-004) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Meia-agua em palha; mesmo encaixe das demais meias-aguas.
+laje = box(2.0, 1.221, 0.05) | rot(35,0,0) | move(0.0,2.500,1.720) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+fileira0 = box(2.0, 0.37, 0.035) | rot(35,0,0) | move(0.0,2.140,1.541) | mat("palha", color=(0.76,0.62,0.34), roughness=0.95) | unwrap()
+fileira1 = box(2.0, 0.37, 0.035) | rot(35,0,0) | move(0.0,2.440,1.751) | mat("palha_tint", color=(0.68,0.54,0.29), roughness=0.95) | unwrap()
+fileira2 = box(2.0, 0.37, 0.035) | rot(35,0,0) | move(0.0,2.740,1.961) | mat("palha", color=(0.76,0.62,0.34), roughness=0.95) | unwrap()
+ripa = box(2.0, 0.1, 0.05, at=(0.0,2.95,2.095)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+beiral_tabua = box(2.0, 0.05, 0.16, at=(0.0,2.0,1.38)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()

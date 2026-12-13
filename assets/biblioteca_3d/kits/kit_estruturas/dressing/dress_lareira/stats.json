@@ -1,0 +1,74 @@
+{
+ "piece": "dress_lareira",
+ "id": "EST-DRE-LAR-001",
+ "family": "dressing",
+ "tris": 184,
+ "tris_raw": 184,
+ "decimated": false,
+ "budget": 900,
+ "within_budget": true,
+ "group_tris": {
+  "pedra_clara": 36,
+  "brasa": 12,
+  "carvao": 12,
+  "pedra": 48,
+  "madeira_tabua": 12,
+  "casca": 64
+ },
+ "dims_m": [
+  1.8,
+  0.875,
+  2.46
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 10.9,
+  "ao": 48.0,
+  "diffuse": 19.7,
+  "emit_normal": 2.9,
+  "emit_rough": 2.8
+ },
+ "high_tris": 184,
+ "glb_bytes": 2463936,
+ "occlusion": [
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_BRASA",
+   true,
+   true
+  ],
+  [
+   "MAT_CARVAO",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 94.1,
+ "groups": [
+  "pedra_clara",
+  "brasa",
+  "carvao",
+  "pedra",
+  "madeira_tabua",
+  "casca"
+ ]
+}

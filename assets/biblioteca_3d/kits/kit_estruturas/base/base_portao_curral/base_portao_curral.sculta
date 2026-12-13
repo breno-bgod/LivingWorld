@@ -1,0 +1,12 @@
+# base_portao_curral (EST-BAS-CER-004) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Portao de curral com diagonal e trinco de argola; interativo.
+poste1 = cyl(0.08, 1.45, segs=9, axis=z, at=(-1.0,0,0.725)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+poste2 = cyl(0.08, 1.45, segs=9, axis=z, at=(1.0,0,0.725)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+vara1 = cyl(0.04, 1.86, segs=8, axis=x, at=(0,-0.05,0.4)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+vara2 = cyl(0.04, 1.86, segs=8, axis=x, at=(0,-0.05,0.8)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+vara3 = cyl(0.04, 1.86, segs=8, axis=x, at=(0,-0.05,1.2)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+montante_e = box(0.06, 0.06, 1.05, at=(-0.9,-0.05,0.8)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+montante_d = box(0.06, 0.06, 1.05, at=(0.9,-0.05,0.8)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+diag = box(0.06, 0.05, 2.05) | rot(0,66,0) | move(0,-0.05,0.8) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+trinco = torus(0.045, 0.01, segs=8) | rot(90,0,0) | move(0.82,-0.09,0.85) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()

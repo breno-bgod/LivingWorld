@@ -1,0 +1,46 @@
+{
+ "piece": "dress_expositor_rodas",
+ "id": "EST-DRE-UTN-007",
+ "family": "dressing",
+ "tris": 844,
+ "tris_raw": 844,
+ "decimated": false,
+ "budget": 900,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 288,
+  "madeira_viga": 556
+ },
+ "dims_m": [
+  1.881,
+  0.5,
+  1.169
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 1.8,
+  "ao": 8.7,
+  "diffuse": 3.6,
+  "emit_normal": 0.7,
+  "emit_rough": 0.7
+ },
+ "high_tris": 1180,
+ "glb_bytes": 1310704,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 18.3,
+ "groups": [
+  "madeira_tabua",
+  "madeira_viga"
+ ]
+}

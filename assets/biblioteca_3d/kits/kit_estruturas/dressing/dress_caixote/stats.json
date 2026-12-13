@@ -1,0 +1,46 @@
+{
+ "piece": "dress_caixote",
+ "id": "EST-DRE-UTN-002",
+ "family": "dressing",
+ "tris": 132,
+ "tris_raw": 132,
+ "decimated": false,
+ "budget": 150,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 60,
+  "madeira_tabua": 72
+ },
+ "dims_m": [
+  0.58,
+  0.58,
+  0.54
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.8,
+  "ao": 3.0,
+  "diffuse": 1.4,
+  "emit_normal": 0.2,
+  "emit_rough": 0.2
+ },
+ "high_tris": 132,
+ "glb_bytes": 303536,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 15.0,
+ "groups": [
+  "madeira_viga",
+  "madeira_tabua"
+ ]
+}

@@ -1,0 +1,4 @@
+# prop_pao (EST-INT-UTN-001) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Pao (utilizavel; mora em prop-mount).
+pao = box(0.26, 0.16, 0.1, at=(0,0,0.05)) | bevel(all, 0.04) | cut(box(0.2, 0.02, 0.03, at=(0,0,0.1))) | mat("pao", color=(0.85,0.62,0.36), roughness=0.8) | unwrap()

@@ -1,0 +1,60 @@
+{
+ "piece": "base_parede_lisa_pedra_grande",
+ "id": "EST-BAS-PAR-016",
+ "family": "base",
+ "tris": 456,
+ "tris_raw": 456,
+ "decimated": false,
+ "budget": 700,
+ "within_budget": true,
+ "group_tris": {
+  "argamassa": 12,
+  "pedra": 144,
+  "pedra_grande": 288,
+  "madeira_viga": 12
+ },
+ "dims_m": [
+  2.02,
+  0.334,
+  2.6
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 11.0,
+  "ao": 46.2,
+  "diffuse": 19.4,
+  "emit_normal": 2.9,
+  "emit_rough": 2.8
+ },
+ "high_tris": 456,
+ "glb_bytes": 2722924,
+ "occlusion": [
+  [
+   "MAT_ARGAMASSA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-GRANDE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 88.2,
+ "groups": [
+  "argamassa",
+  "pedra",
+  "pedra_grande",
+  "madeira_viga"
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "piece": "int_set_bancada",
+ "id": "EST-INT-SET-003",
+ "family": "interior",
+ "tris": 224,
+ "tris_raw": 224,
+ "decimated": false,
+ "budget": 1400,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 48,
+  "ferro": 88,
+  "madeira_viga": 88
+ },
+ "dims_m": [
+  2.3,
+  0.72,
+  1.14
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 11.7,
+  "ao": 47.7,
+  "diffuse": 19.5,
+  "emit_normal": 2.9,
+  "emit_rough": 2.7
+ },
+ "high_tris": 224,
+ "glb_bytes": 3745908,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 92.7,
+ "groups": [
+  "madeira_tabua",
+  "ferro",
+  "madeira_viga"
+ ]
+}

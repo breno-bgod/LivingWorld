@@ -1,0 +1,46 @@
+{
+ "piece": "base_cumeeira_juncao",
+ "id": "EST-BAS-TEL-012",
+ "family": "base",
+ "tris": 44,
+ "tris_raw": 44,
+ "decimated": false,
+ "budget": 300,
+ "within_budget": true,
+ "group_tris": {
+  "telha": 32,
+  "ferro": 12
+ },
+ "dims_m": [
+  0.36,
+  1.2,
+  0.24
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.2,
+  "ao": 9.6,
+  "diffuse": 4.7,
+  "emit_normal": 1.0,
+  "emit_rough": 0.9
+ },
+ "high_tris": 44,
+ "glb_bytes": 366416,
+ "occlusion": [
+  [
+   "MAT_TELHA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 19.5,
+ "groups": [
+  "telha",
+  "ferro"
+ ]
+}

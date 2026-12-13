@@ -1,0 +1,60 @@
+{
+ "piece": "base_oitao_celeiro",
+ "id": "EST-BAS-PAR-025",
+ "family": "base",
+ "tris": 380,
+ "tris_raw": 380,
+ "decimated": false,
+ "budget": 600,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 120,
+  "couro": 20,
+  "ferro": 192,
+  "madeira_tabua": 48
+ },
+ "dims_m": [
+  2.14,
+  0.6,
+  1.565
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.8,
+  "ao": 11.6,
+  "diffuse": 4.8,
+  "emit_normal": 0.9,
+  "emit_rough": 0.7
+ },
+ "high_tris": 504,
+ "glb_bytes": 1102784,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_COURO",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 26.2,
+ "groups": [
+  "madeira_viga",
+  "couro",
+  "ferro",
+  "madeira_tabua"
+ ]
+}

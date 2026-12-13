@@ -1,0 +1,60 @@
+{
+ "piece": "base_parede_porta_pedra_grande",
+ "id": "EST-BAS-PAR-018",
+ "family": "base",
+ "tris": 372,
+ "tris_raw": 372,
+ "decimated": false,
+ "budget": 850,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 48,
+  "argamassa": 12,
+  "pedra": 144,
+  "pedra_grande": 168
+ },
+ "dims_m": [
+  2.02,
+  0.331,
+  2.6
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 11.1,
+  "ao": 48.4,
+  "diffuse": 21.0,
+  "emit_normal": 3.3,
+  "emit_rough": 3.9
+ },
+ "high_tris": 372,
+ "glb_bytes": 2833852,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_ARGAMASSA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-GRANDE",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 95.2,
+ "groups": [
+  "madeira_viga",
+  "argamassa",
+  "pedra",
+  "pedra_grande"
+ ]
+}

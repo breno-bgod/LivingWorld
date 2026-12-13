@@ -1,0 +1,7 @@
+# base_batente (EST-BAS-ABE-002) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Batente de porta com soleira de pedra; encaixa no door-frame da parede de porta.
+ombreira1 = box(0.1, 0.22, 2.05, at=(-0.5,0,1.025)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+ombreira2 = box(0.1, 0.22, 2.05, at=(0.5,0,1.025)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+verga = box(1.1, 0.22, 0.12, at=(0,0,2.08)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+soleira = box(1.1, 0.34, 0.07, at=(0,-0.04,0.035)) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()

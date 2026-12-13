@@ -1,0 +1,17 @@
+# base_oitao_troncos (EST-BAS-PAR-024) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Meio-oitao de troncos decrescentes; mesmo encaixe das demais empenas.
+tronco0 = cyl(0.115, 2.02, segs=8, axis=x, at=(0.0,0,0.12)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco0_c = cyl(0.1, 0.015, segs=8, axis=x, at=(-1.002,0,0.12)) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()
+tronco1 = cyl(0.115, 1.72, segs=8, axis=x, at=(-0.15,0,0.32999999999999996)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco1_c = cyl(0.1, 0.015, segs=8, axis=x, at=(-1.002,0,0.32999999999999996)) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()
+tronco2 = cyl(0.115, 1.42, segs=8, axis=x, at=(-0.3,0,0.54)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco2_c = cyl(0.1, 0.015, segs=8, axis=x, at=(-1.002,0,0.54)) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()
+tronco3 = cyl(0.115, 1.12, segs=8, axis=x, at=(-0.45,0,0.75)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco3_c = cyl(0.1, 0.015, segs=8, axis=x, at=(-1.002,0,0.75)) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()
+tronco4 = cyl(0.115, 0.82, segs=8, axis=x, at=(-0.6,0,0.96)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco4_c = cyl(0.1, 0.015, segs=8, axis=x, at=(-1.002,0,0.96)) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()
+tronco5 = cyl(0.115, 0.52, segs=8, axis=x, at=(-0.75,0,1.17)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco5_c = cyl(0.1, 0.015, segs=8, axis=x, at=(-1.002,0,1.17)) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()
+barge = box(2.5, 0.07, 0.16) | rot(0,35,0) | move(0,-0.14,0.72) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+barge_t = box(2.5, 0.07, 0.16) | rot(0,35,0) | move(0,0.14,0.72) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()

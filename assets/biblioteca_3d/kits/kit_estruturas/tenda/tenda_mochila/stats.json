@@ -1,0 +1,60 @@
+{
+ "piece": "tenda_mochila",
+ "id": "EST-TEN-UTN-001",
+ "family": "tenda",
+ "tris": 400,
+ "tris_raw": 400,
+ "decimated": false,
+ "budget": 450,
+ "within_budget": true,
+ "group_tris": {
+  "couro": 100,
+  "madeira_viga": 24,
+  "ferro": 240,
+  "tecido_azul": 36
+ },
+ "dims_m": [
+  0.44,
+  0.35,
+  0.71
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.8,
+  "ao": 3.0,
+  "diffuse": 1.5,
+  "emit_normal": 0.2,
+  "emit_rough": 0.3
+ },
+ "high_tris": 696,
+ "glb_bytes": 262056,
+ "occlusion": [
+  [
+   "MAT_COURO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO-AZUL",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 10.4,
+ "groups": [
+  "couro",
+  "madeira_viga",
+  "ferro",
+  "tecido_azul"
+ ]
+}

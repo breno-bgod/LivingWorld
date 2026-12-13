@@ -1,0 +1,53 @@
+{
+ "piece": "base_parede_porta_troncos",
+ "id": "EST-BAS-PAR-021",
+ "family": "base",
+ "tris": 928,
+ "tris_raw": 928,
+ "decimated": false,
+ "budget": 950,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 60,
+  "casca": 560,
+  "madeira_corte": 308
+ },
+ "dims_m": [
+  2.08,
+  0.23,
+  2.6
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 8.1,
+  "ao": 34.9,
+  "diffuse": 18.4,
+  "emit_normal": 3.1,
+  "emit_rough": 3.1
+ },
+ "high_tris": 928,
+ "glb_bytes": 3724396,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 72.1,
+ "groups": [
+  "madeira_viga",
+  "casca",
+  "madeira_corte"
+ ]
+}

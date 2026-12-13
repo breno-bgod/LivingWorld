@@ -1,0 +1,60 @@
+{
+ "piece": "base_telhado_agua_meia",
+ "id": "EST-BAS-TEL-004",
+ "family": "base",
+ "tris": 72,
+ "tris_raw": 72,
+ "decimated": false,
+ "budget": 300,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 24,
+  "telha": 24,
+  "telha_tint": 12,
+  "madeira_viga": 12
+ },
+ "dims_m": [
+  2.0,
+  1.039,
+  0.82
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 4.7,
+  "ao": 16.2,
+  "diffuse": 7.3,
+  "emit_normal": 1.4,
+  "emit_rough": 1.5
+ },
+ "high_tris": 72,
+ "glb_bytes": 766200,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA-TINT",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 39.2,
+ "groups": [
+  "madeira_tabua",
+  "telha",
+  "telha_tint",
+  "madeira_viga"
+ ]
+}

@@ -1,0 +1,46 @@
+{
+ "piece": "base_cerca_curral_curva",
+ "id": "EST-BAS-CER-005",
+ "family": "base",
+ "tris": 172,
+ "tris_raw": 172,
+ "decimated": false,
+ "budget": 350,
+ "within_budget": true,
+ "group_tris": {
+  "casca": 112,
+  "madeira_viga": 60
+ },
+ "dims_m": [
+  2.407,
+  0.366,
+  1.35
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 1.9,
+  "ao": 8.9,
+  "diffuse": 3.5,
+  "emit_normal": 0.7,
+  "emit_rough": 0.6
+ },
+ "high_tris": 172,
+ "glb_bytes": 805544,
+ "occlusion": [
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 24.5,
+ "groups": [
+  "casca",
+  "madeira_viga"
+ ]
+}

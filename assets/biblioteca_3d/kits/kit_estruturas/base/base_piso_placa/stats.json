@@ -1,0 +1,39 @@
+{
+ "piece": "base_piso_placa",
+ "id": "EST-BAS-PIS-001",
+ "family": "base",
+ "tris": 72,
+ "tris_raw": 72,
+ "decimated": false,
+ "budget": 150,
+ "within_budget": true,
+ "group_tris": {
+  "pedra": 72
+ },
+ "dims_m": [
+  2.0,
+  2.0,
+  0.12
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.0,
+  "ao": 9.2,
+  "diffuse": 3.9,
+  "emit_normal": 1.1,
+  "emit_rough": 0.7
+ },
+ "high_tris": 72,
+ "glb_bytes": 449340,
+ "occlusion": [
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 18.7,
+ "groups": [
+  "pedra"
+ ]
+}

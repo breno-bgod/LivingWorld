@@ -1,0 +1,46 @@
+{
+ "piece": "int_set_mesa_cadeiras",
+ "id": "EST-INT-SET-001",
+ "family": "interior",
+ "tris": 528,
+ "tris_raw": 528,
+ "decimated": false,
+ "budget": 1800,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 168,
+  "madeira_viga": 360
+ },
+ "dims_m": [
+  1.7,
+  2.056,
+  0.995
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 8.4,
+  "ao": 35.0,
+  "diffuse": 14.0,
+  "emit_normal": 2.5,
+  "emit_rough": 2.3
+ },
+ "high_tris": 528,
+ "glb_bytes": 3856756,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 66.3,
+ "groups": [
+  "madeira_tabua",
+  "madeira_viga"
+ ]
+}

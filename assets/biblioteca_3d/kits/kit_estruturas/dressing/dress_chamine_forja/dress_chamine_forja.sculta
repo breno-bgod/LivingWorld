@@ -1,0 +1,8 @@
+# dress_chamine_forja (EST-DRE-FOR-002) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Chamine alta da forja (tijolo); atravessa a agua do patio com saia de ferro.
+pilha = box(0.8, 0.8, 2.1, at=(0,0,1.05)) | mat("tijolo", color=(0.64,0.34,0.24), roughness=0.88) | unwrap()
+saia = box(1.04, 1.04, 0.06, at=(0,0,0.03)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+cinta = box(0.84, 0.84, 0.06, at=(0,0,1.5)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+tampa = box(0.94, 0.94, 0.1, at=(0,0,2.15)) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()
+boca = box(0.44, 0.44, 0.06, at=(0,0,2.18)) | mat("carvao", color=(0.16,0.16,0.18), roughness=0.6) | unwrap()

@@ -1,0 +1,6 @@
+# base_viga (EST-BAS-VIG-001) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Viga de 2 m; apoia em beam-seat (topo de parede/poste) — tetos, varandas, apoio de toldo.
+viga = box(2.02, 0.2, 0.2, at=(0,0,0.1)) | bevel(all, 0.012) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+cavilha1 = cyl(0.02, 0.24, segs=8, axis=y, at=(-0.8,0,0.1)) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()
+cavilha2 = cyl(0.02, 0.24, segs=8, axis=y, at=(0.8,0,0.1)) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()

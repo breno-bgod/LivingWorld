@@ -1,0 +1,53 @@
+{
+ "piece": "dress_simbolo_cura",
+ "id": "EST-DRE-CUR-001",
+ "family": "dressing",
+ "tris": 308,
+ "tris_raw": 308,
+ "decimated": false,
+ "budget": 350,
+ "within_budget": true,
+ "group_tris": {
+  "folha": 248,
+  "madeira_viga": 48,
+  "madeira_tabua": 12
+ },
+ "dims_m": [
+  0.92,
+  0.145,
+  0.92
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.7,
+  "ao": 3.0,
+  "diffuse": 1.2,
+  "emit_normal": 0.2,
+  "emit_rough": 0.2
+ },
+ "high_tris": 468,
+ "glb_bytes": 316060,
+ "occlusion": [
+  [
+   "MAT_FOLHA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 11.6,
+ "groups": [
+  "folha",
+  "madeira_viga",
+  "madeira_tabua"
+ ]
+}

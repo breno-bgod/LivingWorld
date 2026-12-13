@@ -1,0 +1,53 @@
+{
+ "piece": "base_parede_janela_troncos",
+ "id": "EST-BAS-PAR-020",
+ "family": "base",
+ "tris": 788,
+ "tris_raw": 788,
+ "decimated": false,
+ "budget": 950,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 60,
+  "casca": 420,
+  "madeira_corte": 308
+ },
+ "dims_m": [
+  2.08,
+  0.245,
+  2.6
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 8.6,
+  "ao": 36.3,
+  "diffuse": 15.6,
+  "emit_normal": 2.8,
+  "emit_rough": 2.5
+ },
+ "high_tris": 788,
+ "glb_bytes": 3708416,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 69.4,
+ "groups": [
+  "madeira_viga",
+  "casca",
+  "madeira_corte"
+ ]
+}

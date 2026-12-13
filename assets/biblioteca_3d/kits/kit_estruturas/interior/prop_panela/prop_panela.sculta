@@ -1,0 +1,9 @@
+# prop_panela (EST-INT-UTN-003) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Panela de ferro com tampa (utilizavel).
+corpo = cyl(0.14, 0.16, segs=14, axis=z, at=(0,0,0.08)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+borda = cyl(0.148, 0.016, segs=14, axis=z, at=(0,0,0.16)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+tampa = cyl(0.13, 0.02, segs=14, axis=z, at=(0,0,0.17)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+puxador = box(0.05, 0.05, 0.04, at=(0,0,0.2)) | bevel(all, 0.015) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+alca1 = torus(0.035, 0.008, segs=10) | rot(0,90,0) | move(-0.15,0,0.12) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+alca2 = torus(0.035, 0.008, segs=10) | rot(0,90,0) | move(0.15,0,0.12) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()

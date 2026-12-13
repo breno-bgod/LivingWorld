@@ -30,6 +30,10 @@ uniform float rim_strength : hint_range(0.0, 1.0) = 0.18;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.95, 0.80);
 uniform float top_light_strength : hint_range(0.0, 1.0) = 0.12;
 uniform vec3 top_light_color : source_color = vec3(1.0, 0.98, 0.82);
+// emissao (A6): vidro aceso, lamparina, brasa — o albedo vira a fonte de luz
+// (veios quentes brilham, partes escuras nao). Padrao 0 = sem emissao
+// (retrocompativel com os materiais A4/A5).
+uniform float emission_strength : hint_range(0.0, 4.0) = 0.0;
 
 varying vec3 wpos;
 varying vec3 wnormal;
@@ -82,7 +86,8 @@ void fragment() {
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	float top = clamp(wn.y, 0.0, 1.0);
 	EMISSION = rim_color * rim * rim_strength * 0.35
-		+ top_light_color * top * top * top_light_strength * 0.15;
+		+ top_light_color * top * top * top_light_strength * 0.15
+		+ alb.rgb * emission_strength;
 }
 
 void light() {

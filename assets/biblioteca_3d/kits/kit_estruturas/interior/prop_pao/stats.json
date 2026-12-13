@@ -1,0 +1,39 @@
+{
+ "piece": "prop_pao",
+ "id": "EST-INT-UTN-001",
+ "family": "interior",
+ "tris": 68,
+ "tris_raw": 68,
+ "decimated": false,
+ "budget": 100,
+ "within_budget": true,
+ "group_tris": {
+  "pao": 68
+ },
+ "dims_m": [
+  0.26,
+  0.16,
+  0.1
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.5,
+  "ao": 2.3,
+  "diffuse": 0.9,
+  "emit_normal": 0.2,
+  "emit_rough": 0.2
+ },
+ "high_tris": 68,
+ "glb_bytes": 89616,
+ "occlusion": [
+  [
+   "MAT_PAO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 7.8,
+ "groups": [
+  "pao"
+ ]
+}

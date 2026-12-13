@@ -1,0 +1,8 @@
+# base_beiral (EST-BAS-TEL-013) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Beiral: fascia + forro + corbeis; fecha a parte inferior do beiral sobre o wall-top.
+fascia = box(2.02, 0.04, 0.34, at=(0,-0.39,-0.18)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+forro = box(2.02, 0.32, 0.03, at=(0,-0.24,-0.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+corbel1 = box(0.06, 0.3, 0.06) | rot(40,0,0) | move(-0.8,-0.22,-0.18) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+corbel2 = box(0.06, 0.3, 0.06) | rot(40,0,0) | move(0,-0.22,-0.18) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+corbel3 = box(0.06, 0.3, 0.06) | rot(40,0,0) | move(0.8,-0.22,-0.18) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()

@@ -1,0 +1,17 @@
+# dress_forja (EST-DRE-FOR-001) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Modulo de forja: fornalha de tijolo, coifa, fole de couro e brasa; transforma a base em ferreiro.
+base = box(1.6, 1.0, 0.72, at=(0,0,0.36)) | mat("tijolo", color=(0.64,0.34,0.24), roughness=0.88) | unwrap()
+mesa = box(1.7, 1.1, 0.08, at=(0,0,0.76)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+brasa = box(0.62, 0.5, 0.1, at=(-0.25,0,0.82)) | mat("brasa", color=(0.55,0.25,0.1), roughness=0.7, emissive=(1.0,0.45,0.12)) | unwrap()
+carvao1 = box(0.16, 0.16, 0.16, at=(0.45,-0.2,0.85)) | bevel(all, 0.0608) | subsurf(levels=1) | mat("carvao", color=(0.16,0.16,0.18), roughness=0.6) | unwrap()
+carvao2 = box(0.13, 0.13, 0.13, at=(0.62,0.05,0.84)) | bevel(all, 0.0494) | subsurf(levels=1) | mat("carvao", color=(0.16,0.16,0.18), roughness=0.6) | unwrap()
+coifa = loft([(0,[(0.75,0.5),(0.75,-0.5),(-0.75,-0.5),(-0.75,0.5)]),(0.75,[(0.26,0.24),(0.26,-0.24),(-0.26,-0.24),(-0.26,0.24)])]) | move(0,0,0.98) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+tubo = cyl(0.15, 0.45, segs=12, axis=z, at=(0,0,1.95)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+fole_baixo = box(0.72, 0.42, 0.04) | rot(6,0,0) | move(0.95,0.55,0.62) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+fole_bolsa = box(0.62, 0.36, 0.14) | bevel(all, 0.05) | move(0.95,0.55,0.72) | mat("couro", color=(0.5,0.32,0.18), roughness=0.8) | unwrap()
+fole_cima = box(0.72, 0.42, 0.04) | rot(-8,0,0) | move(0.95,0.55,0.84) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+bico = cone(0.055, 0.02, 0.3) | rot(0,90,0) | move(0.55,0.3,0.78) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+cabo_fole = cyl(0.02, 0.4, segs=8, axis=y, at=(0.95,0.95,0.78)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+suporte_fole = box(0.08, 0.08, 0.62, at=(0.95,0.55,0.31)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+barra_ferramentas = box(1.2, 0.04, 0.04, at=(0,-0.56,0.95)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()

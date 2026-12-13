@@ -1,0 +1,5 @@
+# base_cumeeira_juncao_palha (EST-BAS-TEL-012) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Terminacao de cumeeira em palha; mesmo encaixe.
+cap = cyl(0.17, 1.2, segs=12, axis=y, at=(0,0.6,0.02)) | cut(box(0.4, 1.3, 0.2, at=(0,0.6,-0.13))) | mat("palha", color=(0.76,0.62,0.34), roughness=0.95) | unwrap()
+fecho = box(0.36, 0.03, 0.22, at=(0,0.02,0.06)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()

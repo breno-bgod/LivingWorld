@@ -1,0 +1,6 @@
+# base_cumeeira (EST-BAS-TEL-009) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Cumeeira de meia-cana 2,0 m; cobre o encontro das duas aguas.
+cap = cyl(0.17, 2.02, segs=12, axis=x, at=(0,0,0.02)) | cut(box(2.1, 0.4, 0.2, at=(0,0,-0.13))) | mat("telha", color=(0.7,0.28,0.16), roughness=0.85) | unwrap()
+sulco1 = box(0.02, 0.3, 0.04, at=(-0.5,0,0.17)) | mat("telha", color=(0.7,0.28,0.16), roughness=0.85) | unwrap()
+sulco2 = box(0.02, 0.3, 0.04, at=(0.5,0,0.17)) | mat("telha", color=(0.7,0.28,0.16), roughness=0.85) | unwrap()

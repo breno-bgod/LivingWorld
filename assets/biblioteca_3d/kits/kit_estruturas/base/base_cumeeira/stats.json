@@ -1,0 +1,39 @@
+{
+ "piece": "base_cumeeira",
+ "id": "EST-BAS-TEL-009",
+ "family": "base",
+ "tris": 56,
+ "tris_raw": 56,
+ "decimated": false,
+ "budget": 200,
+ "within_budget": true,
+ "group_tris": {
+  "telha": 56
+ },
+ "dims_m": [
+  2.02,
+  0.34,
+  0.22
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 1.8,
+  "ao": 6.9,
+  "diffuse": 2.7,
+  "emit_normal": 0.6,
+  "emit_rough": 0.5
+ },
+ "high_tris": 56,
+ "glb_bytes": 286748,
+ "occlusion": [
+  [
+   "MAT_TELHA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 13.5,
+ "groups": [
+  "telha"
+ ]
+}

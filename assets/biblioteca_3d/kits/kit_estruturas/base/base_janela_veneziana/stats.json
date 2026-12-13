@@ -1,0 +1,39 @@
+{
+ "piece": "base_janela_veneziana",
+ "id": "EST-BAS-ABE-004",
+ "family": "base",
+ "tris": 192,
+ "tris_raw": 192,
+ "decimated": false,
+ "budget": 200,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 192
+ },
+ "dims_m": [
+  0.525,
+  0.058,
+  0.72
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.4,
+  "ao": 10.4,
+  "diffuse": 4.0,
+  "emit_normal": 0.6,
+  "emit_rough": 0.8
+ },
+ "high_tris": 192,
+ "glb_bytes": 885256,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 20.8,
+ "groups": [
+  "madeira_tabua"
+ ]
+}

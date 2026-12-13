@@ -1,0 +1,53 @@
+{
+ "piece": "dress_suporte_ferramentas",
+ "id": "EST-DRE-UTN-009",
+ "family": "dressing",
+ "tris": 468,
+ "tris_raw": 468,
+ "decimated": false,
+ "budget": 500,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 12,
+  "ferro": 396,
+  "madeira_viga": 60
+ },
+ "dims_m": [
+  1.24,
+  0.3,
+  1.5
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.6,
+  "ao": 10.3,
+  "diffuse": 4.4,
+  "emit_normal": 0.9,
+  "emit_rough": 0.7
+ },
+ "high_tris": 660,
+ "glb_bytes": 991396,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 21.6,
+ "groups": [
+  "madeira_tabua",
+  "ferro",
+  "madeira_viga"
+ ]
+}

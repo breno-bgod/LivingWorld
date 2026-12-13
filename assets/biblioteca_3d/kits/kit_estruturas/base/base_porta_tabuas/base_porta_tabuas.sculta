@@ -1,0 +1,15 @@
+# base_porta_tabuas (EST-BAS-ABE-001) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Folha de porta de tabuas com bandas e argola de ferro (individual, interativa; dobradica em x=-0,45).
+tabua1 = box(0.22, 0.045, 1.98, at=(-0.34,0,0.99)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua2 = box(0.22, 0.045, 1.98, at=(-0.11,0,0.99)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+tabua3 = box(0.22, 0.045, 1.98, at=(0.11,0,0.99)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua4 = box(0.22, 0.045, 1.98, at=(0.34,0,0.99)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+travessa1 = box(0.88, 0.03, 0.16, at=(0,0.035,0.35)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+travessa2 = box(0.88, 0.03, 0.16, at=(0,0.035,1.65)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+banda1 = box(0.9, 0.02, 0.09, at=(0,-0.035,1.72)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+banda2 = box(0.9, 0.02, 0.09, at=(0,-0.035,0.3)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+dobradica1 = box(0.3, 0.02, 0.07, at=(-0.32,-0.04,1.72)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+dobradica2 = box(0.3, 0.02, 0.07, at=(-0.32,-0.04,0.3)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+argola = torus(0.065, 0.013, segs=10) | rot(90,0,0) | move(0.3,-0.06,1.05) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+base_argola = box(0.09, 0.02, 0.09, at=(0.3,-0.035,1.05)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()

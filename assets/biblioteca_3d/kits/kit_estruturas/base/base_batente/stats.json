@@ -1,0 +1,46 @@
+{
+ "piece": "base_batente",
+ "id": "EST-BAS-ABE-002",
+ "family": "base",
+ "tris": 48,
+ "tris_raw": 48,
+ "decimated": false,
+ "budget": 200,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 36,
+  "pedra_clara": 12
+ },
+ "dims_m": [
+  1.1,
+  0.34,
+  2.14
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.9,
+  "ao": 12.3,
+  "diffuse": 4.9,
+  "emit_normal": 0.9,
+  "emit_rough": 0.8
+ },
+ "high_tris": 48,
+ "glb_bytes": 856516,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 22.6,
+ "groups": [
+  "madeira_viga",
+  "pedra_clara"
+ ]
+}

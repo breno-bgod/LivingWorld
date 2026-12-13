@@ -1,0 +1,16 @@
+# base_telhado_agua_ponta_palha (EST-BAS-TEL-008) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Agua de ponta em palha; mesmo encaixe.
+laje = box(2.3, 2.917, 0.05) | rot(35,0,0) | move(0.15,0.805,0.533) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+fileira0 = box(2.3, 0.37, 0.035) | rot(35,0,0) | move(0.15,-0.260,-0.139) | mat("palha", color=(0.76,0.62,0.34), roughness=0.95) | unwrap()
+fileira1 = box(2.3, 0.37, 0.035) | rot(35,0,0) | move(0.15,0.040,0.071) | mat("palha_tint", color=(0.68,0.54,0.29), roughness=0.95) | unwrap()
+fileira2 = box(2.3, 0.37, 0.035) | rot(35,0,0) | move(0.15,0.340,0.281) | mat("palha", color=(0.76,0.62,0.34), roughness=0.95) | unwrap()
+fileira3 = box(2.3, 0.37, 0.035) | rot(35,0,0) | move(0.15,0.640,0.491) | mat("palha_tint", color=(0.68,0.54,0.29), roughness=0.95) | unwrap()
+fileira4 = box(2.3, 0.37, 0.035) | rot(35,0,0) | move(0.15,0.940,0.701) | mat("palha", color=(0.76,0.62,0.34), roughness=0.95) | unwrap()
+fileira5 = box(2.3, 0.37, 0.035) | rot(35,0,0) | move(0.15,1.240,0.911) | mat("palha_tint", color=(0.68,0.54,0.29), roughness=0.95) | unwrap()
+fileira6 = box(2.3, 0.37, 0.035) | rot(35,0,0) | move(0.15,1.540,1.121) | mat("palha", color=(0.76,0.62,0.34), roughness=0.95) | unwrap()
+fileira7 = box(2.3, 0.37, 0.035) | rot(35,0,0) | move(0.15,1.840,1.331) | mat("palha_tint", color=(0.68,0.54,0.29), roughness=0.95) | unwrap()
+ripa = box(2.3, 0.1, 0.05, at=(0.15,1.95,1.395)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+beiral_tabua = box(2.3, 0.05, 0.16, at=(0.15,-0.39,-0.293)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+barge = box(0.06, 2.917, 0.2) | rot(35,0,0) | move(1.320,0.805,0.533) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+barge_pe = box(0.06, 0.22, 0.22, at=(1.32,-0.319,-0.244)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()

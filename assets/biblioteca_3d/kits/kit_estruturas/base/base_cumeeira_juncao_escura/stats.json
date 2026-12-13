@@ -1,0 +1,46 @@
+{
+ "piece": "base_cumeeira_juncao_escura",
+ "id": "EST-BAS-TEL-012",
+ "family": "base",
+ "tris": 44,
+ "tris_raw": 44,
+ "decimated": false,
+ "budget": 300,
+ "within_budget": true,
+ "group_tris": {
+  "telha_escura": 32,
+  "ferro": 12
+ },
+ "dims_m": [
+  0.36,
+  1.2,
+  0.24
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.6,
+  "ao": 9.7,
+  "diffuse": 3.7,
+  "emit_normal": 0.7,
+  "emit_rough": 0.9
+ },
+ "high_tris": 44,
+ "glb_bytes": 339316,
+ "occlusion": [
+  [
+   "MAT_TELHA-ESCURA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 18.4,
+ "groups": [
+  "telha_escura",
+  "ferro"
+ ]
+}

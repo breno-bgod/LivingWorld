@@ -1,0 +1,46 @@
+{
+ "piece": "base_pilar_canto",
+ "id": "EST-BAS-PIL-002",
+ "family": "base",
+ "tris": 84,
+ "tris_raw": 84,
+ "decimated": false,
+ "budget": 350,
+ "within_budget": true,
+ "group_tris": {
+  "pedra": 36,
+  "pedra_clara": 48
+ },
+ "dims_m": [
+  0.34,
+  0.34,
+  2.595
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.6,
+  "ao": 14.4,
+  "diffuse": 4.9,
+  "emit_normal": 0.6,
+  "emit_rough": 0.7
+ },
+ "high_tris": 84,
+ "glb_bytes": 482720,
+ "occlusion": [
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 62.6,
+ "groups": [
+  "pedra",
+  "pedra_clara"
+ ]
+}

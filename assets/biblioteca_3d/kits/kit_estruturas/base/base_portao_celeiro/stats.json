@@ -1,0 +1,53 @@
+{
+ "piece": "base_portao_celeiro",
+ "id": "EST-BAS-PAR-027",
+ "family": "base",
+ "tris": 576,
+ "tris_raw": 576,
+ "decimated": false,
+ "budget": 600,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 432,
+  "madeira_viga": 120,
+  "madeira_tabua": 24
+ },
+ "dims_m": [
+  1.76,
+  0.121,
+  2.08
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.7,
+  "ao": 13.5,
+  "diffuse": 5.9,
+  "emit_normal": 1.2,
+  "emit_rough": 1.1
+ },
+ "high_tris": 792,
+ "glb_bytes": 1136332,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 30.3,
+ "groups": [
+  "ferro",
+  "madeira_viga",
+  "madeira_tabua"
+ ]
+}

@@ -1,0 +1,15 @@
+# base_parede_lisa_tabuas (EST-BAS-PAR-003) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Parede de tabuas verticais com travessas; variante floresta/humilde da parede lisa.
+nucleo = box(2.02, 0.08, 2.6, at=(0,0.05,1.3)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+rodape = box(2.02, 0.2, 0.25, at=(0,0,0.125)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+tabua0 = box(0.27, 0.05, 2.6, at=(-0.87,-0.055,1.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua1 = box(0.27, 0.05, 2.6, at=(-0.58,-0.055,1.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua2 = box(0.27, 0.05, 2.6, at=(-0.29,-0.055,1.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua3 = box(0.27, 0.05, 2.6, at=(-0.0,-0.055,1.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua4 = box(0.27, 0.05, 2.6, at=(0.29,-0.055,1.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua5 = box(0.27, 0.05, 2.6, at=(0.58,-0.055,1.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua6 = box(0.27, 0.05, 2.6, at=(0.87,-0.055,1.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+travessa1 = box(2.02, 0.06, 0.18, at=(0,-0.1,0.55)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+travessa2 = box(2.02, 0.06, 0.18, at=(0,-0.1,2.05)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+viga_topo = box(2.02, 0.2, 0.22, at=(0,-0.01,2.49)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()

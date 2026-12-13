@@ -1,0 +1,6 @@
+# base_cumeeira_tampa_escura (EST-BAS-TEL-010) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Tampa de cumeeira em telha escura; mesmo encaixe.
+cap = cyl(0.17, 0.1, segs=12, axis=x, at=(0,0,0.02)) | cut(box(0.2, 0.4, 0.2, at=(0,0,-0.13))) | mat("telha_escura", color=(0.42,0.2,0.14), roughness=0.85) | unwrap()
+disco = cyl(0.17, 0.025, segs=12, axis=x, at=(0.06,0,0.02)) | cut(box(0.2, 0.4, 0.2, at=(0.06,0,-0.13))) | mat("telha_escura_tint", color=(0.37,0.18,0.13), roughness=0.85) | unwrap()
+remate = box(0.07, 0.07, 0.09, at=(0,0,0.22)) | bevel(all, 0.02) | mat("telha_escura", color=(0.42,0.2,0.14), roughness=0.85) | unwrap()

@@ -1,0 +1,39 @@
+{
+ "piece": "base_cumeeira_palha",
+ "id": "EST-BAS-TEL-009",
+ "family": "base",
+ "tris": 56,
+ "tris_raw": 56,
+ "decimated": false,
+ "budget": 200,
+ "within_budget": true,
+ "group_tris": {
+  "palha": 56
+ },
+ "dims_m": [
+  2.02,
+  0.34,
+  0.22
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 1.7,
+  "ao": 7.0,
+  "diffuse": 2.7,
+  "emit_normal": 0.7,
+  "emit_rough": 0.6
+ },
+ "high_tris": 56,
+ "glb_bytes": 491576,
+ "occlusion": [
+  [
+   "MAT_PALHA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 13.7,
+ "groups": [
+  "palha"
+ ]
+}

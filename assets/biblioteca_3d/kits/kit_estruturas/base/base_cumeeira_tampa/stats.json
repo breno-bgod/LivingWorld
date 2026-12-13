@@ -1,0 +1,46 @@
+{
+ "piece": "base_cumeeira_tampa",
+ "id": "EST-BAS-TEL-010",
+ "family": "base",
+ "tris": 108,
+ "tris_raw": 108,
+ "decimated": false,
+ "budget": 120,
+ "within_budget": true,
+ "group_tris": {
+  "telha": 76,
+  "telha_tint": 32
+ },
+ "dims_m": [
+  0.122,
+  0.34,
+  0.295
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 1.0,
+  "ao": 3.9,
+  "diffuse": 1.4,
+  "emit_normal": 0.3,
+  "emit_rough": 0.3
+ },
+ "high_tris": 108,
+ "glb_bytes": 152704,
+ "occlusion": [
+  [
+   "MAT_TELHA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA-TINT",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 24.5,
+ "groups": [
+  "telha",
+  "telha_tint"
+ ]
+}

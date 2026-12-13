@@ -1,0 +1,53 @@
+{
+ "piece": "base_cerca_portao",
+ "id": "EST-BAS-CER-002",
+ "family": "base",
+ "tris": 320,
+ "tris_raw": 348,
+ "decimated": true,
+ "budget": 320,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 60,
+  "ferro": 236,
+  "madeira_tabua": 24
+ },
+ "dims_m": [
+  1.32,
+  0.125,
+  1.2
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.8,
+  "ao": 10.8,
+  "diffuse": 4.4,
+  "emit_normal": 0.7,
+  "emit_rough": 0.7
+ },
+ "high_tris": 459,
+ "glb_bytes": 994664,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 23.2,
+ "groups": [
+  "madeira_viga",
+  "ferro",
+  "madeira_tabua"
+ ]
+}

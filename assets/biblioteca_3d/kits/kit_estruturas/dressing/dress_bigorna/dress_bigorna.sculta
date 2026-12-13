@@ -1,0 +1,10 @@
+# dress_bigorna (EST-DRE-FOR-003) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Bigorna sobre cepo (individual, interativa — craft).
+cepo = cyl(0.26, 0.45, segs=12, axis=z, at=(0,0,0.225)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+topo_cepo = cyl(0.24, 0.03, segs=12, axis=z, at=(0,0,0.465)) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()
+base = box(0.5, 0.22, 0.1, at=(0,0,0.53)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+cintura = box(0.24, 0.16, 0.14, at=(0,0,0.65)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+mesa = box(0.62, 0.2, 0.09, at=(0.05,0,0.765)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+chifre = loft([(0,[(0.09,0.05),(0.09,-0.05),(-0.09,-0.05),(-0.09,0.05)]),(0.3,[(0.015,0.015),(0.015,-0.015),(-0.015,-0.015),(-0.015,0.015)])]) | rot(0,90,0) | move(-0.26,0,0.72) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+calcanhar = box(0.14, 0.2, 0.1, at=(0.4,0,0.76)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()

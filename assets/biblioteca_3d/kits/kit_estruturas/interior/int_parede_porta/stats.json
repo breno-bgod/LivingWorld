@@ -1,0 +1,53 @@
+{
+ "piece": "int_parede_porta",
+ "id": "EST-INT-PAR-002",
+ "family": "interior",
+ "tris": 108,
+ "tris_raw": 108,
+ "decimated": false,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 24,
+  "madeira_viga": 48,
+  "taipa": 36
+ },
+ "dims_m": [
+  2.02,
+  0.16,
+  2.605
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.2,
+  "ao": 13.2,
+  "diffuse": 5.5,
+  "emit_normal": 0.8,
+  "emit_rough": 0.8
+ },
+ "high_tris": 108,
+ "glb_bytes": 903860,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_TAIPA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 26.6,
+ "groups": [
+  "madeira_tabua",
+  "madeira_viga",
+  "taipa"
+ ]
+}

@@ -1,0 +1,13 @@
+# base_cerca_portao (EST-BAS-CER-002) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Portao de cerca com diagonal e trinco de argola (folha interativa).
+poste1 = box(0.12, 0.12, 1.2, at=(-0.6,0,0.6)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+poste2 = box(0.12, 0.12, 1.2, at=(0.6,0,0.6)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+folha1 = box(0.24, 0.04, 1.0, at=(-0.4,0,0.55)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+folha2 = box(0.24, 0.04, 1.0, at=(-0.14,0,0.55)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+folha3 = box(0.24, 0.04, 1.0, at=(0.12,0,0.55)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+folha4 = box(0.24, 0.04, 1.0, at=(0.38,0,0.55)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+diag = box(0.1, 0.05, 1.15) | rot(0,52,0) | move(0,0.04,0.55) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+dob1 = box(0.16, 0.02, 0.06, at=(-0.5,-0.04,0.9)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+dob2 = box(0.16, 0.02, 0.06, at=(-0.5,-0.04,0.25)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+trinco = torus(0.045, 0.01, segs=10) | rot(90,0,0) | move(0.48,-0.05,0.6) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()

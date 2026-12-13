@@ -1,0 +1,67 @@
+{
+ "piece": "dress_floreira",
+ "id": "EST-DRE-DEC-001",
+ "family": "dressing",
+ "tris": 268,
+ "tris_raw": 268,
+ "decimated": false,
+ "budget": 300,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 12,
+  "flor": 132,
+  "folha": 88,
+  "ferro": 24,
+  "terra": 12
+ },
+ "dims_m": [
+  0.62,
+  0.27,
+  0.37
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.9,
+  "ao": 3.2,
+  "diffuse": 1.5,
+  "emit_normal": 0.4,
+  "emit_rough": 0.3
+ },
+ "high_tris": 268,
+ "glb_bytes": 310304,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_FLOR",
+   true,
+   true
+  ],
+  [
+   "MAT_FOLHA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_TERRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 11.5,
+ "groups": [
+  "madeira_tabua",
+  "flor",
+  "folha",
+  "ferro",
+  "terra"
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "piece": "base_parede_lisa_taipa",
+ "id": "EST-BAS-PAR-013",
+ "family": "base",
+ "tris": 340,
+ "tris_raw": 340,
+ "decimated": false,
+ "budget": 500,
+ "within_budget": true,
+ "group_tris": {
+  "pedra_clara": 24,
+  "madeira_corte": 160,
+  "madeira_viga": 96,
+  "taipa": 48,
+  "pedra": 12
+ },
+ "dims_m": [
+  2.02,
+  0.23,
+  2.6
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 10.5,
+  "ao": 44.1,
+  "diffuse": 18.9,
+  "emit_normal": 2.9,
+  "emit_rough": 3.0
+ },
+ "high_tris": 340,
+ "glb_bytes": 3269168,
+ "occlusion": [
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_TAIPA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 83.9,
+ "groups": [
+  "pedra_clara",
+  "madeira_corte",
+  "madeira_viga",
+  "taipa",
+  "pedra"
+ ]
+}

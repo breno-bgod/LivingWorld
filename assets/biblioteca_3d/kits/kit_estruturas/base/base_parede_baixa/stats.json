@@ -1,0 +1,46 @@
+{
+ "piece": "base_parede_baixa",
+ "id": "EST-BAS-PAR-009",
+ "family": "base",
+ "tris": 72,
+ "tris_raw": 72,
+ "decimated": false,
+ "budget": 350,
+ "within_budget": true,
+ "group_tris": {
+  "pedra_clara": 48,
+  "pedra": 24
+ },
+ "dims_m": [
+  2.02,
+  0.26,
+  1.1
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 5.0,
+  "ao": 19.3,
+  "diffuse": 7.0,
+  "emit_normal": 1.6,
+  "emit_rough": 1.3
+ },
+ "high_tris": 72,
+ "glb_bytes": 567036,
+ "occlusion": [
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 41.9,
+ "groups": [
+  "pedra_clara",
+  "pedra"
+ ]
+}

@@ -1,0 +1,88 @@
+{
+ "piece": "dress_forja",
+ "id": "EST-DRE-FOR-001",
+ "family": "dressing",
+ "tris": 800,
+ "tris_raw": 800,
+ "decimated": false,
+ "budget": 1200,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 272,
+  "tijolo": 12,
+  "brasa": 12,
+  "madeira_viga": 40,
+  "carvao": 384,
+  "madeira_tabua": 24,
+  "couro": 44,
+  "pedra": 12
+ },
+ "dims_m": [
+  2.16,
+  1.73,
+  2.175
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 11.9,
+  "ao": 50.7,
+  "diffuse": 20.7,
+  "emit_normal": 3.1,
+  "emit_rough": 3.1
+ },
+ "high_tris": 822,
+ "glb_bytes": 3006880,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_TIJOLO",
+   true,
+   true
+  ],
+  [
+   "MAT_BRASA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_CARVAO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_COURO",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 104.8,
+ "groups": [
+  "ferro",
+  "tijolo",
+  "brasa",
+  "madeira_viga",
+  "carvao",
+  "madeira_tabua",
+  "couro",
+  "pedra"
+ ]
+}

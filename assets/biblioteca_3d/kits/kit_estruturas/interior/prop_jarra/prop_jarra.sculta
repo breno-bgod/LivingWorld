@@ -1,0 +1,5 @@
+# prop_jarra (EST-INT-UTN-002) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Jarra de ceramica (utilizavel).
+corpo = revolve([(0.01,0),(0.09,0.0),(0.12,0.08),(0.08,0.19),(0.055,0.25),(0.075,0.29)], segs=12) | mat("ceramica", color=(0.68,0.4,0.26), roughness=0.7) | unwrap()
+alca = torus(0.055, 0.011, segs=10) | rot(0,90,0) | move(0.1,0,0.18) | mat("ceramica", color=(0.68,0.4,0.26), roughness=0.7) | unwrap()

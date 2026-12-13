@@ -1,0 +1,53 @@
+{
+ "piece": "base_parede_janela_pedra",
+ "id": "EST-BAS-PAR-005",
+ "family": "base",
+ "tris": 180,
+ "tris_raw": 180,
+ "decimated": false,
+ "budget": 850,
+ "within_budget": true,
+ "group_tris": {
+  "pedra": 96,
+  "pedra_clara": 36,
+  "madeira_viga": 48
+ },
+ "dims_m": [
+  2.02,
+  0.26,
+  2.6
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 11.9,
+  "ao": 51.4,
+  "diffuse": 20.2,
+  "emit_normal": 2.8,
+  "emit_rough": 2.9
+ },
+ "high_tris": 180,
+ "glb_bytes": 2347952,
+ "occlusion": [
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 96.5,
+ "groups": [
+  "pedra",
+  "pedra_clara",
+  "madeira_viga"
+ ]
+}

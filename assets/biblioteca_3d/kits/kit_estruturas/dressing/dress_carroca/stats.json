@@ -1,0 +1,53 @@
+{
+ "piece": "dress_carroca",
+ "id": "EST-DRE-UTN-006",
+ "family": "dressing",
+ "tris": 912,
+ "tris_raw": 912,
+ "decimated": false,
+ "budget": 950,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 692,
+  "feno": 88,
+  "madeira_tabua": 132
+ },
+ "dims_m": [
+  3.205,
+  1.37,
+  1.158
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.1,
+  "ao": 9.2,
+  "diffuse": 3.7,
+  "emit_normal": 0.8,
+  "emit_rough": 0.6
+ },
+ "high_tris": 1132,
+ "glb_bytes": 1326056,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_FENO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 19.0,
+ "groups": [
+  "madeira_viga",
+  "feno",
+  "madeira_tabua"
+ ]
+}

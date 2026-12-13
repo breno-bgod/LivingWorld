@@ -1,0 +1,67 @@
+{
+ "piece": "base_parede_porta_taipa",
+ "id": "EST-BAS-PAR-015",
+ "family": "base",
+ "tris": 376,
+ "tris_raw": 376,
+ "decimated": false,
+ "budget": 650,
+ "within_budget": true,
+ "group_tris": {
+  "pedra_clara": 24,
+  "madeira_corte": 160,
+  "madeira_viga": 120,
+  "taipa": 60,
+  "pedra": 12
+ },
+ "dims_m": [
+  2.085,
+  0.23,
+  2.6
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 10.7,
+  "ao": 46.4,
+  "diffuse": 19.3,
+  "emit_normal": 3.3,
+  "emit_rough": 3.0
+ },
+ "high_tris": 376,
+ "glb_bytes": 3422216,
+ "occlusion": [
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_TAIPA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 88.6,
+ "groups": [
+  "pedra_clara",
+  "madeira_corte",
+  "madeira_viga",
+  "taipa",
+  "pedra"
+ ]
+}

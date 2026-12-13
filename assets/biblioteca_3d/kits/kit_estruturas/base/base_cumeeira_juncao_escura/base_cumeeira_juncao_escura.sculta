@@ -1,0 +1,5 @@
+# base_cumeeira_juncao_escura (EST-BAS-TEL-012) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Terminacao de cumeeira em telha escura; mesmo encaixe.
+cap = cyl(0.17, 1.2, segs=12, axis=y, at=(0,0.6,0.02)) | cut(box(0.4, 1.3, 0.2, at=(0,0.6,-0.13))) | mat("telha_escura", color=(0.42,0.2,0.14), roughness=0.85) | unwrap()
+fecho = box(0.36, 0.03, 0.22, at=(0,0.02,0.06)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()

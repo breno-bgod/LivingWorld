@@ -1,0 +1,53 @@
+{
+ "piece": "base_portao_curral",
+ "id": "EST-BAS-CER-004",
+ "family": "base",
+ "tris": 376,
+ "tris_raw": 376,
+ "decimated": false,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 92,
+  "casca": 92,
+  "ferro": 192
+ },
+ "dims_m": [
+  2.155,
+  0.179,
+  1.45
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.1,
+  "ao": 8.4,
+  "diffuse": 3.4,
+  "emit_normal": 0.6,
+  "emit_rough": 0.6
+ },
+ "high_tris": 500,
+ "glb_bytes": 920048,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 16.9,
+ "groups": [
+  "madeira_viga",
+  "casca",
+  "ferro"
+ ]
+}

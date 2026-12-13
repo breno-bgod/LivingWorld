@@ -1,0 +1,60 @@
+{
+ "piece": "dress_placa",
+ "id": "EST-DRE-SIN-002",
+ "family": "dressing",
+ "tris": 550,
+ "tris_raw": 552,
+ "decimated": true,
+ "budget": 550,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 478,
+  "madeira_corte": 12,
+  "madeira_viga": 36,
+  "madeira_tabua": 24
+ },
+ "dims_m": [
+  0.74,
+  0.134,
+  0.613
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.6,
+  "ao": 2.1,
+  "diffuse": 0.9,
+  "emit_normal": 0.2,
+  "emit_rough": 0.2
+ },
+ "high_tris": 1128,
+ "glb_bytes": 306956,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 6.5,
+ "groups": [
+  "ferro",
+  "madeira_corte",
+  "madeira_viga",
+  "madeira_tabua"
+ ]
+}

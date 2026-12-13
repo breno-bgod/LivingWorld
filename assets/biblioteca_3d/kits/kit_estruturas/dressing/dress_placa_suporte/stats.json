@@ -1,0 +1,39 @@
+{
+ "piece": "dress_placa_suporte",
+ "id": "EST-DRE-SIN-001",
+ "family": "dressing",
+ "tris": 449,
+ "tris_raw": 788,
+ "decimated": true,
+ "budget": 450,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 449
+ },
+ "dims_m": [
+  0.076,
+  0.913,
+  0.539
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.3,
+  "ao": 1.3,
+  "diffuse": 0.6,
+  "emit_normal": 0.1,
+  "emit_rough": 0.1
+ },
+ "high_tris": 714,
+ "glb_bytes": 232380,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 3.4,
+ "groups": [
+  "ferro"
+ ]
+}

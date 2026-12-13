@@ -1,0 +1,60 @@
+{
+ "piece": "base_oitao_pedra_grande",
+ "id": "EST-BAS-PAR-023",
+ "family": "base",
+ "tris": 200,
+ "tris_raw": 200,
+ "decimated": false,
+ "budget": 600,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 24,
+  "pedra": 72,
+  "pedra_grande": 96,
+  "argamassa": 8
+ },
+ "dims_m": [
+  2.14,
+  0.33,
+  1.565
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.6,
+  "ao": 12.7,
+  "diffuse": 5.5,
+  "emit_normal": 0.8,
+  "emit_rough": 0.8
+ },
+ "high_tris": 200,
+ "glb_bytes": 931988,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-GRANDE",
+   true,
+   true
+  ],
+  [
+   "MAT_ARGAMASSA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 26.9,
+ "groups": [
+  "madeira_viga",
+  "pedra",
+  "pedra_grande",
+  "argamassa"
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "piece": "dress_barril",
+ "id": "EST-DRE-UTN-001",
+ "family": "dressing",
+ "tris": 350,
+ "tris_raw": 352,
+ "decimated": true,
+ "budget": 350,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 104,
+  "madeira_tabua": 194,
+  "madeira_viga": 52
+ },
+ "dims_m": [
+  0.59,
+  0.575,
+  0.865
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.6,
+  "ao": 11.4,
+  "diffuse": 4.6,
+  "emit_normal": 0.7,
+  "emit_rough": 0.6
+ },
+ "high_tris": 350,
+ "glb_bytes": 932100,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 28.6,
+ "groups": [
+  "ferro",
+  "madeira_tabua",
+  "madeira_viga"
+ ]
+}

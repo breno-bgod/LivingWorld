@@ -1,0 +1,53 @@
+{
+ "piece": "int_bau",
+ "id": "EST-INT-MOB-002",
+ "family": "interior",
+ "tris": 356,
+ "tris_raw": 356,
+ "decimated": false,
+ "budget": 450,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 276,
+  "madeira_tabua": 12,
+  "madeira_viga": 68
+ },
+ "dims_m": [
+  1.04,
+  0.58,
+  0.58
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.9,
+  "ao": 11.6,
+  "diffuse": 5.1,
+  "emit_normal": 0.8,
+  "emit_rough": 0.7
+ },
+ "high_tris": 632,
+ "glb_bytes": 909124,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 37.8,
+ "groups": [
+  "ferro",
+  "madeira_tabua",
+  "madeira_viga"
+ ]
+}

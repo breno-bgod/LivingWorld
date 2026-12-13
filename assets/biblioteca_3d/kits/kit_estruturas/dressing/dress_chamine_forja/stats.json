@@ -1,0 +1,60 @@
+{
+ "piece": "dress_chamine_forja",
+ "id": "EST-DRE-FOR-002",
+ "family": "dressing",
+ "tris": 60,
+ "tris_raw": 60,
+ "decimated": false,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "carvao": 12,
+  "ferro": 24,
+  "tijolo": 12,
+  "pedra_clara": 12
+ },
+ "dims_m": [
+  1.04,
+  1.04,
+  2.21
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.6,
+  "ao": 11.2,
+  "diffuse": 4.7,
+  "emit_normal": 0.8,
+  "emit_rough": 0.7
+ },
+ "high_tris": 60,
+ "glb_bytes": 667536,
+ "occlusion": [
+  [
+   "MAT_CARVAO",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_TIJOLO",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 31.9,
+ "groups": [
+  "carvao",
+  "ferro",
+  "tijolo",
+  "pedra_clara"
+ ]
+}

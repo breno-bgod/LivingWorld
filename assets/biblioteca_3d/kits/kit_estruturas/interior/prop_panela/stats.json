@@ -1,0 +1,46 @@
+{
+ "piece": "prop_panela",
+ "id": "EST-INT-UTN-003",
+ "family": "interior",
+ "tris": 650,
+ "tris_raw": 680,
+ "decimated": true,
+ "budget": 650,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 606,
+  "madeira_viga": 44
+ },
+ "dims_m": [
+  0.316,
+  0.289,
+  0.22
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.8,
+  "ao": 3.1,
+  "diffuse": 1.1,
+  "emit_normal": 0.3,
+  "emit_rough": 0.2
+ },
+ "high_tris": 956,
+ "glb_bytes": 320296,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 13.5,
+ "groups": [
+  "ferro",
+  "madeira_viga"
+ ]
+}

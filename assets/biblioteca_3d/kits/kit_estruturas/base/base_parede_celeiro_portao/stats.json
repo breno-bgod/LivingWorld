@@ -1,0 +1,46 @@
+{
+ "piece": "base_parede_celeiro_portao",
+ "id": "EST-BAS-PAR-026",
+ "family": "base",
+ "tris": 192,
+ "tris_raw": 192,
+ "decimated": false,
+ "budget": 500,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 120,
+  "madeira_tabua": 72
+ },
+ "dims_m": [
+  2.02,
+  0.22,
+  2.617
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 11.9,
+  "ao": 48.9,
+  "diffuse": 23.8,
+  "emit_normal": 4.2,
+  "emit_rough": 3.8
+ },
+ "high_tris": 192,
+ "glb_bytes": 3431492,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 97.1,
+ "groups": [
+  "madeira_viga",
+  "madeira_tabua"
+ ]
+}

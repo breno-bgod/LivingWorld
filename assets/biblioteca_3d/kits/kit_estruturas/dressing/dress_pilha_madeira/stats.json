@@ -1,0 +1,53 @@
+{
+ "piece": "dress_pilha_madeira",
+ "id": "EST-DRE-UTN-003",
+ "family": "dressing",
+ "tris": 472,
+ "tris_raw": 472,
+ "decimated": false,
+ "budget": 500,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_corte": 196,
+  "madeira_viga": 24,
+  "casca": 252
+ },
+ "dims_m": [
+  1.3,
+  0.72,
+  0.55
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.4,
+  "ao": 9.7,
+  "diffuse": 3.9,
+  "emit_normal": 0.7,
+  "emit_rough": 0.7
+ },
+ "high_tris": 472,
+ "glb_bytes": 968724,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 19.9,
+ "groups": [
+  "madeira_corte",
+  "madeira_viga",
+  "casca"
+ ]
+}

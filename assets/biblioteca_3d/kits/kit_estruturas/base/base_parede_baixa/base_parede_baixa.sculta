@@ -1,0 +1,9 @@
+# base_parede_baixa (EST-BAS-PAR-009) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Parede baixa de pedra (1,1 m) com capas; varandas, patios e muretas.
+corpo = box(2.02, 0.18, 1.0, at=(0,0,0.5)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+capa1 = box(0.64, 0.26, 0.1, at=(-0.67,0,1.05)) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()
+capa2 = box(0.64, 0.26, 0.1, at=(0.0,0,1.05)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+capa3 = box(0.64, 0.26, 0.1, at=(0.67,0,1.05)) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()
+bloco1 = box(0.6, 0.04, 0.3, at=(-0.5,-0.11,0.35)) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()
+bloco2 = box(0.6, 0.04, 0.3, at=(0.4,-0.11,0.7)) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()

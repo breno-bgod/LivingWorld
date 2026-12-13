@@ -1,0 +1,53 @@
+{
+ "piece": "base_piso_tabuas",
+ "id": "EST-BAS-PIS-002",
+ "family": "base",
+ "tris": 168,
+ "tris_raw": 168,
+ "decimated": false,
+ "budget": 200,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 24,
+  "ferro": 72,
+  "madeira_tabua": 72
+ },
+ "dims_m": [
+  2.0,
+  2.0,
+  0.105
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.2,
+  "ao": 11.7,
+  "diffuse": 5.6,
+  "emit_normal": 1.0,
+  "emit_rough": 1.2
+ },
+ "high_tris": 168,
+ "glb_bytes": 1051732,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 27.3,
+ "groups": [
+  "madeira_viga",
+  "ferro",
+  "madeira_tabua"
+ ]
+}

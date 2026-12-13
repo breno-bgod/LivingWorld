@@ -1,0 +1,53 @@
+{
+ "piece": "base_oitao_troncos",
+ "id": "EST-BAS-PAR-024",
+ "family": "base",
+ "tris": 360,
+ "tris_raw": 360,
+ "decimated": false,
+ "budget": 500,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 24,
+  "casca": 168,
+  "madeira_corte": 168
+ },
+ "dims_m": [
+  2.14,
+  0.35,
+  1.565
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.4,
+  "ao": 11.0,
+  "diffuse": 4.7,
+  "emit_normal": 0.8,
+  "emit_rough": 0.7
+ },
+ "high_tris": 360,
+ "glb_bytes": 1185160,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 22.8,
+ "groups": [
+  "madeira_viga",
+  "casca",
+  "madeira_corte"
+ ]
+}

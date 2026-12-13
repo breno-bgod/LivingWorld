@@ -1,0 +1,53 @@
+{
+ "piece": "dress_bigorna",
+ "id": "EST-DRE-FOR-003",
+ "family": "dressing",
+ "tris": 228,
+ "tris_raw": 228,
+ "decimated": false,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 140,
+  "casca": 44,
+  "madeira_corte": 44
+ },
+ "dims_m": [
+  0.73,
+  0.52,
+  0.81
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.9,
+  "ao": 11.7,
+  "diffuse": 4.5,
+  "emit_normal": 0.8,
+  "emit_rough": 0.8
+ },
+ "high_tris": 292,
+ "glb_bytes": 810764,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 28.0,
+ "groups": [
+  "ferro",
+  "casca",
+  "madeira_corte"
+ ]
+}

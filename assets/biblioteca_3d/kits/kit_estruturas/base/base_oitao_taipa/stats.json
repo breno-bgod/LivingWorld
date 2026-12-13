@@ -1,0 +1,46 @@
+{
+ "piece": "base_oitao_taipa",
+ "id": "EST-BAS-PAR-022",
+ "family": "base",
+ "tris": 104,
+ "tris_raw": 104,
+ "decimated": false,
+ "budget": 450,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 96,
+  "taipa": 8
+ },
+ "dims_m": [
+  2.14,
+  0.33,
+  1.565
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.6,
+  "ao": 12.0,
+  "diffuse": 6.1,
+  "emit_normal": 0.9,
+  "emit_rough": 0.9
+ },
+ "high_tris": 104,
+ "glb_bytes": 978508,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_TAIPA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 25.3,
+ "groups": [
+  "madeira_viga",
+  "taipa"
+ ]
+}

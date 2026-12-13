@@ -1,0 +1,46 @@
+{
+ "piece": "base_viga",
+ "id": "EST-BAS-VIG-001",
+ "family": "base",
+ "tris": 100,
+ "tris_raw": 100,
+ "decimated": false,
+ "budget": 150,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_corte": 56,
+  "madeira_viga": 44
+ },
+ "dims_m": [
+  2.02,
+  0.24,
+  0.2
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 1.0,
+  "ao": 3.8,
+  "diffuse": 1.5,
+  "emit_normal": 0.4,
+  "emit_rough": 0.3
+ },
+ "high_tris": 100,
+ "glb_bytes": 412688,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 7.4,
+ "groups": [
+  "madeira_corte",
+  "madeira_viga"
+ ]
+}

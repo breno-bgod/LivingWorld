@@ -1,0 +1,67 @@
+{
+ "piece": "tenda_fogueira",
+ "id": "EST-TEN-EXT-001",
+ "family": "tenda",
+ "tris": 640,
+ "tris_raw": 640,
+ "decimated": false,
+ "budget": 650,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 368,
+  "casca": 132,
+  "brasa": 44,
+  "pedra": 48,
+  "rocha": 48
+ },
+ "dims_m": [
+  1.22,
+  1.673,
+  1.04
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.2,
+  "ao": 9.5,
+  "diffuse": 3.8,
+  "emit_normal": 0.8,
+  "emit_rough": 0.8
+ },
+ "high_tris": 924,
+ "glb_bytes": 1022004,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ],
+  [
+   "MAT_BRASA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_ROCHA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 20.5,
+ "groups": [
+  "ferro",
+  "casca",
+  "brasa",
+  "pedra",
+  "rocha"
+ ]
+}

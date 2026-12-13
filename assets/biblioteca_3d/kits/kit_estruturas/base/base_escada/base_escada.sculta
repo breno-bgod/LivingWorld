@@ -1,0 +1,8 @@
+# base_escada (EST-BAS-ESC-001) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Escada externa de pedra (3 degraus ate o nivel do piso 0,4 m); encosta em qualquer floor-edge.
+degrau3 = box(1.2, 0.34, 0.4, at=(0,0.3,0.2)) | bevel(top_rim, 0.015) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+degrau2 = box(1.2, 0.34, 0.27, at=(0,-0.03,0.135)) | bevel(top_rim, 0.015) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()
+degrau1 = box(1.2, 0.34, 0.13, at=(0,-0.36,0.065)) | bevel(top_rim, 0.015) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+bochecha1 = box(0.08, 1.0, 0.46, at=(-0.64,-0.02,0.23)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+bochecha2 = box(0.08, 1.0, 0.46, at=(0.64,-0.02,0.23)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()

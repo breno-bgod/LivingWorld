@@ -1,0 +1,53 @@
+{
+ "piece": "dress_feno_pilha",
+ "id": "EST-DRE-UTN-005",
+ "family": "dressing",
+ "tris": 312,
+ "tris_raw": 312,
+ "decimated": false,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 52,
+  "ferro": 40,
+  "feno": 220
+ },
+ "dims_m": [
+  1.395,
+  1.158,
+  1.7
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.0,
+  "ao": 8.4,
+  "diffuse": 3.4,
+  "emit_normal": 0.6,
+  "emit_rough": 0.7
+ },
+ "high_tris": 312,
+ "glb_bytes": 1042188,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_FENO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 20.1,
+ "groups": [
+  "madeira_viga",
+  "ferro",
+  "feno"
+ ]
+}

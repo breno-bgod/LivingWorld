@@ -1,0 +1,13 @@
+# dress_balcao (EST-DRE-COM-002) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Balcao de comercio/taverna com tampo e apoio de pe; prop-mounts para mercadorias.
+tampo = box(2.1, 0.75, 0.06, at=(0,0,0.97)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+frente1 = box(0.4, 0.04, 0.9, at=(-0.8,-0.33,0.45)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+frente2 = box(0.4, 0.04, 0.9, at=(-0.4,-0.33,0.45)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+frente3 = box(0.4, 0.04, 0.9, at=(0.0,-0.33,0.45)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+frente4 = box(0.4, 0.04, 0.9, at=(0.4,-0.33,0.45)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+frente5 = box(0.4, 0.04, 0.9, at=(0.8,-0.33,0.45)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+lateral1 = box(0.05, 0.7, 0.9, at=(-1.0,0,0.45)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+lateral2 = box(0.05, 0.7, 0.9, at=(1.0,0,0.45)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+prateleira = box(1.9, 0.6, 0.04, at=(0,0.02,0.35)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+apoio_pe = cyl(0.02, 1.9, segs=8, axis=x, at=(0,-0.42,0.18)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()

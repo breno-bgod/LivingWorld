@@ -1,0 +1,53 @@
+{
+ "piece": "base_oitao_pedra",
+ "id": "EST-BAS-PAR-011",
+ "family": "base",
+ "tris": 104,
+ "tris_raw": 104,
+ "decimated": false,
+ "budget": 500,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 72,
+  "pedra_clara": 24,
+  "pedra": 8
+ },
+ "dims_m": [
+  2.14,
+  0.33,
+  1.565
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 4.9,
+  "ao": 18.3,
+  "diffuse": 7.8,
+  "emit_normal": 1.5,
+  "emit_rough": 1.5
+ },
+ "high_tris": 104,
+ "glb_bytes": 880684,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 42.0,
+ "groups": [
+  "madeira_viga",
+  "pedra_clara",
+  "pedra"
+ ]
+}

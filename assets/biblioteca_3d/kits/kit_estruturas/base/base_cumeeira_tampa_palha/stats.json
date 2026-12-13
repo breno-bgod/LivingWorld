@@ -1,0 +1,46 @@
+{
+ "piece": "base_cumeeira_tampa_palha",
+ "id": "EST-BAS-TEL-010",
+ "family": "base",
+ "tris": 108,
+ "tris_raw": 108,
+ "decimated": false,
+ "budget": 120,
+ "within_budget": true,
+ "group_tris": {
+  "palha": 76,
+  "palha_tint": 32
+ },
+ "dims_m": [
+  0.122,
+  0.34,
+  0.295
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.7,
+  "ao": 2.9,
+  "diffuse": 1.3,
+  "emit_normal": 0.2,
+  "emit_rough": 0.2
+ },
+ "high_tris": 108,
+ "glb_bytes": 232572,
+ "occlusion": [
+  [
+   "MAT_PALHA",
+   true,
+   true
+  ],
+  [
+   "MAT_PALHA-TINT",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 18.3,
+ "groups": [
+  "palha",
+  "palha_tint"
+ ]
+}

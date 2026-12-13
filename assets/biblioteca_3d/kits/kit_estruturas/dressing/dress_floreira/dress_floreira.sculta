@@ -1,0 +1,12 @@
+# dress_floreira (EST-DRE-DEC-001) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Caixa de flores para peitoril (prop-mount sob a janela).
+caixa = box(0.62, 0.22, 0.18, at=(0,0,0.09)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+terra = box(0.56, 0.17, 0.03, at=(0,0,0.185)) | mat("terra", color=(0.45,0.34,0.23), roughness=0.98) | unwrap()
+suporte1 = box(0.05, 0.16, 0.05, at=(-0.22,0.08,-0.02)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+suporte2 = box(0.05, 0.16, 0.05, at=(0.22,0.08,-0.02)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+flor1 = box(0.09, 0.09, 0.09, at=(-0.18,-0.02,0.25)) | bevel(all, 0.0342) | mat("flor", color=(0.85,0.35,0.4), roughness=0.7) | unwrap()
+flor2 = box(0.09, 0.09, 0.09, at=(0.02,0.03,0.28)) | bevel(all, 0.0342) | mat("flor", color=(0.85,0.35,0.4), roughness=0.7) | unwrap()
+flor3 = box(0.09, 0.09, 0.09, at=(0.19,-0.02,0.24)) | bevel(all, 0.0342) | mat("flor", color=(0.85,0.35,0.4), roughness=0.7) | unwrap()
+folha1 = box(0.12, 0.12, 0.12, at=(-0.1,0.02,0.24)) | bevel(all, 0.0456) | mat("folha", color=(0.28,0.52,0.22), roughness=0.85) | unwrap()
+folha2 = box(0.1, 0.1, 0.1, at=(0.11,-0.03,0.22)) | bevel(all, 0.038000000000000006) | mat("folha", color=(0.28,0.52,0.22), roughness=0.85) | unwrap()

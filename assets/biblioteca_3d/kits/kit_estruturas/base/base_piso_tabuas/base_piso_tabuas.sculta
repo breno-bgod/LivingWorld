@@ -1,0 +1,17 @@
+# base_piso_tabuas (EST-BAS-PIS-002) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Piso de tabuas 2x2 m com batentes e pregos; piso interno padrao.
+tabua0 = box(2.0, 0.315, 0.05, at=(0,-0.835,0.073)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua1 = box(2.0, 0.315, 0.05, at=(0,-0.501,0.078)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua2 = box(2.0, 0.315, 0.05, at=(0,-0.167,0.073)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua3 = box(2.0, 0.315, 0.05, at=(0,0.167,0.078)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua4 = box(2.0, 0.315, 0.05, at=(0,0.501,0.073)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua5 = box(2.0, 0.315, 0.05, at=(0,0.835,0.078)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+batente1 = box(0.08, 2.0, 0.05, at=(-0.7,0,0.025)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+batente2 = box(0.08, 2.0, 0.05, at=(0.7,0,0.025)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+prego0 = box(0.018, 0.018, 0.006, at=(-0.9,-0.83,0.102)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+prego1 = box(0.018, 0.018, 0.006, at=(0.9,-0.83,0.102)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+prego2 = box(0.018, 0.018, 0.006, at=(-0.9,0.83,0.102)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+prego3 = box(0.018, 0.018, 0.006, at=(0.9,0.83,0.102)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+prego4 = box(0.018, 0.018, 0.006, at=(-0.9,0.0,0.102)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+prego5 = box(0.018, 0.018, 0.006, at=(0.9,0.0,0.102)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()

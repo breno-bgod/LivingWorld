@@ -1,0 +1,46 @@
+{
+ "piece": "dress_lamparina",
+ "id": "EST-DRE-ILU-001",
+ "family": "dressing",
+ "tris": 380,
+ "tris_raw": 380,
+ "decimated": false,
+ "budget": 450,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 368,
+  "vidro_luz": 12
+ },
+ "dims_m": [
+  0.24,
+  0.435,
+  0.38
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.6,
+  "ao": 3.0,
+  "diffuse": 1.2,
+  "emit_normal": 0.2,
+  "emit_rough": 0.2
+ },
+ "high_tris": 659,
+ "glb_bytes": 248008,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_VIDRO-LUZ",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 13.2,
+ "groups": [
+  "ferro",
+  "vidro_luz"
+ ]
+}

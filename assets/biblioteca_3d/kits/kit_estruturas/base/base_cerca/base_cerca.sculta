@@ -1,0 +1,12 @@
+# base_cerca (EST-BAS-CER-001) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Trecho de cerca de estacas pontudas (2,0 m); conecta por wall-end e pilar.
+trilho1 = box(2.02, 0.04, 0.1, at=(0,0.03,0.85)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+trilho2 = box(2.02, 0.04, 0.1, at=(0,0.03,0.3)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+estaca0 = extrude2d([(-0.05,0),(0.05,0),(0.05,0.93),(0,1.08),(-0.05,0.93)], z0=0, z1=0.035) | rot(90,0,0) | move(-0.9,0.0175,0) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+estaca1 = extrude2d([(-0.05,0),(0.05,0),(0.05,0.9700000000000001),(0,1.12),(-0.05,0.9700000000000001)], z0=0, z1=0.035) | rot(90,0,0) | move(-0.6000000000000001,0.0175,0) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+estaca2 = extrude2d([(-0.05,0),(0.05,0),(0.05,0.93),(0,1.08),(-0.05,0.93)], z0=0, z1=0.035) | rot(90,0,0) | move(-0.30000000000000004,0.0175,0) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+estaca3 = extrude2d([(-0.05,0),(0.05,0),(0.05,0.9700000000000001),(0,1.12),(-0.05,0.9700000000000001)], z0=0, z1=0.035) | rot(90,0,0) | move(-1.1102230246251565e-16,0.0175,0) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+estaca4 = extrude2d([(-0.05,0),(0.05,0),(0.05,0.93),(0,1.08),(-0.05,0.93)], z0=0, z1=0.035) | rot(90,0,0) | move(0.29999999999999993,0.0175,0) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+estaca5 = extrude2d([(-0.05,0),(0.05,0),(0.05,0.9700000000000001),(0,1.12),(-0.05,0.9700000000000001)], z0=0, z1=0.035) | rot(90,0,0) | move(0.6,0.0175,0) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+estaca6 = extrude2d([(-0.05,0),(0.05,0),(0.05,0.93),(0,1.08),(-0.05,0.93)], z0=0, z1=0.035) | rot(90,0,0) | move(0.8999999999999998,0.0175,0) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()

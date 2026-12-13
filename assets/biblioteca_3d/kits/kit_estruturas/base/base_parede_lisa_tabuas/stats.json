@@ -1,0 +1,53 @@
+{
+ "piece": "base_parede_lisa_tabuas",
+ "id": "EST-BAS-PAR-003",
+ "family": "base",
+ "tris": 144,
+ "tris_raw": 144,
+ "decimated": false,
+ "budget": 650,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 48,
+  "pedra": 12,
+  "madeira_tabua": 84
+ },
+ "dims_m": [
+  2.02,
+  0.23,
+  2.6
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 28.8,
+  "ao": 116.4,
+  "diffuse": 43.0,
+  "emit_normal": 6.4,
+  "emit_rough": 7.6
+ },
+ "high_tris": 144,
+ "glb_bytes": 3422404,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 250.1,
+ "groups": [
+  "madeira_viga",
+  "pedra",
+  "madeira_tabua"
+ ]
+}

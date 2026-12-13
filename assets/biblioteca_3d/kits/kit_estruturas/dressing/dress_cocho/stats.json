@@ -1,0 +1,53 @@
+{
+ "piece": "dress_cocho",
+ "id": "EST-DRE-UTN-004",
+ "family": "dressing",
+ "tris": 196,
+ "tris_raw": 196,
+ "decimated": false,
+ "budget": 250,
+ "within_budget": true,
+ "group_tris": {
+  "feno": 88,
+  "madeira_viga": 60,
+  "madeira_tabua": 48
+ },
+ "dims_m": [
+  1.65,
+  0.45,
+  0.67
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.8,
+  "ao": 3.1,
+  "diffuse": 1.3,
+  "emit_normal": 0.4,
+  "emit_rough": 0.2
+ },
+ "high_tris": 196,
+ "glb_bytes": 333920,
+ "occlusion": [
+  [
+   "MAT_FENO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 7.8,
+ "groups": [
+  "feno",
+  "madeira_viga",
+  "madeira_tabua"
+ ]
+}

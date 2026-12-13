@@ -1,0 +1,46 @@
+{
+ "piece": "base_fundacao_canto",
+ "id": "EST-BAS-FUN-002",
+ "family": "base",
+ "tris": 68,
+ "tris_raw": 68,
+ "decimated": false,
+ "budget": 200,
+ "within_budget": true,
+ "group_tris": {
+  "pedra_clara": 24,
+  "pedra": 44
+ },
+ "dims_m": [
+  0.555,
+  0.555,
+  0.4
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.3,
+  "ao": 13.2,
+  "diffuse": 5.0,
+  "emit_normal": 0.8,
+  "emit_rough": 0.7
+ },
+ "high_tris": 108,
+ "glb_bytes": 404916,
+ "occlusion": [
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 35.4,
+ "groups": [
+  "pedra_clara",
+  "pedra"
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "piece": "base_parede_porta_pedra",
+ "id": "EST-BAS-PAR-007",
+ "family": "base",
+ "tris": 156,
+ "tris_raw": 156,
+ "decimated": false,
+ "budget": 950,
+ "within_budget": true,
+ "group_tris": {
+  "pedra": 84,
+  "pedra_clara": 24,
+  "madeira_viga": 48
+ },
+ "dims_m": [
+  2.06,
+  0.23,
+  2.6
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 17.1,
+  "ao": 76.9,
+  "diffuse": 32.2,
+  "emit_normal": 5.8,
+  "emit_rough": 5.2
+ },
+ "high_tris": 156,
+ "glb_bytes": 2545324,
+ "occlusion": [
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 146.2,
+ "groups": [
+  "pedra",
+  "pedra_clara",
+  "madeira_viga"
+ ]
+}

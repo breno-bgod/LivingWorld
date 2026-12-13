@@ -1,0 +1,53 @@
+{
+ "piece": "dress_toldo",
+ "id": "EST-DRE-COM-001",
+ "family": "dressing",
+ "tris": 268,
+ "tris_raw": 268,
+ "decimated": false,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 52,
+  "ferro": 24,
+  "tecido_listrado": 192
+ },
+ "dims_m": [
+  2.0,
+  1.273,
+  0.859
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.2,
+  "ao": 8.7,
+  "diffuse": 3.6,
+  "emit_normal": 0.7,
+  "emit_rough": 0.7
+ },
+ "high_tris": 268,
+ "glb_bytes": 927968,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO-LISTRADO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 30.2,
+ "groups": [
+  "madeira_viga",
+  "ferro",
+  "tecido_listrado"
+ ]
+}

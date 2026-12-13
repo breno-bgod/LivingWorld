@@ -1,0 +1,60 @@
+{
+ "piece": "tenda_lona",
+ "id": "EST-TEN-EST-001",
+ "family": "tenda",
+ "tris": 720,
+ "tris_raw": 720,
+ "decimated": false,
+ "budget": 800,
+ "within_budget": true,
+ "group_tris": {
+  "tecido": 48,
+  "couro": 80,
+  "madeira_viga": 580,
+  "tecido_listrado": 12
+ },
+ "dims_m": [
+  2.5,
+  4.642,
+  2.039
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 9.4,
+  "ao": 41.4,
+  "diffuse": 17.5,
+  "emit_normal": 2.7,
+  "emit_rough": 2.6
+ },
+ "high_tris": 720,
+ "glb_bytes": 3993724,
+ "occlusion": [
+  [
+   "MAT_TECIDO",
+   true,
+   true
+  ],
+  [
+   "MAT_COURO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO-LISTRADO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 79.2,
+ "groups": [
+  "tecido",
+  "couro",
+  "madeira_viga",
+  "tecido_listrado"
+ ]
+}

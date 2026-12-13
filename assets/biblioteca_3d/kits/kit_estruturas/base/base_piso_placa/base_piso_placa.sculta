@@ -1,0 +1,4 @@
+# base_piso_placa (EST-BAS-PIS-001) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Placa de piso de pedra 2x2 m (4 paineis com juntas); ladrilha qualquer pegada celula a celula.
+placa = box(2.0, 2.0, 0.12, at=(0,0,0.06)) | bevel(top_rim, 0.015) | cut(box(0.025, 2.0, 0.02, at=(0,0,0.125))) | cut(box(2.0, 0.025, 0.02, at=(0,0,0.125))) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()

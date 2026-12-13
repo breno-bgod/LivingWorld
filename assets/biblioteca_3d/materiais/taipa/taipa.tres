@@ -1,0 +1,24 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://assets/biblioteca_3d/anime_toon.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/biblioteca_3d/materiais/taipa/taipa_albedo.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/biblioteca_3d/materiais/taipa/taipa_normal.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/biblioteca_3d/materiais/taipa/taipa_ao.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/biblioteca_3d/materiais/taipa/taipa_roughness.png" id="5"]
+
+[resource]
+resource_name = "MAT-TAIPA"
+shader = ExtResource("1")
+shader_parameter/albedo_tex = ExtResource("2")
+shader_parameter/normal_tex = ExtResource("3")
+shader_parameter/ao_tex = ExtResource("4")
+shader_parameter/rough_tex = ExtResource("5")
+shader_parameter/albedo_tint = Color(1, 1, 1, 1)
+shader_parameter/use_triplanar = true
+shader_parameter/triplanar_scale = 0.5
+shader_parameter/normal_strength = 0.45
+shader_parameter/ao_strength = 0.5
+shader_parameter/roughness_flat = 0.95
+shader_parameter/metallic_amount = 0.0
+shader_parameter/shadow_tint = Color(0.58, 0.47, 0.36, 1)
+shader_parameter/top_light_strength = 0.1

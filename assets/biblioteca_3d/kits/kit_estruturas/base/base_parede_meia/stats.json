@@ -1,0 +1,53 @@
+{
+ "piece": "base_parede_meia",
+ "id": "EST-BAS-PAR-008",
+ "family": "base",
+ "tris": 48,
+ "tris_raw": 48,
+ "decimated": false,
+ "budget": 350,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 24,
+  "taipa": 12,
+  "pedra": 12
+ },
+ "dims_m": [
+  1.02,
+  0.21,
+  2.6
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.1,
+  "ao": 12.0,
+  "diffuse": 5.3,
+  "emit_normal": 0.8,
+  "emit_rough": 0.8
+ },
+ "high_tris": 48,
+ "glb_bytes": 809056,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_TAIPA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 23.9,
+ "groups": [
+  "madeira_viga",
+  "taipa",
+  "pedra"
+ ]
+}

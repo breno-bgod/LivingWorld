@@ -1,0 +1,67 @@
+{
+ "piece": "base_parede_janela_taipa",
+ "id": "EST-BAS-PAR-014",
+ "family": "base",
+ "tris": 400,
+ "tris_raw": 400,
+ "decimated": false,
+ "budget": 600,
+ "within_budget": true,
+ "group_tris": {
+  "pedra_clara": 24,
+  "madeira_corte": 160,
+  "madeira_viga": 132,
+  "taipa": 72,
+  "pedra": 12
+ },
+ "dims_m": [
+  2.02,
+  0.25,
+  2.6
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 10.2,
+  "ao": 43.9,
+  "diffuse": 20.6,
+  "emit_normal": 4.0,
+  "emit_rough": 3.3
+ },
+ "high_tris": 400,
+ "glb_bytes": 3374308,
+ "occlusion": [
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_TAIPA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 87.7,
+ "groups": [
+  "pedra_clara",
+  "madeira_corte",
+  "madeira_viga",
+  "taipa",
+  "pedra"
+ ]
+}

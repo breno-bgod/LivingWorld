@@ -1,0 +1,60 @@
+{
+ "piece": "base_telhado_vale_palha",
+ "id": "EST-BAS-TEL-011",
+ "family": "base",
+ "tris": 276,
+ "tris_raw": 276,
+ "decimated": false,
+ "budget": 700,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 64,
+  "ferro": 12,
+  "palha": 96,
+  "palha_tint": 104
+ },
+ "dims_m": [
+  2.493,
+  2.493,
+  1.821
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 13.2,
+  "ao": 55.7,
+  "diffuse": 24.4,
+  "emit_normal": 4.8,
+  "emit_rough": 4.5
+ },
+ "high_tris": 333,
+ "glb_bytes": 4056352,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_PALHA",
+   true,
+   true
+  ],
+  [
+   "MAT_PALHA-TINT",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 110.6,
+ "groups": [
+  "madeira_tabua",
+  "ferro",
+  "palha",
+  "palha_tint"
+ ]
+}

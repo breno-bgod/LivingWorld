@@ -1,0 +1,53 @@
+{
+ "piece": "dress_balcao",
+ "id": "EST-DRE-COM-002",
+ "family": "dressing",
+ "tris": 136,
+ "tris_raw": 136,
+ "decimated": false,
+ "budget": 500,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 28,
+  "madeira_tabua": 84,
+  "madeira_viga": 24
+ },
+ "dims_m": [
+  2.1,
+  0.815,
+  1.0
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.9,
+  "ao": 12.3,
+  "diffuse": 5.2,
+  "emit_normal": 0.8,
+  "emit_rough": 0.8
+ },
+ "high_tris": 136,
+ "glb_bytes": 1075748,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 26.4,
+ "groups": [
+  "ferro",
+  "madeira_tabua",
+  "madeira_viga"
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "piece": "base_parede_lisa_pedra",
+ "id": "EST-BAS-PAR-002",
+ "family": "base",
+ "tris": 180,
+ "tris_raw": 180,
+ "decimated": false,
+ "budget": 650,
+ "within_budget": true,
+ "group_tris": {
+  "pedra": 96,
+  "pedra_clara": 72,
+  "madeira_viga": 12
+ },
+ "dims_m": [
+  2.02,
+  0.23,
+  2.6
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 20.5,
+  "ao": 106.1,
+  "diffuse": 47.7,
+  "emit_normal": 8.1,
+  "emit_rough": 7.5
+ },
+ "high_tris": 180,
+ "glb_bytes": 2172776,
+ "occlusion": [
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 251.7,
+ "groups": [
+  "pedra",
+  "pedra_clara",
+  "madeira_viga"
+ ]
+}

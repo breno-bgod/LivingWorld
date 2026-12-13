@@ -1,0 +1,9 @@
+# dress_placa_suporte (EST-DRE-SIN-001) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Suporte de placa pendurada (ferro forjado com voluta e elos).
+placa_parede = box(0.06, 0.03, 0.3, at=(0,0,0.15)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+braco = cyl(0.018, 0.85, segs=8, axis=y, at=(0,-0.44,0.28)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+escora = cyl(0.014, 0.7, segs=8, axis=y) | rot(48,0,0) | move(0,-0.3,0.05) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+voluta = torus(0.07, 0.012, segs=10) | rot(0,90,0) | move(0,-0.82,0.2) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+elo1 = torus(0.03, 0.008, segs=10) | move(0,-0.72,0.22) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+elo2 = torus(0.03, 0.008, segs=10) | move(0,-0.72,0.16) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()

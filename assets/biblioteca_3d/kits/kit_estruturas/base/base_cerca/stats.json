@@ -1,0 +1,39 @@
+{
+ "piece": "base_cerca",
+ "id": "EST-BAS-CER-001",
+ "family": "base",
+ "tris": 136,
+ "tris_raw": 136,
+ "decimated": false,
+ "budget": 300,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 136
+ },
+ "dims_m": [
+  2.02,
+  0.068,
+  1.12
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 1.9,
+  "ao": 8.8,
+  "diffuse": 4.4,
+  "emit_normal": 0.8,
+  "emit_rough": 0.7
+ },
+ "high_tris": 136,
+ "glb_bytes": 884592,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 17.6,
+ "groups": [
+  "madeira_viga"
+ ]
+}

@@ -1,0 +1,11 @@
+# int_parede (EST-INT-PAR-001) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Parede interna com lambril dos dois lados; juncoes T embutem na parede externa.
+nucleo = box(2.02, 0.1, 2.6, at=(0,0,1.3)) | mat("taipa", color=(0.73,0.6,0.42), roughness=0.95) | unwrap()
+lambril_f = box(2.02, 0.03, 0.9, at=(0,-0.065,0.45)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+lambril_t = box(2.02, 0.03, 0.9, at=(0,0.065,0.45)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+roda_cadeira_f = box(2.02, 0.05, 0.06, at=(0,-0.06,0.93)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+roda_cadeira_t = box(2.02, 0.05, 0.06, at=(0,0.06,0.93)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+viga_topo = box(2.02, 0.14, 0.18, at=(0,0,2.5)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+rodape_f = box(2.02, 0.04, 0.12, at=(0,-0.06,0.06)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+rodape_t = box(2.02, 0.04, 0.12, at=(0,0.06,0.06)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()

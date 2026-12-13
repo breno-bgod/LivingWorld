@@ -1,0 +1,74 @@
+{
+ "piece": "int_set_loja",
+ "id": "EST-INT-SET-004",
+ "family": "interior",
+ "tris": 448,
+ "tris_raw": 448,
+ "decimated": false,
+ "budget": 800,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 60,
+  "madeira_viga": 96,
+  "ceramica": 256,
+  "tecido_vermelho": 12,
+  "tecido_azul": 12,
+  "tecido": 12
+ },
+ "dims_m": [
+  2.75,
+  1.335,
+  2.05
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 4.4,
+  "ao": 17.5,
+  "diffuse": 5.8,
+  "emit_normal": 0.9,
+  "emit_rough": 0.8
+ },
+ "high_tris": 448,
+ "glb_bytes": 1204248,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_CERAMICA",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO-VERMELHO",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO-AZUL",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 38.2,
+ "groups": [
+  "madeira_tabua",
+  "madeira_viga",
+  "ceramica",
+  "tecido_vermelho",
+  "tecido_azul",
+  "tecido"
+ ]
+}

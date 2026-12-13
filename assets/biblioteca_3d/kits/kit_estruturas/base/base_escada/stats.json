@@ -1,0 +1,46 @@
+{
+ "piece": "base_escada",
+ "id": "EST-BAS-ESC-001",
+ "family": "base",
+ "tris": 84,
+ "tris_raw": 84,
+ "decimated": false,
+ "budget": 300,
+ "within_budget": true,
+ "group_tris": {
+  "pedra": 64,
+  "pedra_clara": 20
+ },
+ "dims_m": [
+  1.36,
+  1.01,
+  0.46
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.4,
+  "ao": 13.4,
+  "diffuse": 5.4,
+  "emit_normal": 0.9,
+  "emit_rough": 0.9
+ },
+ "high_tris": 84,
+ "glb_bytes": 519376,
+ "occlusion": [
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 39.6,
+ "groups": [
+  "pedra",
+  "pedra_clara"
+ ]
+}

@@ -1,0 +1,81 @@
+{
+ "piece": "dress_poco",
+ "id": "EST-DRE-UTN-010",
+ "family": "dressing",
+ "tris": 380,
+ "tris_raw": 380,
+ "decimated": false,
+ "budget": 500,
+ "within_budget": true,
+ "group_tris": {
+  "carvao": 44,
+  "pedra_grande": 120,
+  "madeira_tabua": 80,
+  "couro": 20,
+  "madeira_viga": 68,
+  "ferro": 24,
+  "palha": 24
+ },
+ "dims_m": [
+  1.64,
+  1.263,
+  2.355
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.8,
+  "ao": 15.0,
+  "diffuse": 6.2,
+  "emit_normal": 1.1,
+  "emit_rough": 1.0
+ },
+ "high_tris": 440,
+ "glb_bytes": 957044,
+ "occlusion": [
+  [
+   "MAT_CARVAO",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-GRANDE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_COURO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_PALHA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 37.4,
+ "groups": [
+  "carvao",
+  "pedra_grande",
+  "madeira_tabua",
+  "couro",
+  "madeira_viga",
+  "ferro",
+  "palha"
+ ]
+}

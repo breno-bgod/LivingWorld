@@ -1,0 +1,14 @@
+# dress_cocho (EST-DRE-UTN-004) — fonte parametrica Sculta (Olime Road A6, kit de base modular)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Cocho de tabuas com feno; curral/estabulo.
+fundo = box(1.6, 0.34, 0.06, at=(0,0,0.3)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+lado1 = box(1.6, 0.05, 0.26, at=(0,-0.2,0.43)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+lado2 = box(1.6, 0.05, 0.26, at=(0,0.2,0.43)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+ponta1 = box(0.05, 0.44, 0.26, at=(-0.8,0,0.43)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+ponta2 = box(0.05, 0.44, 0.26, at=(0.8,0,0.43)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+perna1 = box(0.07, 0.07, 0.3, at=(-0.7,-0.15,0.15)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+perna2 = box(0.07, 0.07, 0.3, at=(0.7,-0.15,0.15)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+perna3 = box(0.07, 0.07, 0.3, at=(-0.7,0.15,0.15)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+perna4 = box(0.07, 0.07, 0.3, at=(0.7,0.15,0.15)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+feno = box(0.3, 0.3, 0.3, at=(-0.3,0,0.52)) | bevel(all, 0.11399999999999999) | mat("feno", color=(0.72,0.58,0.28), roughness=0.95) | unwrap()
+feno2 = box(0.26, 0.26, 0.26, at=(0.35,0.02,0.5)) | bevel(all, 0.0988) | mat("feno", color=(0.72,0.58,0.28), roughness=0.95) | unwrap()

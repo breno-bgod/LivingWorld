@@ -1,0 +1,53 @@
+{
+ "piece": "tenda_cama_campanha",
+ "id": "EST-TEN-MOB-001",
+ "family": "tenda",
+ "tris": 164,
+ "tris_raw": 164,
+ "decimated": false,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "tecido_vermelho": 12,
+  "tecido": 80,
+  "madeira_viga": 72
+ },
+ "dims_m": [
+  1.015,
+  2.0,
+  0.52
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.7,
+  "ao": 10.6,
+  "diffuse": 4.2,
+  "emit_normal": 0.8,
+  "emit_rough": 0.7
+ },
+ "high_tris": 164,
+ "glb_bytes": 1036100,
+ "occlusion": [
+  [
+   "MAT_TECIDO-VERMELHO",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 23.3,
+ "groups": [
+  "tecido_vermelho",
+  "tecido",
+  "madeira_viga"
+ ]
+}

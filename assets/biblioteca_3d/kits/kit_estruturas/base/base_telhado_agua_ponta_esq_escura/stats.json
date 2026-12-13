@@ -1,0 +1,60 @@
+{
+ "piece": "base_telhado_agua_ponta_esq_escura",
+ "id": "EST-BAS-TEL-007",
+ "family": "base",
+ "tris": 156,
+ "tris_raw": 156,
+ "decimated": false,
+ "budget": 550,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 48,
+  "telha_escura": 48,
+  "telha_escura_tint": 48,
+  "madeira_viga": 12
+ },
+ "dims_m": [
+  2.35,
+  2.504,
+  1.837
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 14.7,
+  "ao": 57.6,
+  "diffuse": 26.0,
+  "emit_normal": 4.6,
+  "emit_rough": 3.5
+ },
+ "high_tris": 156,
+ "glb_bytes": 2832916,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA-ESCURA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA-ESCURA-TINT",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 116.4,
+ "groups": [
+  "madeira_tabua",
+  "telha_escura",
+  "telha_escura_tint",
+  "madeira_viga"
+ ]
+}

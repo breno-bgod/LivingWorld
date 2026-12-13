@@ -1,0 +1,74 @@
+{
+ "piece": "dress_banca_mercado",
+ "id": "EST-DRE-COM-003",
+ "family": "dressing",
+ "tris": 384,
+ "tris_raw": 384,
+ "decimated": false,
+ "budget": 650,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 48,
+  "madeira_viga": 60,
+  "flor": 88,
+  "folha": 44,
+  "pao": 132,
+  "tecido_listrado": 12
+ },
+ "dims_m": [
+  2.3,
+  1.453,
+  2.406
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 4.3,
+  "ao": 16.6,
+  "diffuse": 7.1,
+  "emit_normal": 1.3,
+  "emit_rough": 1.1
+ },
+ "high_tris": 384,
+ "glb_bytes": 1240408,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_FLOR",
+   true,
+   true
+  ],
+  [
+   "MAT_FOLHA",
+   true,
+   true
+  ],
+  [
+   "MAT_PAO",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO-LISTRADO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 47.7,
+ "groups": [
+  "madeira_tabua",
+  "madeira_viga",
+  "flor",
+  "folha",
+  "pao",
+  "tecido_listrado"
+ ]
+}

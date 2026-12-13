@@ -1,0 +1,53 @@
+{
+ "piece": "dress_pilha_carvao",
+ "id": "EST-DRE-UTN-008",
+ "family": "dressing",
+ "tris": 168,
+ "tris_raw": 168,
+ "decimated": false,
+ "budget": 300,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 24,
+  "ferro": 12,
+  "carvao": 132
+ },
+ "dims_m": [
+  1.02,
+  0.734,
+  0.861
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.7,
+  "ao": 2.4,
+  "diffuse": 1.1,
+  "emit_normal": 0.2,
+  "emit_rough": 0.2
+ },
+ "high_tris": 168,
+ "glb_bytes": 262168,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_CARVAO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 12.9,
+ "groups": [
+  "madeira_viga",
+  "ferro",
+  "carvao"
+ ]
+}

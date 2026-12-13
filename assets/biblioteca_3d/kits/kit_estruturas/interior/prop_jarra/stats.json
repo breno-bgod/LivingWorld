@@ -1,0 +1,39 @@
+{
+ "piece": "prop_jarra",
+ "id": "EST-INT-UTN-002",
+ "family": "interior",
+ "tris": 320,
+ "tris_raw": 384,
+ "decimated": true,
+ "budget": 320,
+ "within_budget": true,
+ "group_tris": {
+  "ceramica": 320
+ },
+ "dims_m": [
+  0.24,
+  0.24,
+  0.29
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.5,
+  "ao": 2.1,
+  "diffuse": 0.9,
+  "emit_normal": 0.2,
+  "emit_rough": 0.2
+ },
+ "high_tris": 493,
+ "glb_bytes": 216812,
+ "occlusion": [
+  [
+   "MAT_CERAMICA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 10.3,
+ "groups": [
+  "ceramica"
+ ]
+}

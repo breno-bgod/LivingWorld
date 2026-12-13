@@ -1,0 +1,46 @@
+{
+ "piece": "base_pilar",
+ "id": "EST-BAS-PIL-001",
+ "family": "base",
+ "tris": 80,
+ "tris_raw": 80,
+ "decimated": false,
+ "budget": 250,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 52,
+  "madeira_corte": 28
+ },
+ "dims_m": [
+  0.3,
+  0.34,
+  2.6
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 1.9,
+  "ao": 6.0,
+  "diffuse": 2.6,
+  "emit_normal": 1.0,
+  "emit_rough": 0.9
+ },
+ "high_tris": 80,
+ "glb_bytes": 396152,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 13.3,
+ "groups": [
+  "madeira_viga",
+  "madeira_corte"
+ ]
+}

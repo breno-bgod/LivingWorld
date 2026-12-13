@@ -1,0 +1,46 @@
+{
+ "piece": "prop_balde",
+ "id": "EST-INT-UTN-004",
+ "family": "interior",
+ "tris": 424,
+ "tris_raw": 424,
+ "decimated": false,
+ "budget": 450,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 328,
+  "madeira_tabua": 96
+ },
+ "dims_m": [
+  0.31,
+  0.31,
+  0.448
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.8,
+  "ao": 2.7,
+  "diffuse": 1.1,
+  "emit_normal": 0.2,
+  "emit_rough": 0.2
+ },
+ "high_tris": 728,
+ "glb_bytes": 309552,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 10.1,
+ "groups": [
+  "ferro",
+  "madeira_tabua"
+ ]
+}

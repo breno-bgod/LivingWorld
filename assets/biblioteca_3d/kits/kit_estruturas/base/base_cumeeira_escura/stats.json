@@ -1,0 +1,39 @@
+{
+ "piece": "base_cumeeira_escura",
+ "id": "EST-BAS-TEL-009",
+ "family": "base",
+ "tris": 56,
+ "tris_raw": 56,
+ "decimated": false,
+ "budget": 200,
+ "within_budget": true,
+ "group_tris": {
+  "telha_escura": 56
+ },
+ "dims_m": [
+  2.02,
+  0.34,
+  0.22
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 1.6,
+  "ao": 6.0,
+  "diffuse": 3.0,
+  "emit_normal": 0.5,
+  "emit_rough": 0.6
+ },
+ "high_tris": 56,
+ "glb_bytes": 266456,
+ "occlusion": [
+  [
+   "MAT_TELHA-ESCURA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 12.9,
+ "groups": [
+  "telha_escura"
+ ]
+}

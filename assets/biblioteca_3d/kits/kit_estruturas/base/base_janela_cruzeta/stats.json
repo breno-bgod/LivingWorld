@@ -1,0 +1,46 @@
+{
+ "piece": "base_janela_cruzeta",
+ "id": "EST-BAS-ABE-003",
+ "family": "base",
+ "tris": 84,
+ "tris_raw": 84,
+ "decimated": false,
+ "budget": 250,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 72,
+  "vidro_luz": 12
+ },
+ "dims_m": [
+  0.56,
+  0.08,
+  0.72
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.6,
+  "ao": 12.5,
+  "diffuse": 5.5,
+  "emit_normal": 0.9,
+  "emit_rough": 0.8
+ },
+ "high_tris": 84,
+ "glb_bytes": 692080,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_VIDRO-LUZ",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 32.5,
+ "groups": [
+  "madeira_viga",
+  "vidro_luz"
+ ]
+}
