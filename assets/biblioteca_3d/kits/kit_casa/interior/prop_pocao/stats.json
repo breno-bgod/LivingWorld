@@ -1,0 +1,53 @@
+{
+ "piece": "prop_pocao",
+ "id": "CASA-UTN-002",
+ "family": "interior",
+ "tris": 316,
+ "tris_raw": 316,
+ "decimated": false,
+ "budget": 320,
+ "within_budget": true,
+ "group_tris": {
+  "couro": 192,
+  "vidro_pocao": 96,
+  "madeira_corte": 28
+ },
+ "dims_m": [
+  0.14,
+  0.14,
+  0.207
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.6,
+  "ao": 2.4,
+  "diffuse": 1.1,
+  "emit_normal": 0.2,
+  "emit_rough": 0.3
+ },
+ "high_tris": 440,
+ "glb_bytes": 194260,
+ "occlusion": [
+  [
+   "MAT_COURO",
+   true,
+   true
+  ],
+  [
+   "MAT_VIDRO-POCAO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 16.1,
+ "groups": [
+  "couro",
+  "vidro_pocao",
+  "madeira_corte"
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "piece": "base_oitao_janela_pedra_grande",
+ "id": "CASA-ABE-JAN-004",
+ "family": "estrutura",
+ "tris": 184,
+ "tris_raw": 184,
+ "decimated": false,
+ "budget": 700,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 108,
+  "pedra_grande": 28,
+  "argamassa": 12,
+  "madeira_tabua": 24,
+  "vidro_luz": 12
+ },
+ "dims_m": [
+  2.14,
+  0.351,
+  1.565
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 7.6,
+  "ao": 30.6,
+  "diffuse": 12.9,
+  "emit_normal": 2.6,
+  "emit_rough": 2.3
+ },
+ "high_tris": 184,
+ "glb_bytes": 966212,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-GRANDE",
+   true,
+   true
+  ],
+  [
+   "MAT_ARGAMASSA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_VIDRO-LUZ",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 76.7,
+ "groups": [
+  "madeira_viga",
+  "pedra_grande",
+  "argamassa",
+  "madeira_tabua",
+  "vidro_luz"
+ ]
+}

@@ -1,0 +1,74 @@
+{
+ "piece": "casa_quadro",
+ "id": "CASA-SAL-DEC-001",
+ "family": "interior",
+ "tris": 236,
+ "tris_raw": 236,
+ "decimated": false,
+ "budget": 260,
+ "within_budget": true,
+ "group_tris": {
+  "tecido": 12,
+  "folha": 12,
+  "madeira_viga": 12,
+  "vidro_luz": 176,
+  "tecido_azul": 12,
+  "telha": 12
+ },
+ "dims_m": [
+  0.84,
+  0.072,
+  1.04
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.8,
+  "ao": 3.0,
+  "diffuse": 1.2,
+  "emit_normal": 0.3,
+  "emit_rough": 0.2
+ },
+ "high_tris": 236,
+ "glb_bytes": 290228,
+ "occlusion": [
+  [
+   "MAT_TECIDO",
+   true,
+   true
+  ],
+  [
+   "MAT_FOLHA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_VIDRO-LUZ",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO-AZUL",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 29.4,
+ "groups": [
+  "tecido",
+  "folha",
+  "madeira_viga",
+  "vidro_luz",
+  "tecido_azul",
+  "telha"
+ ]
+}

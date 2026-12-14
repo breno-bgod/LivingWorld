@@ -1,0 +1,14 @@
+# base_parede_meia_troncos (CASA-EST-PAR-001) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Parede meia (1,0 m) de troncos; fecha a corrida de 2 celulas com a porta centrada (meia+porta+meia).
+tronco0 = cyl(0.095, 1.02, segs=8, axis=x, at=(0,0,0.14)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco1 = cyl(0.095, 1.02, segs=8, axis=x, at=(0,0,0.42)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco2 = cyl(0.095, 1.02, segs=8, axis=x, at=(0,0,0.7)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco3 = cyl(0.095, 1.02, segs=8, axis=x, at=(0,0,0.98)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco4 = cyl(0.095, 1.02, segs=8, axis=x, at=(0,0,1.26)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco5 = cyl(0.095, 1.02, segs=8, axis=x, at=(0,0,1.54)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco6 = cyl(0.095, 1.02, segs=8, axis=x, at=(0,0,1.82)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco7 = cyl(0.095, 1.02, segs=8, axis=x, at=(0,0,2.1)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+tronco8 = cyl(0.095, 1.02, segs=8, axis=x, at=(0,0,2.38)) | mat("casca", color=(0.4,0.26,0.14), roughness=0.9) | unwrap()
+rodape = box(1.02, 0.2, 0.45, at=(0,0,0.225)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+viga_topo = box(1.02, 0.2, 0.22, at=(0,-0.01,2.49)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()

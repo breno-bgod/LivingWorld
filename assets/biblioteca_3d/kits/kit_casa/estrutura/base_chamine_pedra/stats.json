@@ -1,0 +1,74 @@
+{
+ "piece": "base_chamine_pedra",
+ "id": "CASA-TEL-CHA-002",
+ "family": "estrutura",
+ "tris": 96,
+ "tris_raw": 96,
+ "decimated": false,
+ "budget": 350,
+ "within_budget": true,
+ "group_tris": {
+  "pedra_clara": 24,
+  "pedra": 24,
+  "carvao": 12,
+  "argamassa": 12,
+  "pedra_grande": 12,
+  "ferro": 12
+ },
+ "dims_m": [
+  0.92,
+  0.92,
+  1.41
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.4,
+  "ao": 16.0,
+  "diffuse": 7.9,
+  "emit_normal": 1.2,
+  "emit_rough": 1.8
+ },
+ "high_tris": 96,
+ "glb_bytes": 704816,
+ "occlusion": [
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_CARVAO",
+   true,
+   true
+  ],
+  [
+   "MAT_ARGAMASSA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-GRANDE",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 45.6,
+ "groups": [
+  "pedra_clara",
+  "pedra",
+  "carvao",
+  "argamassa",
+  "pedra_grande",
+  "ferro"
+ ]
+}

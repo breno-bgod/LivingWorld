@@ -1,0 +1,81 @@
+{
+ "piece": "casa_set_deposito",
+ "id": "CASA-DEP-SET-001",
+ "family": "interior",
+ "tris": 556,
+ "tris_raw": 556,
+ "decimated": false,
+ "budget": 1600,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 72,
+  "madeira_viga": 120,
+  "casca": 84,
+  "ceramica": 144,
+  "ferro": 36,
+  "tecido": 88,
+  "couro": 12
+ },
+ "dims_m": [
+  2.15,
+  1.02,
+  1.945
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 11.5,
+  "ao": 51.0,
+  "diffuse": 21.9,
+  "emit_normal": 3.5,
+  "emit_rough": 3.3
+ },
+ "high_tris": 556,
+ "glb_bytes": 4129276,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ],
+  [
+   "MAT_CERAMICA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO",
+   true,
+   true
+  ],
+  [
+   "MAT_COURO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 100.4,
+ "groups": [
+  "madeira_tabua",
+  "madeira_viga",
+  "casca",
+  "ceramica",
+  "ferro",
+  "tecido",
+  "couro"
+ ]
+}

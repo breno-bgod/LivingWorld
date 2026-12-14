@@ -1,0 +1,88 @@
+{
+ "piece": "casa_set_lareira",
+ "id": "CASA-SAL-SET-002",
+ "family": "interior",
+ "tris": 356,
+ "tris_raw": 356,
+ "decimated": false,
+ "budget": 1400,
+ "within_budget": true,
+ "group_tris": {
+  "pedra_clara": 36,
+  "brasa": 12,
+  "carvao": 12,
+  "ferro": 48,
+  "vidro_luz": 12,
+  "casca": 176,
+  "pedra": 48,
+  "madeira_tabua": 12
+ },
+ "dims_m": [
+  2.395,
+  0.945,
+  2.46
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 11.5,
+  "ao": 46.5,
+  "diffuse": 19.3,
+  "emit_normal": 3.0,
+  "emit_rough": 2.7
+ },
+ "high_tris": 356,
+ "glb_bytes": 2613712,
+ "occlusion": [
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_BRASA",
+   true,
+   true
+  ],
+  [
+   "MAT_CARVAO",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_VIDRO-LUZ",
+   true,
+   true
+  ],
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 91.1,
+ "groups": [
+  "pedra_clara",
+  "brasa",
+  "carvao",
+  "ferro",
+  "vidro_luz",
+  "casca",
+  "pedra",
+  "madeira_tabua"
+ ]
+}

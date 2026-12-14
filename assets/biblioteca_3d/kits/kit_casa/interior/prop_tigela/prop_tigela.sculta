@@ -1,0 +1,5 @@
+# prop_tigela (CASA-UTN-004) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Tigela de ceramica com comida (utilizavel).
+tigela = revolve([(0.01,0),(0.05,0.0),(0.09,0.03),(0.105,0.07)], segs=12) | mat("ceramica", color=(0.68,0.4,0.26), roughness=0.7) | unwrap()
+sopa = cyl(0.09, 0.012, segs=12, axis=z, at=(0,0,0.055)) | mat("pao", color=(0.85,0.62,0.36), roughness=0.8) | unwrap()

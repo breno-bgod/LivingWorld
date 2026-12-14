@@ -1,0 +1,46 @@
+{
+ "piece": "prop_machado",
+ "id": "CASA-UTN-003",
+ "family": "interior",
+ "tris": 64,
+ "tris_raw": 64,
+ "decimated": false,
+ "budget": 250,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 36,
+  "madeira_viga": 28
+ },
+ "dims_m": [
+  0.21,
+  0.045,
+  0.55
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.6,
+  "ao": 2.0,
+  "diffuse": 0.8,
+  "emit_normal": 0.2,
+  "emit_rough": 0.1
+ },
+ "high_tris": 64,
+ "glb_bytes": 130508,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 3.9,
+ "groups": [
+  "ferro",
+  "madeira_viga"
+ ]
+}

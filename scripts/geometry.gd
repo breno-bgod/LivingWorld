@@ -10,6 +10,18 @@ static var pixel_surfaces: Dictionary={}
 static var materials: Dictionary = {}
 static var foliage_materials: Dictionary={}
 static var leaf_transmission=true
+# Olime Road A7: apresentacao de casas do Kit Casa (base modular A6+A7).
+# Desligado por padrao; quando ligado, Geo.house delega ao KitCasa, que
+# fala o mesmo contrato de metadados/fases/colisores. Ver
+# docs/biblioteca-3d/kits/kit-casa.md (contrato de integracao).
+const KitCasaScript = preload("res://scripts/kit_casa.gd")
+static var kit_casa_enabled := false
+
+static func house_footprint(variant: int, art := "") -> Vector2:
+	if kit_casa_enabled:
+		return KitCasaScript.footprint_for(variant, art)
+	var style := posmod(variant, 3)
+	return Vector2(HOUSE_WIDTHS[style], HOUSE_DEPTHS[style])
 static func material(c: Color) -> StandardMaterial3D:
 	if not materials.has(c):
 		var m = StandardMaterial3D.new()
@@ -92,7 +104,10 @@ static func limb(parent: Node3D,a: Vector3,b: Vector3,r: float,rt: float,c: Colo
 		col.quaternion = n.quaternion
 	return n
 
-static func house(parent: Node3D, p: Vector3, variant: int) -> Node3D:
+static func house(parent: Node3D, p: Vector3, variant: int, art := "") -> Node3D:
+	if kit_casa_enabled:
+		var kc = KitCasaScript.new()
+		return kc.build_house(parent, p, variant, art)
 	var root := Node3D.new()
 	parent.add_child(root)
 	root.position = p
@@ -255,6 +270,19 @@ static func foundation(house: Node3D, ground: float, approach: float, length: fl
 	var size: Vector2 = house.get_meta("footprint")
 	var y := house.position.y
 	var fill := maxf(.24, y-ground+.06)
+	if house.get_meta("kit_casa", false):
+		# Kit Casa: fundacao visual ja montada; aqui so o colisor de apoio
+		# oculto, os metadados de entrada e os modulos de escada do kit.
+		var support := box(house,Vector3(0,-fill*.5,0),Vector3(size.x,fill,size.y),Color("#777264"))
+		support.set_meta("phase",0)
+		support.set_meta("foundation_collision",true)
+		solid(support)
+		support.hide()
+		house.set_meta("entry_length", length)
+		house.set_meta("entry_ground", approach)
+		var kc = KitCasaScript.new()
+		kc.add_entry_stairs(house, approach - y)
+		return
 	# A single solid floor supports the simulation. On old steep plots,
 	# stepped retaining blocks follow the local ground rather than one tall cube.
 	if terrain==null or fill<=.85:
@@ -315,7 +343,10 @@ static func show_house_phase(house: Node3D, phase: int) -> void:
 static func update_house_occlusion(house: Node3D, observer: Vector3) -> void:
 	var size: Vector2=house.get_meta("footprint")
 	var p := house.to_local(observer)
-	var inside: bool = absf(p.x)<size.x*.5-.15 and absf(p.z)<size.y*.5-.15 and p.y>=-.35 and p.y<3.0 and house.get_meta("phase",-1)>=3 and not house.get_meta("ruined",false)
+	# Kit Casa: o teto do teste "dentro" e a altura do beiral (sobrado tem
+	# andar superior); legado mantem 3.0.
+	var cap := float(house.get_meta("wall_height", 3.0)) if house.get_meta("kit_casa", false) else 3.0
+	var inside: bool = absf(p.x)<size.x*.5-.15 and absf(p.z)<size.y*.5-.15 and p.y>=-.35 and p.y<cap and house.get_meta("phase",-1)>=3 and not house.get_meta("ruined",false)
 	if inside==house.get_meta("viewer_inside",false): return
 	house.set_meta("viewer_inside",inside)
 	show_house_phase(house,int(house.get_meta("phase",3)))

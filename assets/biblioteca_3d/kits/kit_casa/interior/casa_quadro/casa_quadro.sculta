@@ -1,0 +1,9 @@
+# casa_quadro (CASA-SAL-DEC-001) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Quadro/tapeçaria de paisagem em moldura de madeira (decoracao de parede, sem colisor).
+moldura = box(0.84, 0.04, 1.04, at=(0,0,0.52)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+tela = box(0.74, 0.03, 0.94, at=(0,-0.01,0.52)) | mat("tecido_azul", color=(0.3,0.38,0.55), roughness=0.95) | unwrap()
+colina = box(0.6, 0.035, 0.3, at=(0,-0.02,0.22)) | mat("folha", color=(0.28,0.52,0.22), roughness=0.85) | unwrap()
+sol = sphere(0.09, segs=8) | scale(1,0.3,1) | move(0.2,-0.025,0.8) | mat("vidro_luz", color=(0.95,0.7,0.36), roughness=0.4, emissive=(1.0,0.72,0.35)) | unwrap()
+casa_mini = box(0.16, 0.035, 0.14, at=(-0.15,-0.02,0.42)) | mat("tecido", color=(0.84,0.77,0.63), roughness=0.95) | unwrap()
+telhado_mini = box(0.2, 0.035, 0.08, at=(-0.15,-0.02,0.52)) | mat("telha", color=(0.7,0.28,0.16), roughness=0.85) | unwrap()

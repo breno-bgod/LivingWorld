@@ -1,0 +1,53 @@
+{
+ "piece": "base_laje_piso2",
+ "id": "CASA-EST-LAJ-001",
+ "family": "estrutura",
+ "tris": 192,
+ "tris_raw": 192,
+ "decimated": false,
+ "budget": 250,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 72,
+  "ferro": 48,
+  "madeira_tabua": 72
+ },
+ "dims_m": [
+  2.02,
+  2.04,
+  0.165
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.8,
+  "ao": 14.3,
+  "diffuse": 6.8,
+  "emit_normal": 1.2,
+  "emit_rough": 1.2
+ },
+ "high_tris": 192,
+ "glb_bytes": 1145148,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 30.9,
+ "groups": [
+  "madeira_viga",
+  "ferro",
+  "madeira_tabua"
+ ]
+}

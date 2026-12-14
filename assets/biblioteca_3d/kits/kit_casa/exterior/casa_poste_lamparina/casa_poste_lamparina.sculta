@@ -1,0 +1,10 @@
+# casa_poste_lamparina (CASA-EXT-ILU-001) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Poste de lamparina de ferro com vidro aceso; ancora de luz da rua/quintal.
+poste = cyl(0.045, 2.6, segs=10, axis=z, at=(0,0,1.3)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+base = cyl(0.12, 0.18, segs=10, axis=z, at=(0,0,0.09)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+braco = box(0.04, 0.5, 0.04, at=(0,-0.22,2.45)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+chapeu = cone(0.13, 0.05, 0.1, segs=12) | move(0,-0.42,2.38) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+vidro = box(0.14, 0.14, 0.2, at=(0,-0.42,2.22)) | mat("vidro_luz", color=(0.95,0.7,0.36), roughness=0.4, emissive=(1.0,0.72,0.35)) | unwrap()
+fundo = box(0.17, 0.17, 0.03, at=(0,-0.42,2.1)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+argola = torus(0.03, 0.008, segs=10) | move(0,-0.42,2.47) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()

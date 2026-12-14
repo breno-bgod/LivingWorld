@@ -1,0 +1,67 @@
+{
+ "piece": "base_telhado_agua_ponta_esq_abandonada",
+ "id": "CASA-TEL-EST-006",
+ "family": "estrutura",
+ "tris": 606,
+ "tris_raw": 606,
+ "decimated": false,
+ "budget": 850,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 48,
+  "telha_velha": 60,
+  "telha_velha_tint": 60,
+  "musgo": 330,
+  "madeira_viga": 108
+ },
+ "dims_m": [
+  2.35,
+  2.504,
+  1.837
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 16.0,
+  "ao": 67.4,
+  "diffuse": 26.5,
+  "emit_normal": 4.7,
+  "emit_rough": 4.6
+ },
+ "high_tris": 663,
+ "glb_bytes": 3738644,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA-VELHA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA-VELHA-TINT",
+   true,
+   true
+  ],
+  [
+   "MAT_MUSGO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 126.4,
+ "groups": [
+  "madeira_tabua",
+  "telha_velha",
+  "telha_velha_tint",
+  "musgo",
+  "madeira_viga"
+ ]
+}

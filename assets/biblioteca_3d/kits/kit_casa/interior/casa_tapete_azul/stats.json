@@ -1,0 +1,53 @@
+{
+ "piece": "casa_tapete_azul",
+ "id": "CASA-QTO-DEC-002",
+ "family": "interior",
+ "tris": 108,
+ "tris_raw": 108,
+ "decimated": false,
+ "budget": 120,
+ "within_budget": true,
+ "group_tris": {
+  "tecido_azul": 24,
+  "tecido_vermelho": 60,
+  "tecido": 24
+ },
+ "dims_m": [
+  1.6,
+  2.58,
+  0.023
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.5,
+  "ao": 2.4,
+  "diffuse": 1.0,
+  "emit_normal": 0.2,
+  "emit_rough": 0.2
+ },
+ "high_tris": 108,
+ "glb_bytes": 240520,
+ "occlusion": [
+  [
+   "MAT_TECIDO-AZUL",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO-VERMELHO",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 11.3,
+ "groups": [
+  "tecido_azul",
+  "tecido_vermelho",
+  "tecido"
+ ]
+}

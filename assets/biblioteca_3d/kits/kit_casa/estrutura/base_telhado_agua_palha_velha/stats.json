@@ -1,0 +1,67 @@
+{
+ "piece": "base_telhado_agua_palha_velha",
+ "id": "CASA-TEL-EST-007",
+ "family": "estrutura",
+ "tris": 584,
+ "tris_raw": 584,
+ "decimated": false,
+ "budget": 750,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 24,
+  "palha_velha": 48,
+  "palha_velha_tint": 60,
+  "musgo": 440,
+  "madeira_viga": 12
+ },
+ "dims_m": [
+  2.0,
+  2.436,
+  1.824
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 16.4,
+  "ao": 72.0,
+  "diffuse": 31.0,
+  "emit_normal": 4.8,
+  "emit_rough": 4.0
+ },
+ "high_tris": 658,
+ "glb_bytes": 3876664,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_PALHA-VELHA",
+   true,
+   true
+  ],
+  [
+   "MAT_PALHA-VELHA-TINT",
+   true,
+   true
+  ],
+  [
+   "MAT_MUSGO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 137.6,
+ "groups": [
+  "madeira_tabua",
+  "palha_velha",
+  "palha_velha_tint",
+  "musgo",
+  "madeira_viga"
+ ]
+}

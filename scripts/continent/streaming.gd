@@ -251,7 +251,8 @@ func spawn_house(root: Node3D,region: Dictionary,i: int) -> Node3D:
 	house.set_meta("region_id",region.id)
 	Geo.foundation(house,low,terrain.height(p.x,p.y+4.0),1.2,terrain)
 	for piece in house.get_children():
-		if piece is MeshInstance3D and piece.get_meta("roof",false): Geo.pixel_surface(piece,region.color.darkened(.22),2)
+		# Kit Casa: materiais regionais vem da receita, sem tinte pixel.
+		if piece is MeshInstance3D and piece.get_meta("roof",false) and not house.get_meta("kit_casa", false): Geo.pixel_surface(piece,region.color.darkened(.22),2)
 	var damaged: bool=region.get("damaged_lots",{}).has(i)
 	house.set_meta("ruined",damaged)
 	Geo.show_house_phase(house,1 if damaged else 3)

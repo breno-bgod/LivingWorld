@@ -94,6 +94,11 @@ static func roof_color(id: String) -> Color:
 	return Color("#88543e")
 
 static func attach_house(house: Node3D, index: int, saved_art: String = "") -> void:
+	# Olime Road A7: casas do Kit Casa guardam a receita em building_art
+	# ("kit_casa:<receita>") e nao recebem a recoloracao pixel do legado.
+	if house.get_meta("kit_casa", false):
+		house.set_meta("building_art", "kit_casa:" + str(house.get_meta("kit_recipe", "")))
+		return
 	var id := saved_art if is_house(saved_art) else house_choice(index)
 	house.set_meta("building_art", id)
 	for child in house.get_children():

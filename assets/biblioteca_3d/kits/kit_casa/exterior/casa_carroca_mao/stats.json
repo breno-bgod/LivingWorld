@@ -1,0 +1,60 @@
+{
+ "piece": "casa_carroca_mao",
+ "id": "CASA-EXT-UTN-002",
+ "family": "exterior",
+ "tris": 408,
+ "tris_raw": 408,
+ "decimated": false,
+ "budget": 520,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 112,
+  "feno": 44,
+  "madeira_tabua": 12,
+  "ferro": 240
+ },
+ "dims_m": [
+  1.16,
+  1.823,
+  0.905
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.7,
+  "ao": 11.9,
+  "diffuse": 4.9,
+  "emit_normal": 0.8,
+  "emit_rough": 0.7
+ },
+ "high_tris": 678,
+ "glb_bytes": 1115920,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_FENO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 34.5,
+ "groups": [
+  "madeira_viga",
+  "feno",
+  "madeira_tabua",
+  "ferro"
+ ]
+}

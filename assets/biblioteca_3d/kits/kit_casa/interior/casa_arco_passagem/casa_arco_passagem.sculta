@@ -1,0 +1,16 @@
+# casa_arco_passagem (CASA-ABE-ARC-001) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Arco de passagem interno de pedra (vao 1,2x2,2): ombreiras, aduelas e pedra-chave; substitui um segmento de parede interna.
+ombreira1 = box(0.3, 0.24, 2.2, at=(-0.75,0,1.1)) | mat("pedra_grande", color=(0.52,0.48,0.42), roughness=0.92) | unwrap()
+ombreira2 = box(0.3, 0.24, 2.2, at=(0.75,0,1.1)) | mat("pedra_grande", color=(0.52,0.48,0.42), roughness=0.92) | unwrap()
+base1 = box(0.4, 0.3, 0.25, at=(-0.75,0,0.125)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+base2 = box(0.4, 0.3, 0.25, at=(0.75,0,0.125)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+capitel1 = box(0.38, 0.3, 0.14, at=(-0.75,0,2.24)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+capitel2 = box(0.38, 0.3, 0.14, at=(0.75,0,2.24)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+aduela0 = box(0.24, 0.24, 0.34) | rot(0,60,0) | move(-0.650,0,2.468) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+aduela1 = box(0.24, 0.24, 0.34) | rot(0,36,0) | move(-0.441,0,2.565) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()
+aduela2 = box(0.24, 0.24, 0.34) | rot(0,12,0) | move(-0.156,0,2.618) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+aduela3 = box(0.24, 0.24, 0.34) | rot(0,-12,0) | move(0.156,0,2.618) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()
+aduela4 = box(0.24, 0.24, 0.34) | rot(0,-36,0) | move(0.441,0,2.565) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+aduela5 = box(0.24, 0.24, 0.34) | rot(0,-60,0) | move(0.650,0,2.468) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()
+chave = box(0.2, 0.26, 0.4, at=(0,0,2.72)) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()

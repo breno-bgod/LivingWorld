@@ -1,0 +1,53 @@
+{
+ "piece": "base_cumeeira_palha_velha",
+ "id": "CASA-TEL-EST-012",
+ "family": "estrutura",
+ "tris": 170,
+ "tris_raw": 170,
+ "decimated": false,
+ "budget": 300,
+ "within_budget": true,
+ "group_tris": {
+  "musgo": 110,
+  "palha_velha": 36,
+  "palha_velha_tint": 24
+ },
+ "dims_m": [
+  2.0,
+  0.6,
+  0.24
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.2,
+  "ao": 15.4,
+  "diffuse": 6.6,
+  "emit_normal": 1.2,
+  "emit_rough": 1.1
+ },
+ "high_tris": 170,
+ "glb_bytes": 1009472,
+ "occlusion": [
+  [
+   "MAT_MUSGO",
+   true,
+   true
+  ],
+  [
+   "MAT_PALHA-VELHA",
+   true,
+   true
+  ],
+  [
+   "MAT_PALHA-VELHA-TINT",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 32.1,
+ "groups": [
+  "musgo",
+  "palha_velha",
+  "palha_velha_tint"
+ ]
+}

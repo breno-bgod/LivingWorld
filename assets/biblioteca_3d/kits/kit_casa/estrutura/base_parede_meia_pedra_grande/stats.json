@@ -1,0 +1,60 @@
+{
+ "piece": "base_parede_meia_pedra_grande",
+ "id": "CASA-EST-PAR-002",
+ "family": "estrutura",
+ "tris": 72,
+ "tris_raw": 72,
+ "decimated": false,
+ "budget": 300,
+ "within_budget": true,
+ "group_tris": {
+  "pedra": 24,
+  "pedra_clara": 24,
+  "pedra_grande": 12,
+  "madeira_viga": 12
+ },
+ "dims_m": [
+  1.02,
+  0.235,
+  2.6
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.6,
+  "ao": 15.2,
+  "diffuse": 6.6,
+  "emit_normal": 0.9,
+  "emit_rough": 1.0
+ },
+ "high_tris": 72,
+ "glb_bytes": 642380,
+ "occlusion": [
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-GRANDE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 31.1,
+ "groups": [
+  "pedra",
+  "pedra_clara",
+  "pedra_grande",
+  "madeira_viga"
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "piece": "dress_simbolo_cura_pilao",
+ "id": "EST-DRE-CUR-002",
+ "family": "dressing",
+ "tris": 384,
+ "tris_raw": 384,
+ "decimated": false,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "folha": 176,
+  "madeira_viga": 48,
+  "pedra_clara": 120,
+  "madeira_corte": 28,
+  "madeira_tabua": 12
+ },
+ "dims_m": [
+  0.92,
+  0.33,
+  0.92
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.8,
+  "ao": 3.0,
+  "diffuse": 1.3,
+  "emit_normal": 0.3,
+  "emit_rough": 0.2
+ },
+ "high_tris": 384,
+ "glb_bytes": 334284,
+ "occlusion": [
+  [
+   "MAT_FOLHA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 9.2,
+ "groups": [
+  "folha",
+  "madeira_viga",
+  "pedra_clara",
+  "madeira_corte",
+  "madeira_tabua"
+ ]
+}

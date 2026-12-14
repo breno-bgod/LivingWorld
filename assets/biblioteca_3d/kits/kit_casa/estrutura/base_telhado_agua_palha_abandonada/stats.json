@@ -1,0 +1,67 @@
+{
+ "piece": "base_telhado_agua_palha_abandonada",
+ "id": "CASA-TEL-EST-010",
+ "family": "estrutura",
+ "tris": 582,
+ "tris_raw": 582,
+ "decimated": false,
+ "budget": 800,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 24,
+  "palha_velha": 60,
+  "palha_velha_tint": 60,
+  "musgo": 330,
+  "madeira_viga": 108
+ },
+ "dims_m": [
+  2.0,
+  2.436,
+  1.824
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 13.9,
+  "ao": 62.8,
+  "diffuse": 26.1,
+  "emit_normal": 4.1,
+  "emit_rough": 4.3
+ },
+ "high_tris": 639,
+ "glb_bytes": 4104740,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_PALHA-VELHA",
+   true,
+   true
+  ],
+  [
+   "MAT_PALHA-VELHA-TINT",
+   true,
+   true
+  ],
+  [
+   "MAT_MUSGO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 118.3,
+ "groups": [
+  "madeira_tabua",
+  "palha_velha",
+  "palha_velha_tint",
+  "musgo",
+  "madeira_viga"
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "piece": "base_parede_janela_tabuas",
+ "id": "CASA-EST-PAR-005",
+ "family": "estrutura",
+ "tris": 236,
+ "tris_raw": 236,
+ "decimated": false,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 104,
+  "pedra": 12,
+  "madeira_tabua": 120
+ },
+ "dims_m": [
+  2.02,
+  0.25,
+  2.6
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.0,
+  "ao": 12.9,
+  "diffuse": 5.3,
+  "emit_normal": 0.9,
+  "emit_rough": 0.7
+ },
+ "high_tris": 236,
+ "glb_bytes": 1004504,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 29.4,
+ "groups": [
+  "madeira_viga",
+  "pedra",
+  "madeira_tabua"
+ ]
+}

@@ -1,0 +1,95 @@
+{
+ "piece": "casa_set_leitura",
+ "id": "CASA-SAL-SET-003",
+ "family": "interior",
+ "tris": 944,
+ "tris_raw": 944,
+ "decimated": false,
+ "budget": 1500,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 108,
+  "madeira_viga": 96,
+  "tecido_vermelho": 96,
+  "tecido_azul": 108,
+  "couro": 144,
+  "ceramica": 108,
+  "tecido": 96,
+  "folha": 12,
+  "vidro_luz": 176
+ },
+ "dims_m": [
+  2.47,
+  1.211,
+  1.945
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 10.4,
+  "ao": 40.2,
+  "diffuse": 16.7,
+  "emit_normal": 2.6,
+  "emit_rough": 2.4
+ },
+ "high_tris": 944,
+ "glb_bytes": 3759216,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO-VERMELHO",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO-AZUL",
+   true,
+   true
+  ],
+  [
+   "MAT_COURO",
+   true,
+   true
+  ],
+  [
+   "MAT_CERAMICA",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO",
+   true,
+   true
+  ],
+  [
+   "MAT_FOLHA",
+   true,
+   true
+  ],
+  [
+   "MAT_VIDRO-LUZ",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 78.2,
+ "groups": [
+  "madeira_tabua",
+  "madeira_viga",
+  "tecido_vermelho",
+  "tecido_azul",
+  "couro",
+  "ceramica",
+  "tecido",
+  "folha",
+  "vidro_luz"
+ ]
+}

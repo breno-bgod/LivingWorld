@@ -1,0 +1,95 @@
+{
+ "piece": "casa_set_poco",
+ "id": "CASA-EXT-SET-001",
+ "family": "exterior",
+ "tris": 696,
+ "tris_raw": 696,
+ "decimated": false,
+ "budget": 900,
+ "within_budget": true,
+ "group_tris": {
+  "vidro": 44,
+  "pedra_grande": 52,
+  "madeira_tabua": 36,
+  "ferro": 300,
+  "pedra": 148,
+  "couro": 20,
+  "madeira_viga": 72,
+  "palha": 12,
+  "palha_tint": 12
+ },
+ "dims_m": [
+  1.74,
+  3.316,
+  2.409
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.6,
+  "ao": 12.0,
+  "diffuse": 5.1,
+  "emit_normal": 0.9,
+  "emit_rough": 0.7
+ },
+ "high_tris": 1005,
+ "glb_bytes": 1087520,
+ "occlusion": [
+  [
+   "MAT_VIDRO",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-GRANDE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_COURO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_PALHA",
+   true,
+   true
+  ],
+  [
+   "MAT_PALHA-TINT",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 29.5,
+ "groups": [
+  "vidro",
+  "pedra_grande",
+  "madeira_tabua",
+  "ferro",
+  "pedra",
+  "couro",
+  "madeira_viga",
+  "palha",
+  "palha_tint"
+ ]
+}

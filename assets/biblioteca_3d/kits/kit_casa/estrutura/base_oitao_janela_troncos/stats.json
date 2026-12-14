@@ -1,0 +1,67 @@
+{
+ "piece": "base_oitao_janela_troncos",
+ "id": "CASA-ABE-JAN-005",
+ "family": "estrutura",
+ "tris": 184,
+ "tris_raw": 184,
+ "decimated": false,
+ "budget": 650,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 108,
+  "casca": 28,
+  "madeira_corte": 12,
+  "madeira_tabua": 24,
+  "vidro_luz": 12
+ },
+ "dims_m": [
+  2.14,
+  0.351,
+  1.565
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 8.9,
+  "ao": 30.5,
+  "diffuse": 14.7,
+  "emit_normal": 3.6,
+  "emit_rough": 2.2
+ },
+ "high_tris": 184,
+ "glb_bytes": 1035820,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_VIDRO-LUZ",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 85.2,
+ "groups": [
+  "madeira_viga",
+  "casca",
+  "madeira_corte",
+  "madeira_tabua",
+  "vidro_luz"
+ ]
+}

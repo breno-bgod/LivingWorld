@@ -1,0 +1,11 @@
+# dress_simbolo_cura_pilao (EST-DRE-CUR-002) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Simbolo da casa de cura VARIANTE pilao-e-soquete (almofariz entalhado); alternativa ao placeholder folha — escolha do proprietario.
+tabua = box(0.8, 0.04, 0.8, at=(0,0,0.4)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+moldura_t = box(0.86, 0.05, 0.06, at=(0,0,0.83)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+moldura_b = box(0.86, 0.05, 0.06, at=(0,0,-0.03)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+moldura_e = box(0.06, 0.05, 0.86, at=(-0.43,0,0.4)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+moldura_d = box(0.06, 0.05, 0.86, at=(0.43,0,0.4)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+pilao = revolve([(0.01,0),(0.16,0.0),(0.2,0.06),(0.17,0.16),(0.19,0.2)], segs=12) | rot(90,0,0) | move(0,-0.06,0.22) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()
+soquete = cyl(0.028, 0.42, segs=8) | rot(38,0,-24) | move(0.08,-0.07,0.45) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()
+erva = sphere(0.09, segs=8) | scale(1.2,0.4,0.6) | move(-0.05,-0.08,0.36) | mat("folha", color=(0.28,0.52,0.22), roughness=0.85) | unwrap()

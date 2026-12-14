@@ -1,0 +1,6 @@
+# casa_pedras_caminho (CASA-EXT-UTN-001) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Pedras de caminho (stepping stones): 3 pedras planas ligando porta a rua.
+pedra1 = cyl(0.32, 0.07, segs=9, axis=z, at=(-0.25,-0.5,0.035)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+pedra2 = cyl(0.28, 0.07, segs=9, axis=z, at=(0.2,0.05,0.035)) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()
+pedra3 = cyl(0.34, 0.07, segs=9, axis=z, at=(-0.15,0.6,0.035)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()

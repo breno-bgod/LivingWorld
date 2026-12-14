@@ -1,0 +1,53 @@
+{
+ "piece": "prop_fruta",
+ "id": "CASA-UTN-001",
+ "family": "interior",
+ "tris": 262,
+ "tris_raw": 262,
+ "decimated": false,
+ "budget": 280,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 20,
+  "folha": 110,
+  "fruta": 132
+ },
+ "dims_m": [
+  0.132,
+  0.095,
+  0.136
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.6,
+  "ao": 2.5,
+  "diffuse": 1.0,
+  "emit_normal": 0.2,
+  "emit_rough": 0.3
+ },
+ "high_tris": 281,
+ "glb_bytes": 189848,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_FOLHA",
+   true,
+   true
+  ],
+  [
+   "MAT_FRUTA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 8.5,
+ "groups": [
+  "madeira_viga",
+  "folha",
+  "fruta"
+ ]
+}

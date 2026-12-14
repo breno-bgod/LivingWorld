@@ -1,0 +1,46 @@
+{
+ "piece": "casa_tapete",
+ "id": "CASA-QTO-DEC-001",
+ "family": "interior",
+ "tris": 108,
+ "tris_raw": 108,
+ "decimated": false,
+ "budget": 120,
+ "within_budget": true,
+ "group_tris": {
+  "tecido_vermelho": 24,
+  "tecido": 84
+ },
+ "dims_m": [
+  1.6,
+  2.58,
+  0.023
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.6,
+  "ao": 2.5,
+  "diffuse": 1.0,
+  "emit_normal": 0.2,
+  "emit_rough": 0.2
+ },
+ "high_tris": 108,
+ "glb_bytes": 239940,
+ "occlusion": [
+  [
+   "MAT_TECIDO-VERMELHO",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 11.7,
+ "groups": [
+  "tecido_vermelho",
+  "tecido"
+ ]
+}

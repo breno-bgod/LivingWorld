@@ -1,0 +1,3693 @@
+{
+ "base_laje_piso2": {
+  "family": "estrutura",
+  "id": "CASA-EST-LAJ-001",
+  "budget": 250,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     0.15,
+     2.0
+    ],
+    "pos": [
+     0,
+     0.075,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "floor-edge",
+    "pos": [
+     -1,
+     0,
+     0
+    ],
+    "dir": "-X"
+   },
+   {
+    "name": "floor-edge",
+    "pos": [
+     1,
+     0,
+     0
+    ],
+    "dir": "+X"
+   },
+   {
+    "name": "floor-edge",
+    "pos": [
+     0,
+     0,
+     -1
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "floor-edge",
+    "pos": [
+     0,
+     0,
+     1
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "floor-top",
+    "pos": [
+     0,
+     0.15,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "wall-top",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Laje de 2o piso 2x2 m: tabuas sobre barrotes (teto com vigas aparentes); apoia no wall-top e recebe paredes do andar superior em floor-top.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1.01,
+    -1.02,
+    -0.009999999999999995
+   ],
+   "max": [
+    1.01,
+    1.02,
+    0.155
+   ],
+   "size": [
+    2.02,
+    2.04,
+    0.165
+   ]
+  }
+ },
+ "base_escada_interna": {
+  "family": "estrutura",
+  "id": "CASA-EST-ESC-002",
+  "budget": 500,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     1.0,
+     0.8,
+     0.9
+    ],
+    "pos": [
+     0,
+     0.4,
+     -0.9
+    ]
+   },
+   {
+    "size": [
+     1.0,
+     0.8,
+     0.9
+    ],
+    "pos": [
+     0,
+     1.2,
+     0.0
+    ]
+   },
+   {
+    "size": [
+     1.0,
+     0.8,
+     0.9
+    ],
+    "pos": [
+     0,
+     2.0,
+     0.9
+    ]
+   },
+   {
+    "size": [
+     1.0,
+     0.7,
+     0.5
+    ],
+    "pos": [
+     0,
+     2.3,
+     1.45
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "stair-landing",
+    "pos": [
+     0,
+     2.65,
+     1.62
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "ground-contact",
+    "pos": [
+     0,
+     0,
+     -1.3
+    ],
+    "dir": "-Y"
+   },
+   {
+    "name": "floor-edge",
+    "pos": [
+     0,
+     0,
+     -1.3
+    ],
+    "dir": "-Z"
+   }
+  ],
+  "desc": "Escada interna de madeira: 10 degraus, sobe 2,65 m em 2,6 m de corrida, corrimao de um lado; liga o piso (0,5) a laje do 2o andar (3,15).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.55,
+    -1.4035462944793082,
+    -0.10477313242875685
+   ],
+   "max": [
+    0.55,
+    1.6199999999999999,
+    3.526
+   ],
+   "size": [
+    1.1,
+    3.024,
+    3.631
+   ]
+  }
+ },
+ "base_tesoura_vao4": {
+  "family": "estrutura",
+  "id": "CASA-EST-VIG-001",
+  "budget": 500,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     0.2,
+     0.2,
+     4.0
+    ],
+    "pos": [
+     0,
+     0.1,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "beam-seat",
+    "pos": [
+     0,
+     0,
+     -2.0
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "beam-seat",
+    "pos": [
+     0,
+     0,
+     2.0
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     0,
+     1.6,
+     0
+    ],
+    "dir": "+Y"
+   }
+  ],
+  "desc": "Tesoura de cobertura vao 4 m: linha, pernas a 35 graus, pendural e escoras; apoia no wall-top sob as aguas.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.11,
+    -2.2517113494533385,
+    0
+   ],
+   "max": [
+    0.11,
+    2.2517113494533385,
+    1.759025000622878
+   ],
+   "size": [
+    0.22,
+    4.503,
+    1.759
+   ]
+  }
+ },
+ "base_tesoura_vao6": {
+  "family": "estrutura",
+  "id": "CASA-EST-VIG-002",
+  "budget": 600,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     0.2,
+     0.2,
+     6.0
+    ],
+    "pos": [
+     0,
+     0.1,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "beam-seat",
+    "pos": [
+     0,
+     0,
+     -3.0
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "beam-seat",
+    "pos": [
+     0,
+     0,
+     3.0
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     0,
+     2.3,
+     0
+    ],
+    "dir": "+Y"
+   }
+  ],
+  "desc": "Tesoura de cobertura vao 6 m: linha, pernas a 35 graus, pendural e escoras; apoia no wall-top sob as aguas.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.11,
+    -3.2513940964696237,
+    0
+   ],
+   "max": [
+    0.11,
+    3.2513940964696237,
+    2.458906626797016
+   ],
+   "size": [
+    0.22,
+    6.503,
+    2.459
+   ]
+  }
+ },
+ "base_fundacao_alta": {
+  "family": "estrutura",
+  "id": "CASA-EST-FUN-004",
+  "budget": 350,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     0.8,
+     0.5
+    ],
+    "pos": [
+     0,
+     0.4,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "foundation-top",
+    "pos": [
+     0,
+     0.8,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "floor-edge",
+    "pos": [
+     -1,
+     0,
+     0
+    ],
+    "dir": "-X"
+   },
+   {
+    "name": "floor-edge",
+    "pos": [
+     1,
+     0,
+     0
+    ],
+    "dir": "+X"
+   },
+   {
+    "name": "ground-contact",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Fundacao corrida alta (0,8 m) para casas em declive: dois cursos de pedra; foundation-top a 0,8.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1.03,
+    -0.28500000000000003,
+    0
+   ],
+   "max": [
+    1.03,
+    0.28500000000000003,
+    0.8
+   ],
+   "size": [
+    2.06,
+    0.57,
+    0.8
+   ]
+  }
+ },
+ "base_fundacao_alta_canto": {
+  "family": "estrutura",
+  "id": "CASA-EST-FUN-005",
+  "budget": 250,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     0.5,
+     0.8,
+     0.5
+    ],
+    "pos": [
+     0,
+     0.4,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "foundation-top",
+    "pos": [
+     0,
+     0.8,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "wall-corner",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "ground-contact",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Fundacao de canto alta (0,8 m); fecha o encontro de duas corridas em declive.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.26,
+    -0.29500000000000004,
+    0
+   ],
+   "max": [
+    0.29500000000000004,
+    0.26,
+    0.82
+   ],
+   "size": [
+    0.555,
+    0.555,
+    0.82
+   ]
+  }
+ },
+ "base_porta_reforcada": {
+  "family": "estrutura",
+  "id": "CASA-ABE-POR-002",
+  "budget": 550,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     0.9,
+     2.0,
+     0.08
+    ],
+    "pos": [
+     0,
+     1.0,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "door-frame",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Z"
+   }
+  ],
+  "desc": "Porta refor\u00e7ada: tabuas com diagonal, 3 bandas de ferro com pregos, argola e dobradicas; folha individual (abre/fecha).",
+  "interactive": true,
+  "bbox_sculta": {
+   "min": [
+    -0.48000000000000004,
+    -0.08100000000000002,
+    0
+   ],
+   "max": [
+    0.4798202796872083,
+    0.025,
+    2
+   ],
+   "size": [
+    0.96,
+    0.106,
+    2
+   ]
+  }
+ },
+ "base_chamine_pedra": {
+  "family": "estrutura",
+  "id": "CASA-TEL-CHA-002",
+  "budget": 350,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     0.7,
+     1.4,
+     0.7
+    ],
+    "pos": [
+     0,
+     0.7,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-ridge",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Chamine de pedra grande com saia de ferro; assenta sobre a agua/cumeeira (origem na base da pilha).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.46,
+    -0.46,
+    0
+   ],
+   "max": [
+    0.46,
+    0.46,
+    1.41
+   ],
+   "size": [
+    0.92,
+    0.92,
+    1.41
+   ]
+  }
+ },
+ "base_oitao_janela_taipa": {
+  "family": "estrutura",
+  "id": "CASA-ABE-JAN-003",
+  "budget": 600,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     1.4,
+     0.18
+    ],
+    "pos": [
+     0,
+     0.7,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "wall-top",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     -1.0,
+     1.4,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "roof-eave",
+    "pos": [
+     1.0,
+     0,
+     0
+    ],
+    "dir": "+X"
+   },
+   {
+    "name": "window-frame",
+    "pos": [
+     -0.55,
+     0.6,
+     0
+    ],
+    "dir": "-Z"
+   }
+  ],
+  "desc": "Meio-oitao de taipa com janela de empena 0,5x0,6 (vao real, cruzeta e venezianas); fecha a empena com luz no sotao.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1.0698261702693233,
+    -0.18569953834317982,
+    -0.06250270898192689
+   ],
+   "max": [
+    1.0698261702693233,
+    0.165,
+    1.5025027089819267
+   ],
+   "size": [
+    2.14,
+    0.351,
+    1.565
+   ]
+  }
+ },
+ "base_oitao_janela_pedra_grande": {
+  "family": "estrutura",
+  "id": "CASA-ABE-JAN-004",
+  "budget": 700,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     1.4,
+     0.18
+    ],
+    "pos": [
+     0,
+     0.7,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "wall-top",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     -1.0,
+     1.4,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "roof-eave",
+    "pos": [
+     1.0,
+     0,
+     0
+    ],
+    "dir": "+X"
+   },
+   {
+    "name": "window-frame",
+    "pos": [
+     -0.55,
+     0.6,
+     0
+    ],
+    "dir": "-Z"
+   }
+  ],
+  "desc": "Meio-oitao de pedra grande com janela de empena 0,5x0,6 (vao real, cruzeta e venezianas).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1.0698261702693233,
+    -0.18569953834317982,
+    -0.06250270898192689
+   ],
+   "max": [
+    1.0698261702693233,
+    0.165,
+    1.5025027089819267
+   ],
+   "size": [
+    2.14,
+    0.351,
+    1.565
+   ]
+  }
+ },
+ "base_oitao_janela_troncos": {
+  "family": "estrutura",
+  "id": "CASA-ABE-JAN-005",
+  "budget": 650,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     1.4,
+     0.18
+    ],
+    "pos": [
+     0,
+     0.7,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "wall-top",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     -1.0,
+     1.4,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "roof-eave",
+    "pos": [
+     1.0,
+     0,
+     0
+    ],
+    "dir": "+X"
+   },
+   {
+    "name": "window-frame",
+    "pos": [
+     -0.55,
+     0.6,
+     0
+    ],
+    "dir": "-Z"
+   }
+  ],
+  "desc": "Meio-oitao de troncos com janela de empena 0,5x0,6 (vao real, cruzeta e venezianas).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1.0698261702693233,
+    -0.18569953834317982,
+    -0.06250270898192689
+   ],
+   "max": [
+    1.0698261702693233,
+    0.165,
+    1.5025027089819267
+   ],
+   "size": [
+    2.14,
+    0.351,
+    1.565
+   ]
+  }
+ },
+ "base_dormer": {
+  "family": "estrutura",
+  "id": "CASA-TEL-DOR-001",
+  "budget": 700,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     1.1,
+     1.0,
+     1.4
+    ],
+    "pos": [
+     0,
+     0.6,
+     0.6
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-seat",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   },
+   {
+    "name": "roof-eave",
+    "pos": [
+     0,
+     0,
+     -0.1
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "window-frame",
+    "pos": [
+     0,
+     0.45,
+     0.05
+    ],
+    "dir": "-Z"
+   }
+  ],
+  "desc": "Agua-furtada (dormer) em telha: frente de tabuas com janela 0,5x0,6, bochechas e telhadinho; assenta na agua (origem na linha da parede).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.6462644642608624,
+    -0.15,
+    -0.06
+   ],
+   "max": [
+    0.6462644642608624,
+    1.4,
+    1.2317178552047534
+   ],
+   "size": [
+    1.293,
+    1.55,
+    1.292
+   ]
+  }
+ },
+ "base_dormer_escura": {
+  "family": "estrutura",
+  "id": "CASA-TEL-DOR-002",
+  "budget": 700,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     1.1,
+     1.0,
+     1.4
+    ],
+    "pos": [
+     0,
+     0.6,
+     0.6
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-seat",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   },
+   {
+    "name": "roof-eave",
+    "pos": [
+     0,
+     0,
+     -0.1
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "window-frame",
+    "pos": [
+     0,
+     0.45,
+     0.05
+    ],
+    "dir": "-Z"
+   }
+  ],
+  "desc": "Agua-furtada em telha escura; mesmo encaixe.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.6462644642608624,
+    -0.15,
+    -0.06
+   ],
+   "max": [
+    0.6462644642608624,
+    1.4,
+    1.2317178552047534
+   ],
+   "size": [
+    1.293,
+    1.55,
+    1.292
+   ]
+  }
+ },
+ "base_dormer_palha": {
+  "family": "estrutura",
+  "id": "CASA-TEL-DOR-003",
+  "budget": 700,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     1.1,
+     1.0,
+     1.4
+    ],
+    "pos": [
+     0,
+     0.6,
+     0.6
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-seat",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   },
+   {
+    "name": "roof-eave",
+    "pos": [
+     0,
+     0,
+     -0.1
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "window-frame",
+    "pos": [
+     0,
+     0.45,
+     0.05
+    ],
+    "dir": "-Z"
+   }
+  ],
+  "desc": "Agua-furtada em palha; mesmo encaixe.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.6462644642608624,
+    -0.15,
+    -0.06
+   ],
+   "max": [
+    0.6462644642608624,
+    1.4,
+    1.2317178552047534
+   ],
+   "size": [
+    1.293,
+    1.55,
+    1.292
+   ]
+  }
+ },
+ "base_telhado_agua_velha": {
+  "family": "estrutura",
+  "id": "CASA-TEL-EST-001",
+  "budget": 750,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     0.5,
+     2.4
+    ],
+    "pos": [
+     0,
+     0.7,
+     0.8
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-eave",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     0,
+     1.4,
+     2.0
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "roof-seat",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Agua em telha envelhecida (ART-04): fileiras gastas, musgo nas fileiras baixas e remendo escorregado; mesmo encaixe da agua nova.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1,
+    -0.4215807158296068,
+    -0.373
+   ],
+   "max": [
+    1,
+    2.0140726675042706,
+    1.4514468015000008
+   ],
+   "size": [
+    2,
+    2.436,
+    1.824
+   ]
+  }
+ },
+ "base_telhado_agua_ponta_velha": {
+  "family": "estrutura",
+  "id": "CASA-TEL-EST-002",
+  "budget": 800,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     2.3,
+     0.5,
+     2.4
+    ],
+    "pos": [
+     0.15,
+     0.7,
+     0.8
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-eave",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     0,
+     1.4,
+     2.0
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "roof-seat",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Agua de ponta envelhecida (barge +0,3 em +X); mesmo encaixe.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.9999999999999999,
+    -0.44709090023059905,
+    -0.3854764368468998
+   ],
+   "max": [
+    1.35,
+    2.057090900230599,
+    1.4514764368469
+   ],
+   "size": [
+    2.35,
+    2.504,
+    1.837
+   ]
+  }
+ },
+ "base_telhado_agua_ponta_esq_velha": {
+  "family": "estrutura",
+  "id": "CASA-TEL-EST-003",
+  "budget": 800,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     2.3,
+     0.5,
+     2.4
+    ],
+    "pos": [
+     -0.15,
+     0.7,
+     0.8
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-eave",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     0,
+     1.4,
+     2.0
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "roof-seat",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Agua de ponta envelhecida (barge +0,3 em -X); mesmo encaixe.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1.35,
+    -0.44709090023059905,
+    -0.3854764368468998
+   ],
+   "max": [
+    0.9999999999999999,
+    2.057090900230599,
+    1.4514764368469
+   ],
+   "size": [
+    2.35,
+    2.504,
+    1.837
+   ]
+  }
+ },
+ "base_telhado_agua_abandonada": {
+  "family": "estrutura",
+  "id": "CASA-TEL-EST-004",
+  "budget": 800,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     0.5,
+     2.4
+    ],
+    "pos": [
+     0,
+     0.7,
+     0.8
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-eave",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     0,
+     1.4,
+     2.0
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "roof-seat",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Agua abandonada (ART-04): telhas faltantes com ripas expostas, fileira caida e musgo; mesmo encaixe.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1,
+    -0.4215807158296068,
+    -0.373
+   ],
+   "max": [
+    1,
+    2.0140726675042706,
+    1.4514468015000008
+   ],
+   "size": [
+    2,
+    2.436,
+    1.824
+   ]
+  }
+ },
+ "base_telhado_agua_ponta_abandonada": {
+  "family": "estrutura",
+  "id": "CASA-TEL-EST-005",
+  "budget": 850,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     2.3,
+     0.5,
+     2.4
+    ],
+    "pos": [
+     0.15,
+     0.7,
+     0.8
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-eave",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     0,
+     1.4,
+     2.0
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "roof-seat",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Agua de ponta abandonada (barge em +X); mesmo encaixe.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1,
+    -0.44709090023059905,
+    -0.3854764368468998
+   ],
+   "max": [
+    1.35,
+    2.057090900230599,
+    1.4514764368469
+   ],
+   "size": [
+    2.35,
+    2.504,
+    1.837
+   ]
+  }
+ },
+ "base_telhado_agua_ponta_esq_abandonada": {
+  "family": "estrutura",
+  "id": "CASA-TEL-EST-006",
+  "budget": 850,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     2.3,
+     0.5,
+     2.4
+    ],
+    "pos": [
+     -0.15,
+     0.7,
+     0.8
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-eave",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     0,
+     1.4,
+     2.0
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "roof-seat",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Agua de ponta abandonada (barge em -X); mesmo encaixe.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1.35,
+    -0.44709090023059905,
+    -0.3854764368468998
+   ],
+   "max": [
+    1,
+    2.057090900230599,
+    1.4514764368469
+   ],
+   "size": [
+    2.35,
+    2.504,
+    1.837
+   ]
+  }
+ },
+ "base_telhado_agua_palha_velha": {
+  "family": "estrutura",
+  "id": "CASA-TEL-EST-007",
+  "budget": 750,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     0.5,
+     2.4
+    ],
+    "pos": [
+     0,
+     0.7,
+     0.8
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-eave",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     0,
+     1.4,
+     2.0
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "roof-seat",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Agua de palha envelhecida (ART-04): palha acinzentada com musgo; mesmo encaixe.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1,
+    -0.4215807158296068,
+    -0.373
+   ],
+   "max": [
+    1,
+    2.0140726675042706,
+    1.4514468015000008
+   ],
+   "size": [
+    2,
+    2.436,
+    1.824
+   ]
+  }
+ },
+ "base_telhado_agua_ponta_palha_velha": {
+  "family": "estrutura",
+  "id": "CASA-TEL-EST-008",
+  "budget": 800,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     2.3,
+     0.5,
+     2.4
+    ],
+    "pos": [
+     0.15,
+     0.7,
+     0.8
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-eave",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     0,
+     1.4,
+     2.0
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "roof-seat",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Agua de ponta de palha envelhecida (barge em +X); mesmo encaixe.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.9999999999999999,
+    -0.44709090023059905,
+    -0.3854764368468998
+   ],
+   "max": [
+    1.35,
+    2.057090900230599,
+    1.4514764368469
+   ],
+   "size": [
+    2.35,
+    2.504,
+    1.837
+   ]
+  }
+ },
+ "base_telhado_agua_ponta_esq_palha_velha": {
+  "family": "estrutura",
+  "id": "CASA-TEL-EST-009",
+  "budget": 800,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     2.3,
+     0.5,
+     2.4
+    ],
+    "pos": [
+     -0.15,
+     0.7,
+     0.8
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-eave",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     0,
+     1.4,
+     2.0
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "roof-seat",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Agua de ponta de palha envelhecida (barge em -X); mesmo encaixe.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1.35,
+    -0.44709090023059905,
+    -0.3854764368468998
+   ],
+   "max": [
+    0.9999999999999999,
+    2.057090900230599,
+    1.4514764368469
+   ],
+   "size": [
+    2.35,
+    2.504,
+    1.837
+   ]
+  }
+ },
+ "base_telhado_agua_palha_abandonada": {
+  "family": "estrutura",
+  "id": "CASA-TEL-EST-010",
+  "budget": 800,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     0.5,
+     2.4
+    ],
+    "pos": [
+     0,
+     0.7,
+     0.8
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-eave",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     0,
+     1.4,
+     2.0
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "roof-seat",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Agua de palha abandonada (ART-04): falhas com ripas expostas e musgo; mesmo encaixe.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1,
+    -0.4215807158296068,
+    -0.373
+   ],
+   "max": [
+    1,
+    2.0140726675042706,
+    1.4514468015000008
+   ],
+   "size": [
+    2,
+    2.436,
+    1.824
+   ]
+  }
+ },
+ "base_cumeeira_velha": {
+  "family": "estrutura",
+  "id": "CASA-TEL-EST-011",
+  "budget": 420,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     0.25,
+     0.35
+    ],
+    "pos": [
+     0,
+     0.1,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-ridge",
+    "pos": [
+     -1,
+     0,
+     0
+    ],
+    "dir": "-X"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     1,
+     0,
+     0
+    ],
+    "dir": "+X"
+   }
+  ],
+  "desc": "Cumeeira envelhecida com musgo; fecha a linha de cumeeira dos telhados ART-04 envelhecido/abandonado.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1,
+    -0.29000000000000004,
+    -0.01000000000000005
+   ],
+   "max": [
+    1,
+    0.29000000000000004,
+    0.21000000000000008
+   ],
+   "size": [
+    2,
+    0.58,
+    0.22
+   ]
+  }
+ },
+ "base_cumeeira_palha_velha": {
+  "family": "estrutura",
+  "id": "CASA-TEL-EST-012",
+  "budget": 300,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     0.25,
+     0.35
+    ],
+    "pos": [
+     0,
+     0.1,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "roof-ridge",
+    "pos": [
+     -1,
+     0,
+     0
+    ],
+    "dir": "-X"
+   },
+   {
+    "name": "roof-ridge",
+    "pos": [
+     1,
+     0,
+     0
+    ],
+    "dir": "+X"
+   }
+  ],
+  "desc": "Cumeeira de palha envelhecida com musgo; fecha telhados de palha ART-04.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1,
+    -0.3,
+    -0.020000000000000046
+   ],
+   "max": [
+    1,
+    0.3,
+    0.22000000000000006
+   ],
+   "size": [
+    2,
+    0.6,
+    0.24
+   ]
+  }
+ },
+ "base_parede_meia_troncos": {
+  "family": "estrutura",
+  "id": "CASA-EST-PAR-001",
+  "budget": 350,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     1.0,
+     2.6,
+     0.2
+    ],
+    "pos": [
+     0,
+     1.3,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "wall-end",
+    "pos": [
+     -0.5,
+     0,
+     0
+    ],
+    "dir": "-X"
+   },
+   {
+    "name": "wall-end",
+    "pos": [
+     0.5,
+     0,
+     0
+    ],
+    "dir": "+X"
+   },
+   {
+    "name": "wall-top",
+    "pos": [
+     0,
+     2.6,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "foundation-top",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Parede meia (1,0 m) de troncos; fecha a corrida de 2 celulas com a porta centrada (meia+porta+meia).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.51,
+    -0.11,
+    0
+   ],
+   "max": [
+    0.51,
+    0.1,
+    2.6
+   ],
+   "size": [
+    1.02,
+    0.21,
+    2.6
+   ]
+  }
+ },
+ "base_parede_meia_pedra_grande": {
+  "family": "estrutura",
+  "id": "CASA-EST-PAR-002",
+  "budget": 300,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     1.0,
+     2.6,
+     0.2
+    ],
+    "pos": [
+     0,
+     1.3,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "wall-end",
+    "pos": [
+     -0.5,
+     0,
+     0
+    ],
+    "dir": "-X"
+   },
+   {
+    "name": "wall-end",
+    "pos": [
+     0.5,
+     0,
+     0
+    ],
+    "dir": "+X"
+   },
+   {
+    "name": "wall-top",
+    "pos": [
+     0,
+     2.6,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "foundation-top",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Parede meia (1,0 m) de pedra grande; fecha a corrida de 2 celulas com a porta centrada (meia+porta+meia).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.51,
+    -0.125,
+    0
+   ],
+   "max": [
+    0.51,
+    0.11,
+    2.6
+   ],
+   "size": [
+    1.02,
+    0.235,
+    2.6
+   ]
+  }
+ },
+ "base_parede_meia_tabuas": {
+  "family": "estrutura",
+  "id": "CASA-EST-PAR-003",
+  "budget": 250,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     1.0,
+     2.6,
+     0.2
+    ],
+    "pos": [
+     0,
+     1.3,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "wall-end",
+    "pos": [
+     -0.5,
+     0,
+     0
+    ],
+    "dir": "-X"
+   },
+   {
+    "name": "wall-end",
+    "pos": [
+     0.5,
+     0,
+     0
+    ],
+    "dir": "+X"
+   },
+   {
+    "name": "wall-top",
+    "pos": [
+     0,
+     2.6,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "foundation-top",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Parede meia (1,0 m) de tabuas verticais; fecha a corrida de 2 celulas com a porta centrada.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.51,
+    -0.11,
+    0
+   ],
+   "max": [
+    0.51,
+    0.1,
+    2.6
+   ],
+   "size": [
+    1.02,
+    0.21,
+    2.6
+   ]
+  }
+ },
+ "base_parede_porta_tabuas": {
+  "family": "estrutura",
+  "id": "CASA-EST-PAR-004",
+  "budget": 400,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     0.55,
+     2.6,
+     0.2
+    ],
+    "pos": [
+     -0.72,
+     1.3,
+     0
+    ]
+   },
+   {
+    "size": [
+     0.55,
+     2.6,
+     0.2
+    ],
+    "pos": [
+     0.72,
+     1.3,
+     0
+    ]
+   },
+   {
+    "size": [
+     0.9,
+     0.6,
+     0.2
+    ],
+    "pos": [
+     0,
+     2.3,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "wall-end",
+    "pos": [
+     -1.0,
+     0,
+     0
+    ],
+    "dir": "-X"
+   },
+   {
+    "name": "wall-end",
+    "pos": [
+     1.0,
+     0,
+     0
+    ],
+    "dir": "+X"
+   },
+   {
+    "name": "wall-top",
+    "pos": [
+     0,
+     2.6,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "foundation-top",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   },
+   {
+    "name": "door-frame",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Z"
+   }
+  ],
+  "desc": "Parede de tabuas com vao de porta 0,9x2,0 (familia floresta); completa o par porta/janela das tabuas.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1.01,
+    -0.13,
+    0
+   ],
+   "max": [
+    1.01,
+    0.1,
+    2.6
+   ],
+   "size": [
+    2.02,
+    0.23,
+    2.6
+   ]
+  }
+ },
+ "base_parede_janela_tabuas": {
+  "family": "estrutura",
+  "id": "CASA-EST-PAR-005",
+  "budget": 400,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     1.2,
+     0.2
+    ],
+    "pos": [
+     0,
+     0.6,
+     0
+    ]
+   },
+   {
+    "size": [
+     0.7,
+     1.4,
+     0.2
+    ],
+    "pos": [
+     -0.65,
+     1.9,
+     0
+    ]
+   },
+   {
+    "size": [
+     0.7,
+     1.4,
+     0.2
+    ],
+    "pos": [
+     0.65,
+     1.9,
+     0
+    ]
+   },
+   {
+    "size": [
+     0.6,
+     0.75,
+     0.2
+    ],
+    "pos": [
+     0,
+     2.22,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "wall-end",
+    "pos": [
+     -1.0,
+     0,
+     0
+    ],
+    "dir": "-X"
+   },
+   {
+    "name": "wall-end",
+    "pos": [
+     1.0,
+     0,
+     0
+    ],
+    "dir": "+X"
+   },
+   {
+    "name": "wall-top",
+    "pos": [
+     0,
+     2.6,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "foundation-top",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   },
+   {
+    "name": "window-frame",
+    "pos": [
+     0,
+     1.525,
+     0
+    ],
+    "dir": "-Z"
+   }
+  ],
+  "desc": "Parede de tabuas com vao de janela 0,5x0,65 (peitoril a 1,2); completa o par porta/janela das tabuas.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1.01,
+    -0.15000000000000002,
+    0
+   ],
+   "max": [
+    1.01,
+    0.1,
+    2.6
+   ],
+   "size": [
+    2.02,
+    0.25,
+    2.6
+   ]
+  }
+ },
+ "casa_set_cozinha": {
+  "family": "interior",
+  "id": "CASA-COZ-SET-001",
+  "budget": 2200,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     1.7,
+     0.75,
+     1.0
+    ],
+    "pos": [
+     0.55,
+     0.37,
+     0.35
+    ]
+   },
+   {
+    "size": [
+     1.3,
+     1.9,
+     0.9
+    ],
+    "pos": [
+     -0.9,
+     0.95,
+     -0.55
+    ]
+   },
+   {
+    "size": [
+     1.7,
+     0.45,
+     0.35
+    ],
+    "pos": [
+     0.55,
+     0.22,
+     1.15
+    ]
+   },
+   {
+    "size": [
+     1.7,
+     0.45,
+     0.35
+    ],
+    "pos": [
+     0.55,
+     0.22,
+     -0.42
+    ]
+   },
+   {
+    "size": [
+     0.5,
+     0.3,
+     0.4
+    ],
+    "pos": [
+     -0.55,
+     0.15,
+     0.35
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.1,
+     0.75,
+     0.35
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.55,
+     0.75,
+     0.35
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     1.0,
+     0.75,
+     0.35
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.35,
+     1.37,
+     -0.82
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.85,
+     1.37,
+     -0.82
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     1.25,
+     1.77,
+     -0.82
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     1.45,
+     1.77,
+     -0.82
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     -1.15,
+     0.83,
+     -0.45
+    ],
+    "dir": "+Y"
+   }
+  ],
+  "desc": "Canto de cozinha medieval agrupado: fogao a lenha com peito de pedra, prateleira com potes, mesa com 2 bancos e caixa de lenha; prop-mounts na mesa (x3), prateleira (x4) e fogao.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1.65,
+    -1.3099999999999998,
+    0
+   ],
+   "max": [
+    1.65,
+    1,
+    2.002
+   ],
+   "size": [
+    3.3,
+    2.31,
+    2.002
+   ]
+  }
+ },
+ "casa_set_barris": {
+  "family": "interior",
+  "id": "CASA-COZ-SET-002",
+  "budget": 900,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     1.3,
+     0.9,
+     1.1
+    ],
+    "pos": [
+     0,
+     0.45,
+     0.25
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     -0.32,
+     0.88,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.32,
+     0.88,
+     -0.05
+    ],
+    "dir": "+Y"
+   }
+  ],
+  "desc": "Canto de barris agrupado: 2 barris com aros de ferro e um caixote; prop-mount no topo dos barris.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.605,
+    -0.285,
+    0
+   ],
+   "max": [
+    0.605,
+    0.8250000000000001,
+    0.875
+   ],
+   "size": [
+    1.21,
+    1.11,
+    0.875
+   ]
+  }
+ },
+ "casa_set_quarto": {
+  "family": "interior",
+  "id": "CASA-QTO-SET-001",
+  "budget": 1200,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     1.3,
+     2.0,
+     0.7
+    ],
+    "pos": [
+     -0.75,
+     1.0,
+     -0.75
+    ]
+   },
+   {
+    "size": [
+     0.5,
+     0.6,
+     0.5
+    ],
+    "pos": [
+     0.85,
+     0.3,
+     -0.8
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.95,
+     0.62,
+     -0.9
+    ],
+    "dir": "+Y"
+   }
+  ],
+  "desc": "Canto de quarto agrupado: guarda-roupa com porta entreaberta, mesinha com vela acesa e tapete; prop-mount na mesinha.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1.4,
+    -1.4,
+    0
+   ],
+   "max": [
+    1.075,
+    1.08,
+    2.06
+   ],
+   "size": [
+    2.475,
+    2.48,
+    2.06
+   ]
+  }
+ },
+ "casa_set_jantar": {
+  "family": "interior",
+  "id": "CASA-SAL-SET-001",
+  "budget": 2000,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     1.9,
+     0.75,
+     2.2
+    ],
+    "pos": [
+     0,
+     0.37,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     -0.6,
+     0.75,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     -0.2,
+     0.75,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.25,
+     0.75,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.65,
+     0.75,
+     0
+    ],
+    "dir": "+Y"
+   }
+  ],
+  "desc": "Conjunto de jantar agrupado: mesa 1,8x1,0 com 6 cadeiras; prop-mounts no tampo (x4).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.9,
+    -1.065,
+    0
+   ],
+   "max": [
+    0.9,
+    1.065,
+    0.995
+   ],
+   "size": [
+    1.8,
+    2.13,
+    0.995
+   ]
+  }
+ },
+ "casa_set_lareira": {
+  "family": "interior",
+  "id": "CASA-SAL-SET-002",
+  "budget": 1400,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     1.6,
+     1.5,
+     0.5
+    ],
+    "pos": [
+     0,
+     0.75,
+     0
+    ]
+   },
+   {
+    "size": [
+     1.8,
+     0.06,
+     0.75
+    ],
+    "pos": [
+     0,
+     0.03,
+     -0.25
+    ]
+   },
+   {
+    "size": [
+     0.5,
+     0.3,
+     0.6
+    ],
+    "pos": [
+     1.32,
+     0.15,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     -0.5,
+     1.52,
+     -0.05
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.15,
+     1.52,
+     -0.05
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "wall-end",
+    "pos": [
+     0,
+     0,
+     0.25
+    ],
+    "dir": "+Z"
+   }
+  ],
+  "desc": "Canto da lareira agrupado: lareira de pedra com brasa, lenha empilhada e lamparina no mantel; prop-mounts no mantel (x2).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.9,
+    -0.625,
+    0
+   ],
+   "max": [
+    1.4949999999999999,
+    0.32,
+    2.46
+   ],
+   "size": [
+    2.395,
+    0.945,
+    2.46
+   ]
+  }
+ },
+ "casa_set_leitura": {
+  "family": "interior",
+  "id": "CASA-SAL-SET-003",
+  "budget": 1500,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     1.4,
+     1.9,
+     0.4
+    ],
+    "pos": [
+     0,
+     0.95,
+     0
+    ]
+   },
+   {
+    "size": [
+     0.5,
+     0.95,
+     0.5
+    ],
+    "pos": [
+     0.35,
+     0.47,
+     0.75
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     -0.4,
+     1.57,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.1,
+     1.57,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.5,
+     1.57,
+     0
+    ],
+    "dir": "+Y"
+   }
+  ],
+  "desc": "Canto de leitura agrupado: estante com livros coloridos, quadro de paisagem e cadeira; prop-mounts na prateleira alta (x3).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.7,
+    -1.025568244283989,
+    0
+   ],
+   "max": [
+    1.77,
+    0.185,
+    1.9449999999999998
+   ],
+   "size": [
+    2.47,
+    1.211,
+    1.945
+   ]
+  }
+ },
+ "casa_set_deposito": {
+  "family": "interior",
+  "id": "CASA-DEP-SET-001",
+  "budget": 1600,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     1.9,
+     0.55
+    ],
+    "pos": [
+     0,
+     0.95,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     -0.7,
+     1.62,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     -0.25,
+     1.62,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.6,
+     1.62,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     -0.35,
+     0.98,
+     0
+    ],
+    "dir": "+Y"
+   }
+  ],
+  "desc": "Parede de deposito agrupada: prateleira com caixotes, sacos de graos, pote, ferramentas penduradas e lenha; prop-mounts nas prateleiras (x4).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1,
+    -0.7,
+    0
+   ],
+   "max": [
+    1.1500000000000001,
+    0.32,
+    1.9449999999999998
+   ],
+   "size": [
+    2.15,
+    1.02,
+    1.945
+   ]
+  }
+ },
+ "casa_cama_casal": {
+  "family": "interior",
+  "id": "CASA-QTO-MOB-002",
+  "budget": 700,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     1.6,
+     0.6,
+     2.0
+    ],
+    "pos": [
+     0,
+     0.3,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     0,
+     0.56,
+     0.2
+    ],
+    "dir": "+Y"
+   }
+  ],
+  "desc": "Cama de casal com dois travesseiros e cobertor azul (individual, interativa).",
+  "interactive": true,
+  "bbox_sculta": {
+   "min": [
+    -0.8200000000000001,
+    -1.02,
+    0
+   ],
+   "max": [
+    0.8200000000000001,
+    1.02,
+    1.08
+   ],
+   "size": [
+    1.64,
+    2.04,
+    1.08
+   ]
+  }
+ },
+ "casa_tapete": {
+  "family": "interior",
+  "id": "CASA-QTO-DEC-001",
+  "budget": 120,
+  "bake": 256,
+  "colliders": [],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     0,
+     0.02,
+     0
+    ],
+    "dir": "+Y"
+   }
+  ],
+  "desc": "Tapete tecido vermelho com bordas e medalhao central (decoracao de chao, sem colisor).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.8,
+    -1.29,
+    0
+   ],
+   "max": [
+    0.8,
+    1.29,
+    0.023
+   ],
+   "size": [
+    1.6,
+    2.58,
+    0.023
+   ]
+  }
+ },
+ "casa_tapete_azul": {
+  "family": "interior",
+  "id": "CASA-QTO-DEC-002",
+  "budget": 120,
+  "bake": 256,
+  "colliders": [],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     0,
+     0.02,
+     0
+    ],
+    "dir": "+Y"
+   }
+  ],
+  "desc": "Tapete tecido azul com bordas vermelhas (decoracao de chao, sem colisor).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.8,
+    -1.29,
+    0
+   ],
+   "max": [
+    0.8,
+    1.29,
+    0.023
+   ],
+   "size": [
+    1.6,
+    2.58,
+    0.023
+   ]
+  }
+ },
+ "casa_quadro": {
+  "family": "interior",
+  "id": "CASA-SAL-DEC-001",
+  "budget": 260,
+  "bake": 256,
+  "colliders": [],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     0,
+     0.52,
+     -0.03
+    ],
+    "dir": "-Z"
+   }
+  ],
+  "desc": "Quadro/tape\u00e7aria de paisagem em moldura de madeira (decoracao de parede, sem colisor).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.42,
+    -0.052000000000000005,
+    0
+   ],
+   "max": [
+    0.42,
+    0.02,
+    1.04
+   ],
+   "size": [
+    0.84,
+    0.072,
+    1.04
+   ]
+  }
+ },
+ "casa_arco_passagem": {
+  "family": "interior",
+  "id": "CASA-ABE-ARC-001",
+  "budget": 500,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     0.32,
+     2.2,
+     0.26
+    ],
+    "pos": [
+     -0.75,
+     1.1,
+     0
+    ]
+   },
+   {
+    "size": [
+     0.32,
+     2.2,
+     0.26
+    ],
+    "pos": [
+     0.75,
+     1.1,
+     0
+    ]
+   },
+   {
+    "size": [
+     1.8,
+     0.5,
+     0.26
+    ],
+    "pos": [
+     0,
+     2.55,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "wall-end",
+    "pos": [
+     -1.0,
+     0,
+     0
+    ],
+    "dir": "-X"
+   },
+   {
+    "name": "wall-end",
+    "pos": [
+     1.0,
+     0,
+     0
+    ],
+    "dir": "+X"
+   },
+   {
+    "name": "door-frame",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Z"
+   }
+  ],
+  "desc": "Arco de passagem interno de pedra (vao 1,2x2,2): ombreiras, aduelas e pedra-chave; substitui um segmento de parede interna.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.95,
+    -0.15,
+    0
+   ],
+   "max": [
+    0.95,
+    0.15,
+    2.9200000000000004
+   ],
+   "size": [
+    1.9,
+    0.3,
+    2.92
+   ]
+  }
+ },
+ "prop_fruta": {
+  "family": "interior",
+  "id": "CASA-UTN-001",
+  "budget": 280,
+  "bake": 256,
+  "colliders": [],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Fruta (maca) utilizavel; mora em prop-mount.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.055,
+    -0.047631397208144126,
+    -0.0005999999999999964
+   ],
+   "max": [
+    0.077,
+    0.047631397208144126,
+    0.135
+   ],
+   "size": [
+    0.132,
+    0.095,
+    0.136
+   ]
+  }
+ },
+ "prop_pocao": {
+  "family": "interior",
+  "id": "CASA-UTN-002",
+  "budget": 320,
+  "bake": 256,
+  "colliders": [],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Frasco de pocao verde luminoso (utilizavel).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.07,
+    -0.07,
+    0
+   ],
+   "max": [
+    0.07,
+    0.07,
+    0.20750000000000002
+   ],
+   "size": [
+    0.14,
+    0.14,
+    0.208
+   ]
+  }
+ },
+ "prop_machado": {
+  "family": "interior",
+  "id": "CASA-UTN-003",
+  "budget": 250,
+  "bake": 256,
+  "colliders": [],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Machado de mao (ferramenta utilizavel).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.035,
+    -0.0225,
+    -0.0050000000000000044
+   ],
+   "max": [
+    0.175,
+    0.0225,
+    0.545
+   ],
+   "size": [
+    0.21,
+    0.045,
+    0.55
+   ]
+  }
+ },
+ "prop_tigela": {
+  "family": "interior",
+  "id": "CASA-UTN-004",
+  "budget": 200,
+  "bake": 256,
+  "colliders": [],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Tigela de ceramica com comida (utilizavel).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.105,
+    -0.105,
+    0
+   ],
+   "max": [
+    0.105,
+    0.105,
+    0.07
+   ],
+   "size": [
+    0.21,
+    0.21,
+    0.07
+   ]
+  }
+ },
+ "casa_varanda": {
+  "family": "exterior",
+  "id": "CASA-EXT-DEC-002",
+  "budget": 600,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     2.0,
+     0.12,
+     1.2
+    ],
+    "pos": [
+     0,
+     0.42,
+     0.6
+    ]
+   },
+   {
+    "size": [
+     0.16,
+     2.3,
+     0.16
+    ],
+    "pos": [
+     -0.9,
+     1.15,
+     1.1
+    ]
+   },
+   {
+    "size": [
+     0.16,
+     2.3,
+     0.16
+    ],
+    "pos": [
+     0.9,
+     1.15,
+     1.1
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "wall-top",
+    "pos": [
+     0,
+     2.6,
+     0
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.9,
+     1.9,
+     1.1
+    ],
+    "dir": "+Z"
+   },
+   {
+    "name": "ground-contact",
+    "pos": [
+     0,
+     0,
+     1.35
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Varanda/alpendre modular 2,0x1,2 m: deck, pilares e telhadinho de telha; encosta na fachada (origem na linha da parede, frente -Y).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -1.15,
+    -1.5,
+    0
+   ],
+   "max": [
+    1.15,
+    0.13186874824762207,
+    2.7576504931566324
+   ],
+   "size": [
+    2.3,
+    1.632,
+    2.758
+   ]
+  }
+ },
+ "casa_poste_lamparina": {
+  "family": "exterior",
+  "id": "CASA-EXT-ILU-001",
+  "budget": 400,
+  "bake": 256,
+  "colliders": [
+   {
+    "size": [
+     0.12,
+     2.6,
+     0.12
+    ],
+    "pos": [
+     0,
+     1.3,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "ground-contact",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Poste de lamparina de ferro com vidro aceso; ancora de luz da rua/quintal.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.13,
+    -0.55,
+    0
+   ],
+   "max": [
+    0.13,
+    0.11412678195541844,
+    2.6
+   ],
+   "size": [
+    0.26,
+    0.664,
+    2.6
+   ]
+  }
+ },
+ "casa_set_poco": {
+  "family": "exterior",
+  "id": "CASA-EXT-SET-001",
+  "budget": 900,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     1.35,
+     0.9,
+     1.35
+    ],
+    "pos": [
+     0,
+     0.45,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     0.68,
+     0.92,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "ground-contact",
+    "pos": [
+     0,
+     0,
+     2.3
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Conjunto do poco agrupado: anel de pedra grande, sarilho com balde, telhadinho de palha e pedras de caminho; prop-mount na borda.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.87,
+    -2.595442325903662,
+    0
+   ],
+   "max": [
+    0.87,
+    0.720568749764292,
+    2.408831848152527
+   ],
+   "size": [
+    1.74,
+    3.316,
+    2.409
+   ]
+  }
+ },
+ "casa_carroca_mao": {
+  "family": "exterior",
+  "id": "CASA-EXT-UTN-002",
+  "budget": 520,
+  "bake": 512,
+  "colliders": [
+   {
+    "size": [
+     1.15,
+     0.65,
+     1.3
+    ],
+    "pos": [
+     0,
+     0.35,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     0,
+     0.62,
+     0
+    ],
+    "dir": "+Y"
+   },
+   {
+    "name": "ground-contact",
+    "pos": [
+     0,
+     0,
+     -0.62
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Carroca de mao (carrinho) com carga de feno; individual utilizavel (transporte).",
+  "interactive": true,
+  "bbox_sculta": {
+   "min": [
+    -0.58,
+    -0.8530088464923127,
+    -0.024999999999999994
+   ],
+   "max": [
+    0.58,
+    0.97,
+    0.8800000000000001
+   ],
+   "size": [
+    1.16,
+    1.823,
+    0.905
+   ]
+  }
+ },
+ "casa_pedras_caminho": {
+  "family": "exterior",
+  "id": "CASA-EXT-UTN-001",
+  "budget": 200,
+  "bake": 256,
+  "colliders": [
+   {
+    "size": [
+     0.9,
+     0.07,
+     1.6
+    ],
+    "pos": [
+     0,
+     0.035,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "ground-contact",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Pedras de caminho (stepping stones): 3 pedras planas ligando porta a rua.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.5507016386514907,
+    -0.8151384809639066,
+    0
+   ],
+   "max": [
+    0.48000000000000004,
+    0.9348346360241507,
+    0.07
+   ],
+   "size": [
+    1.031,
+    1.75,
+    0.07
+   ]
+  }
+ },
+ "dress_simbolo_cura_pilao": {
+  "family": "dressing",
+  "id": "EST-DRE-CUR-002",
+  "budget": 400,
+  "bake": 256,
+  "colliders": [],
+  "sockets": [
+   {
+    "name": "prop-mount",
+    "pos": [
+     0,
+     0.4,
+     -0.05
+    ],
+    "dir": "-Z"
+   }
+  ],
+  "desc": "Simbolo da casa de cura VARIANTE pilao-e-soquete (almofariz entalhado); alternativa ao placeholder folha \u2014 escolha do proprietario.",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -0.45999999999999996,
+    -0.26,
+    -0.06
+   ],
+   "max": [
+    0.45999999999999996,
+    0.07041723995344629,
+    0.86
+   ],
+   "size": [
+    0.92,
+    0.33,
+    0.92
+   ]
+  }
+ },
+ "tenda_conica": {
+  "family": "dressing",
+  "id": "EST-TEN-EST-002",
+  "budget": 950,
+  "bake": 1024,
+  "colliders": [
+   {
+    "size": [
+     2.6,
+     2.3,
+     2.6
+    ],
+    "pos": [
+     0,
+     1.15,
+     0
+    ]
+   }
+  ],
+  "sockets": [
+   {
+    "name": "door-frame",
+    "pos": [
+     0,
+     0,
+     -1.5
+    ],
+    "dir": "-Z"
+   },
+   {
+    "name": "ground-contact",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "dir": "-Y"
+   }
+  ],
+  "desc": "Tenda conica (variante de estilo): cone de lona com faixa listrada, anel de fumaca, cordas e estacas; entrada com aba (frente -Y).",
+  "interactive": false,
+  "bbox_sculta": {
+   "min": [
+    -2.397450981019638,
+    -2.397450981019638,
+    -0.04915173321036703
+   ],
+   "max": [
+    2.397450981019638,
+    2.397450981019638,
+    2.77
+   ],
+   "size": [
+    4.795,
+    4.795,
+    2.819
+   ]
+  }
+ }
+}

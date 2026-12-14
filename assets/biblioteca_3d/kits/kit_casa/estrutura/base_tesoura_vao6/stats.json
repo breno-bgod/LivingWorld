@@ -1,0 +1,46 @@
+{
+ "piece": "base_tesoura_vao6",
+ "id": "CASA-EST-VIG-002",
+ "family": "estrutura",
+ "tris": 128,
+ "tris_raw": 128,
+ "decimated": false,
+ "budget": 600,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_corte": 56,
+  "madeira_viga": 72
+ },
+ "dims_m": [
+  0.22,
+  6.503,
+  2.459
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.0,
+  "ao": 8.0,
+  "diffuse": 3.2,
+  "emit_normal": 0.6,
+  "emit_rough": 0.8
+ },
+ "high_tris": 128,
+ "glb_bytes": 756944,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-CORTE",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 16.4,
+ "groups": [
+  "madeira_corte",
+  "madeira_viga"
+ ]
+}

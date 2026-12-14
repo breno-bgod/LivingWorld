@@ -1,0 +1,53 @@
+{
+ "piece": "base_parede_porta_tabuas",
+ "id": "CASA-EST-PAR-004",
+ "family": "estrutura",
+ "tris": 172,
+ "tris_raw": 172,
+ "decimated": false,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 76,
+  "pedra": 12,
+  "madeira_tabua": 84
+ },
+ "dims_m": [
+  2.02,
+  0.23,
+  2.6
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.7,
+  "ao": 14.1,
+  "diffuse": 5.4,
+  "emit_normal": 0.7,
+  "emit_rough": 0.8
+ },
+ "high_tris": 172,
+ "glb_bytes": 1004236,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 29.9,
+ "groups": [
+  "madeira_viga",
+  "pedra",
+  "madeira_tabua"
+ ]
+}

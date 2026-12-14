@@ -1,0 +1,46 @@
+{
+ "piece": "base_fundacao_alta_canto",
+ "id": "CASA-EST-FUN-005",
+ "family": "estrutura",
+ "tris": 116,
+ "tris_raw": 116,
+ "decimated": false,
+ "budget": 250,
+ "within_budget": true,
+ "group_tris": {
+  "pedra": 104,
+  "pedra_clara": 12
+ },
+ "dims_m": [
+  0.555,
+  0.555,
+  0.82
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.6,
+  "ao": 14.1,
+  "diffuse": 5.6,
+  "emit_normal": 0.9,
+  "emit_rough": 1.2
+ },
+ "high_tris": 156,
+ "glb_bytes": 493864,
+ "occlusion": [
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 45.8,
+ "groups": [
+  "pedra",
+  "pedra_clara"
+ ]
+}

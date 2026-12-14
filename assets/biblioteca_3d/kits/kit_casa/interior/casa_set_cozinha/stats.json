@@ -1,0 +1,95 @@
+{
+ "piece": "casa_set_cozinha",
+ "id": "CASA-COZ-SET-001",
+ "family": "interior",
+ "tris": 964,
+ "tris_raw": 964,
+ "decimated": false,
+ "budget": 2200,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 84,
+  "madeira_viga": 192,
+  "ferro": 100,
+  "pedra": 24,
+  "carvao": 12,
+  "brasa": 12,
+  "pedra_clara": 12,
+  "casca": 84,
+  "ceramica": 444
+ },
+ "dims_m": [
+  3.3,
+  2.31,
+  2.002
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 12.6,
+  "ao": 51.7,
+  "diffuse": 19.6,
+  "emit_normal": 3.1,
+  "emit_rough": 3.1
+ },
+ "high_tris": 1004,
+ "glb_bytes": 3730512,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_CARVAO",
+   true,
+   true
+  ],
+  [
+   "MAT_BRASA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ],
+  [
+   "MAT_CERAMICA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 98.7,
+ "groups": [
+  "madeira_tabua",
+  "madeira_viga",
+  "ferro",
+  "pedra",
+  "carvao",
+  "brasa",
+  "pedra_clara",
+  "casca",
+  "ceramica"
+ ]
+}

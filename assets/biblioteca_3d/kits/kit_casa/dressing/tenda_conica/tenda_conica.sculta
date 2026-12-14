@@ -1,0 +1,17 @@
+# tenda_conica (EST-TEN-EST-002) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Tenda conica (variante de estilo): cone de lona com faixa listrada, anel de fumaca, cordas e estacas; entrada com aba (frente -Y).
+cone = cone(1.55, 0.12, 2.3, segs=10) | move(0,0,1.15) | mat("tecido", color=(0.84,0.77,0.63), roughness=0.95) | unwrap()
+faixa = cone(1.56, 1.35, 0.35, segs=10) | move(0,0,0.18) | mat("tecido_listrado", color=(0.8,0.55,0.42), roughness=0.95) | unwrap()
+aba = extrude2d([(-0.42,0),(0.42,0),(0,1.15)], z0=0, z1=0.03) | rot(90,0,0) | rot(0,0,90) | rot(0,0,12) | move(0,-1.42,0) | mat("tecido", color=(0.84,0.77,0.63), roughness=0.95) | unwrap()
+mastro = cyl(0.03, 2.7, segs=8, axis=z, at=(0,0,1.35)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+topo = sphere(0.05, segs=8) | move(0,0,2.72) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+anel_fumaca = cyl(0.16, 0.06, segs=10, axis=z, at=(0,0,2.42)) | mat("couro", color=(0.5,0.32,0.18), roughness=0.8) | unwrap()
+corda1 = cyl(0.008, 1.6, segs=6, axis=y) | rot(48,0,0) | move(0,-1.85,0.55) | mat("couro", color=(0.5,0.32,0.18), roughness=0.8) | unwrap()
+corda2 = cyl(0.008, 1.6, segs=6, axis=y) | rot(-48,0,0) | move(0,1.85,0.55) | mat("couro", color=(0.5,0.32,0.18), roughness=0.8) | unwrap()
+corda3 = cyl(0.008, 1.6, segs=6, axis=y) | rot(0,48,0) | move(1.85,0,0.55) | mat("couro", color=(0.5,0.32,0.18), roughness=0.8) | unwrap()
+corda4 = cyl(0.008, 1.6, segs=6, axis=y) | rot(0,-48,0) | move(-1.85,0,0.55) | mat("couro", color=(0.5,0.32,0.18), roughness=0.8) | unwrap()
+estaca1 = cone(0.03, 0.005, 0.25) | rot(160,0,0) | move(0,-2.35,0.08) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+estaca2 = cone(0.03, 0.005, 0.25) | rot(-160,0,0) | move(0,2.35,0.08) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+estaca3 = cone(0.03, 0.005, 0.25) | rot(0,160,0) | move(2.35,0,0.08) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+estaca4 = cone(0.03, 0.005, 0.25) | rot(0,-160,0) | move(-2.35,0,0.08) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()

@@ -1,0 +1,6 @@
+# prop_pocao (CASA-UTN-002) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Frasco de pocao verde luminoso (utilizavel).
+frasco = revolve([(0.01,0),(0.055,0.0),(0.07,0.05),(0.05,0.12),(0.025,0.15),(0.03,0.18)], segs=8) | mat("vidro_pocao", color=(0.35,0.75,0.45), roughness=0.35, emissive=(0.25,0.8,0.4)) | unwrap()
+rolha = cyl(0.02, 0.035, segs=8, axis=z, at=(0,0,0.19)) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()
+anel = torus(0.032, 0.006, segs=8) | move(0,0,0.155) | mat("couro", color=(0.5,0.32,0.18), roughness=0.8) | unwrap()

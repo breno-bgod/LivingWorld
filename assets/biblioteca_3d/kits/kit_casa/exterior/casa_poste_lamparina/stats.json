@@ -1,0 +1,46 @@
+{
+ "piece": "casa_poste_lamparina",
+ "id": "CASA-EXT-ILU-001",
+ "family": "exterior",
+ "tris": 392,
+ "tris_raw": 392,
+ "decimated": false,
+ "budget": 400,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 380,
+  "vidro_luz": 12
+ },
+ "dims_m": [
+  0.26,
+  0.664,
+  2.6
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.4,
+  "ao": 1.0,
+  "diffuse": 0.4,
+  "emit_normal": 0.1,
+  "emit_rough": 0.1
+ },
+ "high_tris": 663,
+ "glb_bytes": 151204,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_VIDRO-LUZ",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 2.9,
+ "groups": [
+  "ferro",
+  "vidro_luz"
+ ]
+}

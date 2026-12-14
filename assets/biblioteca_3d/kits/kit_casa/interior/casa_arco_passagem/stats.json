@@ -1,0 +1,53 @@
+{
+ "piece": "casa_arco_passagem",
+ "id": "CASA-ABE-ARC-001",
+ "family": "interior",
+ "tris": 156,
+ "tris_raw": 156,
+ "decimated": false,
+ "budget": 500,
+ "within_budget": true,
+ "group_tris": {
+  "pedra": 84,
+  "pedra_clara": 48,
+  "pedra_grande": 24
+ },
+ "dims_m": [
+  1.9,
+  0.3,
+  2.92
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.8,
+  "ao": 11.3,
+  "diffuse": 4.3,
+  "emit_normal": 0.8,
+  "emit_rough": 0.7
+ },
+ "high_tris": 156,
+ "glb_bytes": 666008,
+ "occlusion": [
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-GRANDE",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 22.5,
+ "groups": [
+  "pedra",
+  "pedra_clara",
+  "pedra_grande"
+ ]
+}

@@ -1,0 +1,11 @@
+# base_chamine_pedra (CASA-TEL-CHA-002) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Chamine de pedra grande com saia de ferro; assenta sobre a agua/cumeeira (origem na base da pilha).
+pilha = box(0.7, 0.7, 1.3, at=(0,0,0.65)) | mat("pedra_grande", color=(0.52,0.48,0.42), roughness=0.92) | unwrap()
+bloco1 = box(0.3, 0.04, 0.26, at=(-0.15,-0.36,0.3)) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()
+bloco2 = box(0.3, 0.04, 0.26, at=(0.16,-0.36,0.8)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+bloco3 = box(0.04, 0.3, 0.26, at=(0.36,0.1,0.55)) | mat("pedra_clara", color=(0.7,0.66,0.57), roughness=0.92) | unwrap()
+saia = box(0.92, 0.92, 0.06, at=(0,0,0.03)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+tampa = box(0.82, 0.82, 0.1, at=(0,0,1.35)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+boca = box(0.36, 0.36, 0.06, at=(0,0,1.38)) | mat("carvao", color=(0.16,0.16,0.18), roughness=0.6) | unwrap()
+cinta = box(0.72, 0.72, 0.05, at=(0,0,0.95)) | mat("argamassa", color=(0.3,0.26,0.21), roughness=0.95) | unwrap()

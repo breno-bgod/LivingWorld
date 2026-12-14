@@ -1,0 +1,67 @@
+{
+ "piece": "base_telhado_agua_velha",
+ "id": "CASA-TEL-EST-001",
+ "family": "estrutura",
+ "tris": 584,
+ "tris_raw": 584,
+ "decimated": false,
+ "budget": 750,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 24,
+  "telha_velha": 48,
+  "telha_velha_tint": 60,
+  "musgo": 440,
+  "madeira_viga": 12
+ },
+ "dims_m": [
+  2.0,
+  2.436,
+  1.824
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 17.2,
+  "ao": 70.8,
+  "diffuse": 28.1,
+  "emit_normal": 4.0,
+  "emit_rough": 3.7
+ },
+ "high_tris": 658,
+ "glb_bytes": 3153172,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA-VELHA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA-VELHA-TINT",
+   true,
+   true
+  ],
+  [
+   "MAT_MUSGO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 133.9,
+ "groups": [
+  "madeira_tabua",
+  "telha_velha",
+  "telha_velha_tint",
+  "musgo",
+  "madeira_viga"
+ ]
+}

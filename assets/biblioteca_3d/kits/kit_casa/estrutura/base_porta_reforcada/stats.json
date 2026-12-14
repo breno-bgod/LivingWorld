@@ -1,0 +1,53 @@
+{
+ "piece": "base_porta_reforcada",
+ "id": "CASA-ABE-POR-002",
+ "family": "estrutura",
+ "tris": 528,
+ "tris_raw": 528,
+ "decimated": false,
+ "budget": 550,
+ "within_budget": true,
+ "group_tris": {
+  "ferro": 456,
+  "madeira_viga": 12,
+  "madeira_tabua": 60
+ },
+ "dims_m": [
+  0.96,
+  0.106,
+  2.0
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 2.8,
+  "ao": 11.9,
+  "diffuse": 4.8,
+  "emit_normal": 0.7,
+  "emit_rough": 0.7
+ },
+ "high_tris": 648,
+ "glb_bytes": 1072500,
+ "occlusion": [
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 22.8,
+ "groups": [
+  "ferro",
+  "madeira_viga",
+  "madeira_tabua"
+ ]
+}

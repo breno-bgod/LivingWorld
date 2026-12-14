@@ -1,0 +1,67 @@
+{
+ "piece": "casa_cama_casal",
+ "id": "CASA-QTO-MOB-002",
+ "family": "interior",
+ "tris": 276,
+ "tris_raw": 276,
+ "decimated": false,
+ "budget": 700,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 24,
+  "madeira_viga": 84,
+  "tecido_azul": 24,
+  "tecido_vermelho": 12,
+  "tecido": 132
+ },
+ "dims_m": [
+  1.64,
+  2.04,
+  1.08
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.1,
+  "ao": 11.9,
+  "diffuse": 5.1,
+  "emit_normal": 0.8,
+  "emit_rough": 0.7
+ },
+ "high_tris": 276,
+ "glb_bytes": 1228428,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO-AZUL",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO-VERMELHO",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 27.7,
+ "groups": [
+  "madeira_tabua",
+  "madeira_viga",
+  "tecido_azul",
+  "tecido_vermelho",
+  "tecido"
+ ]
+}

@@ -1,0 +1,74 @@
+{
+ "piece": "base_dormer_escura",
+ "id": "CASA-TEL-DOR-002",
+ "family": "estrutura",
+ "tris": 316,
+ "tris_raw": 316,
+ "decimated": false,
+ "budget": 700,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_tabua": 112,
+  "madeira_viga": 48,
+  "telha_escura": 72,
+  "telha_escura_tint": 48,
+  "ferro": 24,
+  "vidro_luz": 12
+ },
+ "dims_m": [
+  1.293,
+  1.55,
+  1.292
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 28.6,
+  "ao": 67.4,
+  "diffuse": 28.3,
+  "emit_normal": 5.9,
+  "emit_rough": 4.9
+ },
+ "high_tris": 316,
+ "glb_bytes": 3123652,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA-ESCURA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA-ESCURA-TINT",
+   true,
+   true
+  ],
+  [
+   "MAT_FERRO",
+   true,
+   true
+  ],
+  [
+   "MAT_VIDRO-LUZ",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 157.9,
+ "groups": [
+  "madeira_tabua",
+  "madeira_viga",
+  "telha_escura",
+  "telha_escura_tint",
+  "ferro",
+  "vidro_luz"
+ ]
+}

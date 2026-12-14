@@ -1,0 +1,16 @@
+# casa_set_barris (CASA-COZ-SET-002) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Canto de barris agrupado: 2 barris com aros de ferro e um caixote; prop-mount no topo dos barris.
+barril0 = cyl(0.28, 0.85, segs=10, axis=z, at=(-0.32,0,0.425)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+barril0_topo = cyl(0.24, 0.03, segs=12, axis=z, at=(-0.32,0,0.86)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+barril0_aro0 = cyl(0.285, 0.035, segs=12, axis=z, at=(-0.32,0,0.15)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+barril0_aro1 = cyl(0.285, 0.035, segs=12, axis=z, at=(-0.32,0,0.45)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+barril0_aro2 = cyl(0.285, 0.035, segs=12, axis=z, at=(-0.32,0,0.75)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+barril1 = cyl(0.28, 0.85, segs=10, axis=z, at=(0.32,0.05,0.425)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+barril1_topo = cyl(0.24, 0.03, segs=12, axis=z, at=(0.32,0.05,0.86)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+barril1_aro0 = cyl(0.285, 0.035, segs=12, axis=z, at=(0.32,0.05,0.15)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+barril1_aro1 = cyl(0.285, 0.035, segs=12, axis=z, at=(0.32,0.05,0.45)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+barril1_aro2 = cyl(0.285, 0.035, segs=12, axis=z, at=(0.32,0.05,0.75)) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+caixote = box(0.55, 0.55, 0.55, at=(0.05,0.55,0.275)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+caixote_r1 = box(0.57, 0.08, 0.08, at=(0.05,0.55,0.52)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+caixote_r2 = box(0.57, 0.08, 0.08, at=(0.05,0.55,0.06)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()

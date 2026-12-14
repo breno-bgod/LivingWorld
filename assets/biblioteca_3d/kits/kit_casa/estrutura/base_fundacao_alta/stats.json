@@ -1,0 +1,46 @@
+{
+ "piece": "base_fundacao_alta",
+ "id": "CASA-EST-FUN-004",
+ "family": "estrutura",
+ "tris": 140,
+ "tris_raw": 140,
+ "decimated": false,
+ "budget": 350,
+ "within_budget": true,
+ "group_tris": {
+  "pedra_clara": 72,
+  "pedra": 68
+ },
+ "dims_m": [
+  2.06,
+  0.57,
+  0.8
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.1,
+  "ao": 13.1,
+  "diffuse": 5.8,
+  "emit_normal": 0.9,
+  "emit_rough": 1.0
+ },
+ "high_tris": 140,
+ "glb_bytes": 631852,
+ "occlusion": [
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 30.4,
+ "groups": [
+  "pedra_clara",
+  "pedra"
+ ]
+}

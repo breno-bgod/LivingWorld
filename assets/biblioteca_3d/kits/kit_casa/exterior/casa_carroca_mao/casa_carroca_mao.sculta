@@ -1,0 +1,14 @@
+# casa_carroca_mao (CASA-EXT-UTN-002) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Carroca de mao (carrinho) com carga de feno; individual utilizavel (transporte).
+cuba = box(1.1, 0.62, 0.32, at=(0,0,0.42)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+cuba_borda = box(1.16, 0.68, 0.05, at=(0,0,0.6)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+roda = torus(0.21, 0.035, segs=10) | rot(0,90,0) | move(0,-0.62,0.22) | mat("ferro", color=(0.18,0.18,0.2), roughness=0.55, metallic=0.7) | unwrap()
+eixo = cyl(0.03, 0.3, segs=8, axis=x, at=(0,-0.62,0.22)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+garfo1 = box(0.05, 0.5, 0.08, at=(-0.18,-0.4,0.3)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+garfo2 = box(0.05, 0.5, 0.08, at=(0.18,-0.4,0.3)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+pe1 = box(0.05, 0.05, 0.3, at=(-0.45,0.45,0.15)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+pe2 = box(0.05, 0.05, 0.3, at=(0.45,0.45,0.15)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+cabo1 = box(0.04, 0.7, 0.05, at=(-0.45,0.62,0.42)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+cabo2 = box(0.04, 0.7, 0.05, at=(0.45,0.62,0.42)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+carga = box(0.4, 0.4, 0.4, at=(0,0,0.68)) | bevel(all, 0.15200000000000002) | mat("feno", color=(0.72,0.58,0.28), roughness=0.95) | unwrap()

@@ -255,3 +255,12 @@ Capturas 45° por composição + close-ups de junção: canto de parede, entrama
 4. **Fachada +Z × −Z** e tinta regional sobre o kit.
 5. **Contorno em arquitetura dura:** testar no piloto (desligado por padrão desde o A4.1 por causa das copas; arquitetura é o caso favorável).
 6. **Pedra lavrada × pedra grande:** a lavrada fica como variante rica/urbana; a grande é a pedra medieval padrão do piloto.
+
+### Resolução provisória na A7 (2026-12-13) — aguardando julgamento
+
+1. **Símbolo da cura:** folha (A6) + pilão-e-soquete (`dress_simbolo_cura_pilao`, A7) produzidos; proprietário escolhe.
+2. **Materiais regionais:** tabela provisória em `kit-casa.md` §9.4 (reversível).
+3. **Tenda:** cumeeira (A6) + cônica (`tenda_conica`, A7); proprietário escolhe.
+4. **Fachada:** frente = lado da porta (+Z local, socket `door-frame`); tinta regional substituída por receita/material por região.
+5. **Contorno:** testado em captura na A7 (sobrado com/sem contorno); padrão desligado salvo leitura limpa — evidência no relatório A7.
+6. **Pedra:** grande rústica = padrão; lavrada = variante rica.

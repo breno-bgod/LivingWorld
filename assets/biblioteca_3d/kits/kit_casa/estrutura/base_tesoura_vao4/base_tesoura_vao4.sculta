@@ -1,0 +1,11 @@
+# base_tesoura_vao4 (CASA-EST-VIG-001) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Tesoura de cobertura vao 4 m: linha, pernas a 35 graus, pendural e escoras; apoia no wall-top sob as aguas.
+linha = box(0.16, 4.04, 0.2, at=(0,0,0.1)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+pernae = box(0.14, 2.808, 0.18) | rot(-35,0,0) | move(0,-1.050,0.880) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+cavilhae = cyl(0.02, 0.22, segs=8, axis=x, at=(0,-1.9,0.12)) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()
+pernad = box(0.14, 2.808, 0.18) | rot(35,0,0) | move(0,1.050,0.880) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+cavilhad = cyl(0.02, 0.22, segs=8, axis=x, at=(0,1.9,0.12)) | mat("madeira_corte", color=(0.78,0.62,0.4), roughness=0.85) | unwrap()
+pendural = box(0.14, 0.14, 1.4, at=(0,0,0.9)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+escorae = box(0.1, 1.540, 0.12) | rot(42,0,0) | move(0,-0.840,0.788) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+escorad = box(0.1, 1.540, 0.12) | rot(-42,0,0) | move(0,0.840,0.788) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()

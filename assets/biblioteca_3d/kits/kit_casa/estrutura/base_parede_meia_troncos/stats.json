@@ -1,0 +1,53 @@
+{
+ "piece": "base_parede_meia_troncos",
+ "id": "CASA-EST-PAR-001",
+ "family": "estrutura",
+ "tris": 276,
+ "tris_raw": 276,
+ "decimated": false,
+ "budget": 350,
+ "within_budget": true,
+ "group_tris": {
+  "pedra": 12,
+  "casca": 252,
+  "madeira_viga": 12
+ },
+ "dims_m": [
+  1.02,
+  0.21,
+  2.6
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.1,
+  "ao": 13.8,
+  "diffuse": 6.0,
+  "emit_normal": 1.0,
+  "emit_rough": 0.8
+ },
+ "high_tris": 276,
+ "glb_bytes": 882188,
+ "occlusion": [
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_CASCA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 27.8,
+ "groups": [
+  "pedra",
+  "casca",
+  "madeira_viga"
+ ]
+}

@@ -1,0 +1,7 @@
+# base_cumeeira_palha_velha (CASA-TEL-EST-012) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Cumeeira de palha envelhecida com musgo; fecha telhados de palha ART-04.
+rolo = cyl(0.12, 2.0, segs=10, axis=x, at=(0,0,0.1)) | mat("palha_velha", color=(0.62,0.54,0.36), roughness=0.98) | unwrap()
+saia1 = box(2.0, 0.3, 0.04, at=(0,-0.15,0.02)) | mat("palha_velha_tint", color=(0.55,0.48,0.33), roughness=0.98) | unwrap()
+saia2 = box(2.0, 0.3, 0.04, at=(0,0.15,0.02)) | mat("palha_velha_tint", color=(0.55,0.48,0.33), roughness=0.98) | unwrap()
+musgo0 = sphere(0.11, segs=5) | scale(1.4,1.0,0.35) | move(0.4,0.02,0.16) | mat("musgo", color=(0.32,0.48,0.24), roughness=0.98) | unwrap()

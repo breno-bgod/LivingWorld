@@ -1,0 +1,12 @@
+# casa_tapete_azul (CASA-QTO-DEC-002) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Tapete tecido azul com bordas vermelhas (decoracao de chao, sem colisor).
+base = box(1.6, 2.4, 0.02, at=(0,0,0.01)) | mat("tecido_azul", color=(0.3,0.38,0.55), roughness=0.95) | unwrap()
+borda_n = box(1.6, 0.1, 0.022, at=(0,-1.15,0.011)) | mat("tecido_vermelho", color=(0.62,0.25,0.2), roughness=0.95) | unwrap()
+borda_s = box(1.6, 0.1, 0.022, at=(0,1.15,0.011)) | mat("tecido_vermelho", color=(0.62,0.25,0.2), roughness=0.95) | unwrap()
+borda_e = box(0.1, 2.2, 0.022, at=(-0.75,0,0.011)) | mat("tecido_vermelho", color=(0.62,0.25,0.2), roughness=0.95) | unwrap()
+borda_d = box(0.1, 2.2, 0.022, at=(0.75,0,0.011)) | mat("tecido_vermelho", color=(0.62,0.25,0.2), roughness=0.95) | unwrap()
+centro = box(0.55, 0.55, 0.022, at=(0,0,0.011)) | mat("tecido_vermelho", color=(0.62,0.25,0.2), roughness=0.95) | unwrap()
+centro2 = box(0.3, 0.3, 0.023, at=(0,0,0.0115)) | mat("tecido_azul", color=(0.3,0.38,0.55), roughness=0.95) | unwrap()
+franja1 = box(1.5, 0.06, 0.008, at=(0,-1.26,0.004)) | mat("tecido", color=(0.84,0.77,0.63), roughness=0.95) | unwrap()
+franja2 = box(1.5, 0.06, 0.008, at=(0,1.26,0.004)) | mat("tecido", color=(0.84,0.77,0.63), roughness=0.95) | unwrap()

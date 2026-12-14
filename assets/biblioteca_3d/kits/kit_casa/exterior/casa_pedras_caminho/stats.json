@@ -1,0 +1,46 @@
+{
+ "piece": "casa_pedras_caminho",
+ "id": "CASA-EXT-UTN-001",
+ "family": "exterior",
+ "tris": 96,
+ "tris_raw": 96,
+ "decimated": false,
+ "budget": 200,
+ "within_budget": true,
+ "group_tris": {
+  "pedra": 64,
+  "pedra_clara": 32
+ },
+ "dims_m": [
+  1.031,
+  1.75,
+  0.07
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.5,
+  "ao": 2.0,
+  "diffuse": 0.8,
+  "emit_normal": 0.2,
+  "emit_rough": 0.1
+ },
+ "high_tris": 96,
+ "glb_bytes": 184740,
+ "occlusion": [
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA-CLARA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 17.9,
+ "groups": [
+  "pedra",
+  "pedra_clara"
+ ]
+}

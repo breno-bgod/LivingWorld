@@ -1,0 +1,67 @@
+{
+ "piece": "casa_varanda",
+ "id": "CASA-EXT-DEC-002",
+ "family": "exterior",
+ "tris": 224,
+ "tris_raw": 224,
+ "decimated": false,
+ "budget": 600,
+ "within_budget": true,
+ "group_tris": {
+  "madeira_viga": 128,
+  "pedra": 36,
+  "madeira_tabua": 12,
+  "telha": 36,
+  "telha_tint": 12
+ },
+ "dims_m": [
+  2.3,
+  1.632,
+  2.758
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.3,
+  "ao": 12.7,
+  "diffuse": 5.5,
+  "emit_normal": 0.9,
+  "emit_rough": 0.8
+ },
+ "high_tris": 224,
+ "glb_bytes": 901740,
+ "occlusion": [
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_PEDRA",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-TABUA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA-TINT",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 31.1,
+ "groups": [
+  "madeira_viga",
+  "pedra",
+  "madeira_tabua",
+  "telha",
+  "telha_tint"
+ ]
+}

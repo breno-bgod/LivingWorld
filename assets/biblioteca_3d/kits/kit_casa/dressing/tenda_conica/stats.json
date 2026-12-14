@@ -1,0 +1,60 @@
+{
+ "piece": "tenda_conica",
+ "id": "EST-TEN-EST-002",
+ "family": "dressing",
+ "tris": 896,
+ "tris_raw": 896,
+ "decimated": false,
+ "budget": 950,
+ "within_budget": true,
+ "group_tris": {
+  "tecido": 44,
+  "couro": 116,
+  "madeira_viga": 700,
+  "tecido_listrado": 36
+ },
+ "dims_m": [
+  4.795,
+  4.795,
+  2.819
+ ],
+ "bake_size": 1024,
+ "bake_times_s": {
+  "normal": 9.4,
+  "ao": 41.9,
+  "diffuse": 16.6,
+  "emit_normal": 3.0,
+  "emit_rough": 2.9
+ },
+ "high_tris": 1002,
+ "glb_bytes": 3939816,
+ "occlusion": [
+  [
+   "MAT_TECIDO",
+   true,
+   true
+  ],
+  [
+   "MAT_COURO",
+   true,
+   true
+  ],
+  [
+   "MAT_MADEIRA-VIGA",
+   true,
+   true
+  ],
+  [
+   "MAT_TECIDO-LISTRADO",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 83.4,
+ "groups": [
+  "tecido",
+  "couro",
+  "madeira_viga",
+  "tecido_listrado"
+ ]
+}

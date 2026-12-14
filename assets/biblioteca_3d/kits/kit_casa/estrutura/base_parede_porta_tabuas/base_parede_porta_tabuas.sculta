@@ -1,0 +1,16 @@
+# base_parede_porta_tabuas (CASA-EST-PAR-004) — fonte parametrica Sculta (Olime Road A7, Kit Casa)
+# Pipeline: Sculta -> Blender (bake normal/AO) -> GLB + injecao de oclusao. Z-up; frente -Y local.
+# Parede de tabuas com vao de porta 0,9x2,0 (familia floresta); completa o par porta/janela das tabuas.
+nucleo = box(2.02, 0.08, 2.6, at=(0,0.05,1.3)) | cut(box(0.9,0.3,2.0, at=(0,0,1.0))) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+rodape = box(2.02, 0.2, 0.25, at=(0,0,0.125)) | mat("pedra", color=(0.6,0.56,0.48), roughness=0.92) | unwrap()
+tabua0 = box(0.27, 0.05, 2.6, at=(-0.87,-0.055,1.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua1 = box(0.27, 0.05, 2.6, at=(-0.58,-0.055,1.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua5 = box(0.27, 0.05, 2.6, at=(0.58,-0.055,1.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua6 = box(0.27, 0.05, 2.6, at=(0.87,-0.055,1.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+travessa2 = box(2.02, 0.06, 0.18, at=(0,-0.1,2.05)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+tabua2a = box(0.27, 0.05, 0.6, at=(-0.29,-0.055,2.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua3a = box(0.27, 0.05, 0.6, at=(0.0,-0.055,2.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+tabua4a = box(0.27, 0.05, 0.6, at=(0.29,-0.055,2.3)) | mat("madeira_tabua", color=(0.47,0.29,0.15), roughness=0.85) | unwrap()
+verga = box(1.1, 0.16, 0.14, at=(0,-0.04,2.07)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+ombreira_e = box(0.12, 0.16, 2.0, at=(-0.51,-0.04,1.0)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()
+ombreira_d = box(0.12, 0.16, 2.0, at=(0.51,-0.04,1.0)) | mat("madeira_viga", color=(0.42,0.26,0.13), roughness=0.82) | unwrap()

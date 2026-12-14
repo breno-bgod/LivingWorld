@@ -1,0 +1,53 @@
+{
+ "piece": "base_cumeeira_velha",
+ "id": "CASA-TEL-EST-011",
+ "family": "estrutura",
+ "tris": 280,
+ "tris_raw": 280,
+ "decimated": false,
+ "budget": 420,
+ "within_budget": true,
+ "group_tris": {
+  "musgo": 220,
+  "telha_velha": 36,
+  "telha_velha_tint": 24
+ },
+ "dims_m": [
+  2.0,
+  0.58,
+  0.22
+ ],
+ "bake_size": 512,
+ "bake_times_s": {
+  "normal": 3.6,
+  "ao": 15.7,
+  "diffuse": 5.3,
+  "emit_normal": 0.8,
+  "emit_rough": 0.9
+ },
+ "high_tris": 280,
+ "glb_bytes": 639624,
+ "occlusion": [
+  [
+   "MAT_MUSGO",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA-VELHA",
+   true,
+   true
+  ],
+  [
+   "MAT_TELHA-VELHA-TINT",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 27.8,
+ "groups": [
+  "musgo",
+  "telha_velha",
+  "telha_velha_tint"
+ ]
+}

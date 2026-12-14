@@ -1,0 +1,46 @@
+{
+ "piece": "prop_tigela",
+ "id": "CASA-UTN-004",
+ "family": "interior",
+ "tris": 140,
+ "tris_raw": 140,
+ "decimated": false,
+ "budget": 200,
+ "within_budget": true,
+ "group_tris": {
+  "pao": 44,
+  "ceramica": 96
+ },
+ "dims_m": [
+  0.21,
+  0.21,
+  0.07
+ ],
+ "bake_size": 256,
+ "bake_times_s": {
+  "normal": 0.7,
+  "ao": 2.8,
+  "diffuse": 1.2,
+  "emit_normal": 0.3,
+  "emit_rough": 0.2
+ },
+ "high_tris": 140,
+ "glb_bytes": 139216,
+ "occlusion": [
+  [
+   "MAT_PAO",
+   true,
+   true
+  ],
+  [
+   "MAT_CERAMICA",
+   true,
+   true
+  ]
+ ],
+ "elapsed_s": 15.7,
+ "groups": [
+  "pao",
+  "ceramica"
+ ]
+}
