@@ -177,6 +177,13 @@ jobs:
           Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/adaptive_simulation.gd 2>&1 | tee /tmp/adaptive.log
           if grep -E 'SCRIPT ERROR|Parse Error|ADAPTIVE TEST FAILED' /tmp/adaptive.log; then exit 1; fi
           grep -F 'ADAPTIVE SIMULATION: 0 failures' /tmp/adaptive.log
+      - name: Settlement coherence tests (A5.1)
+        shell: bash
+        run: |
+          set -o pipefail
+          Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/settlement_smoke.gd 2>&1 | tee /tmp/settlement_smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|TEST FAILED' /tmp/settlement_smoke.log; then exit 1; fi
+          grep -F 'SETTLEMENT_SMOKE: 0 failures' /tmp/settlement_smoke.log
       - name: Smoke test actual scene
         shell: bash
         run: |
