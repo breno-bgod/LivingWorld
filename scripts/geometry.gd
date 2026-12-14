@@ -261,6 +261,7 @@ static func foundation(house: Node3D, ground: float, approach: float, length: fl
 		var base := box(house,Vector3(0,-fill*.5,0),Vector3(size.x,fill,size.y),Color("#777264"))
 		pixel_surface(base,PixelStyle.STONE)
 		base.set_meta("phase",0)
+		base.set_meta("foundation_piece",true)
 	else:
 		var cell := size/3.0
 		for ix in range(3):
@@ -274,10 +275,12 @@ static func foundation(house: Node3D, ground: float, approach: float, length: fl
 				var base := box(house,local+Vector3(0,-depth*.5,0),Vector3(cell.x+.01,depth,cell.y+.01),Color("#777264").darkened(.035*float((ix+iz)%3)))
 				pixel_surface(base,PixelStyle.STONE)
 				base.set_meta("phase",0)
+				base.set_meta("foundation_piece",true)
 	# Keep a single simple collider, independent of the visible retaining blocks.
 	var support := box(house,Vector3(0,-fill*.5,0),Vector3(size.x,fill,size.y),Color("#777264"))
 	support.set_meta("phase",0)
 	support.set_meta("foundation_collision",true)
+	support.set_meta("foundation_piece",true)
 	solid(support)
 	support.hide()
 	house.set_meta("entry_length", length)
@@ -290,6 +293,7 @@ static func foundation(house: Node3D, ground: float, approach: float, length: fl
 		var stair := box(house, Vector3(0,top-y-height*.5,size.y*.5+(i+.5)*depth),Vector3(1.35,height,depth+.02),Color("#847869"))
 		pixel_surface(stair,PixelStyle.STONE.lightened(.08))
 		stair.set_meta("phase", 2)
+		stair.set_meta("foundation_piece",true)
 
 static func show_house_phase(house: Node3D, phase: int) -> void:
 	house.set_meta("phase", phase)

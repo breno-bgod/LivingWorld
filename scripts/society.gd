@@ -47,7 +47,13 @@ var events: Array[String] = []
 var rng = RandomNumberGenerator.new()
 const TrailRoutes = preload("res://scripts/trail_routes.gd")
 const SurfaceSupport = preload("res://scripts/surface_support.gd")
+const Settlement = preload("res://scripts/settlement.gd")
 var walking_routes := TrailRoutes.new()
+# A5.1: plano do assentamento (praça, ruas, lotes, rotas) derivado do
+# terreno; vazio no modo frontier. coherence_report regista a última
+# passagem de coerência (relocações de saves antigos, cercas, árvores).
+var plan: Dictionary = {}
+var coherence_report: Dictionary = {}
 var center := Vector3.ZERO
 var food = 104.0
 var water = 78.0
@@ -92,6 +98,12 @@ func setup(t: Node3D,f: Node3D,p: Vector3,seed_value: int,enable_vat: bool = tru
 	tiger_state=Tiger.initial_state()
 	forest=f
 	center=p
+	# A5.1: o plano vem do world (calculado sobre o terreno gerado, antes
+	# da floresta); sem plano (testes/frontier), calcula aqui se aplicável.
+	plan = terrain.settlement if not terrain.settlement.is_empty() else {}
+	if plan.is_empty() and frontier == null and not terrain.from_zero:
+		plan = Settlement.plan(terrain, Vector2(center.x, center.z), seed_value)
+		terrain.set_settlement(plan)
 	life_seed=seed_value
 	rng.seed=seed_value+162
 	if enable_vat and not pixel_residents and not skinned_residents:
@@ -215,6 +227,14 @@ func kin(a: int,b: int) -> bool:
 	return family.tree.kin(a,b,people)
 
 func build_house(i: int) -> void:
+	# A5.1: lotes do plano — frente para a rua, ligados à praça. O caminho
+	# legado fica como reserva (frontier/sem plano).
+	var lots: Array = plan.get("lots", [])
+	if i < lots.size():
+		var lot: Dictionary = lots[i]
+		var pos: Vector2 = lot.pos
+		add_house_at(Vector3(pos.x, terrain.height(pos.x, pos.y), pos.y), float(lot.yaw))
+		return
 	var lane := i / 2
 	var side := -1.0 if i % 2 == 0 else 1.0
 	var x := center.x + side * (8.5 + (6.5 if lane >= 3 else 0.0))
@@ -247,7 +267,12 @@ func find_initial_house_lot(desired: Vector3,yaw: float,style: int) -> Vector3:
 						break
 				if blocked: continue
 				# Reserve the village service locations before the economy is set up.
-				for offset in [Vector2(0,5.6),Vector2(4.3,4.5),Vector2(-4.7,-4.4),Vector2(0,-17.0)]:
+				var reserved: Array = [Vector2(0,5.6),Vector2(4.3,4.5),Vector2(-4.7,-4.4),Vector2(0,-17.0)]
+				if not plan.is_empty():
+					reserved = []
+					for key in plan.services:
+						reserved.append(Vector2(plan.services[key]) - Vector2(center.x, center.z))
+				for offset in reserved:
 					if Vector2(q.x-center.x,q.z-center.z).distance_to(offset)<4.5: blocked=true
 				if blocked: continue
 				var low: float=terrain.height(q.x,q.z)
@@ -322,6 +347,132 @@ func add_house_at(pos: Vector3, yaw: float = 0.0, style: int = -1, staged: bool 
 	houses.append(house)
 	return house
 
+# --- A5.1: coerência do assentamento ---------------------------------------
+# Roda depois do setup (jogo novo) e depois do restore (save antigo):
+# reloca só casas em posições impossíveis, reconecta frentes às ruas,
+# cerca bordas de penhasco e limpa árvores sobre ruas/praça/lotes.
+# Identidade, metadados e referências (lease/sites) são preservados —
+# a casa é o mesmo nó, só muda de lote.
+func apply_settlement_coherence() -> void:
+	if frontier != null or plan.is_empty():
+		return
+	plan = terrain.settlement
+	# Estações da economia seguem o plano recalculado (restore).
+	var services: Dictionary = plan.get("services", {})
+	if not services.is_empty():
+		var want := Vector2(services.depot)
+		if Vector2(economy.depot_position.x, economy.depot_position.z).distance_to(want) > 0.5:
+			economy.setup(self)
+	var moved: Array = []
+	for pass_number in range(3):
+		var to_move: Array = []
+		for idx in range(houses.size()):
+			var reason := Settlement.house_violation(terrain, houses[idx])
+			if reason != "":
+				to_move.append({"idx": idx, "reason": reason})
+		if pass_number > 0:
+			var refreshed := Settlement.refresh_segments(terrain, plan, houses)
+			for idx in refreshed.spur_bad:
+				if not to_move.any(func(m): return int(m.idx) == int(idx)):
+					to_move.append({"idx": int(idx), "reason": "frente sem caminho"})
+			var reach := Settlement.reachable_fronts(terrain, plan, houses)
+			for idx in reach.unreachable:
+				if not to_move.any(func(m): return int(m.idx) == int(idx)):
+					to_move.append({"idx": int(idx), "reason": "frente inalcançável"})
+		if to_move.is_empty():
+			break
+		for entry in to_move:
+			var idx := int(entry.idx)
+			var lot := _free_lot(houses[idx])
+			if lot.is_empty():
+				continue
+			var from := Vector2(houses[idx].position.x, houses[idx].position.z)
+			_relocate_house(idx, lot)
+			moved.append({"house": idx, "from": from, "to": Vector2(lot.pos), "reason": String(entry.reason)})
+	Settlement.refresh_segments(terrain, plan, houses)
+	var trees_cleared := 0
+	if is_instance_valid(forest):
+		for t in forest.records:
+			if t.state in ["alive", "dead"] and _on_settlement(Vector2(t.x, t.z)):
+				t.state = "decayed"
+				t.death = day
+				trees_cleared += 1
+	var reach_final := Settlement.reachable_fronts(terrain, plan, houses)
+	coherence_report = {
+		"moved": moved,
+		"trees_cleared": trees_cleared,
+		"unreachable": reach_final.unreachable,
+		"fence_metres": float(plan.get("fence_metres", 0.0)),
+	}
+
+func _on_settlement(p: Vector2) -> bool:
+	if terrain.segment_distance(p.x, p.y, ["street", "lane", "spur"]) <= 1.2: return true
+	if terrain.plaza_outside(p.x, p.y) <= 0.5: return true
+	for lot in plan.get("lots", []) + plan.get("reserve_lots", []):
+		var local := (p - Vector2(lot.pos)).rotated(float(lot.yaw))
+		if absf(local.x) <= Settlement.LOT_SIZE.x * 0.5 + 0.6 and absf(local.y) <= Settlement.LOT_SIZE.y * 0.5 + 0.6:
+			return true
+	return false
+
+func _free_lot(moving: Node3D) -> Dictionary:
+	var candidates: Array = []
+	candidates.append_array(plan.get("lots", []))
+	candidates.append_array(plan.get("reserve_lots", []))
+	var origin := Vector2(moving.position.x, moving.position.z)
+	var best: Dictionary = {}
+	var best_dist := INF
+	for lot in candidates:
+		var lp: Vector2 = lot.pos
+		var occupied := false
+		for house in houses:
+			if house == moving: continue
+			if Vector2(house.position.x, house.position.z).distance_to(lp) < 6.5:
+				occupied = true
+				break
+		if occupied: continue
+		if not terrain.lot_viable(Vector3(lp.x, 0, lp.y), float(lot.yaw), Settlement.LOT_SIZE): continue
+		var d := origin.distance_to(lp)
+		if d < best_dist:
+			best_dist = d
+			best = lot
+	return best
+
+func _relocate_house(idx: int, lot: Dictionary) -> void:
+	var house: Node3D = houses[idx]
+	var old_center := Vector2(house.position.x, house.position.z)
+	# Remove o pad do lote antigo (o terreno volta ao relevo natural ali).
+	for i in range(terrain.lot_pads.size() - 1, -1, -1):
+		if Vector2(terrain.lot_pads[i].center).distance_to(old_center) < 0.6:
+			terrain.lot_pads.remove_at(i)
+	var variant := maxi(0, Geo.HOUSE_STYLES.find(house.get_meta("style")))
+	var footprint := Vector2(Geo.HOUSE_WIDTHS[variant], Geo.HOUSE_DEPTHS[variant])
+	var lp: Vector2 = lot.pos
+	var yaw := float(lot.yaw)
+	var pos := Vector3(lp.x, terrain.height(lp.x, lp.y), lp.y)
+	terrain.prepare_lot(pos, yaw, footprint)
+	var grade := plot(pos, yaw, variant)
+	var level := SurfaceSupport.area(terrain, Vector2(pos.x, pos.z), footprint * .5, yaw) + .035
+	pos.y = maxf(grade.level, level)
+	for child in house.get_children():
+		if child is MeshInstance3D and child.get_meta("foundation_piece", false):
+			child.queue_free()
+	house.position = pos
+	house.rotation.y = yaw
+	Geo.foundation(house, grade.low, grade.approach, grade.length, terrain)
+	house.set_meta("grade", grade)
+	Geo.show_house_phase(house, int(house.get_meta("phase", 3)))
+	var defaults: Array[Transform3D] = []
+	for child in house.get_children():
+		if child is MeshInstance3D: defaults.append(child.transform)
+	house.set_meta("intact_transforms", defaults)
+	terrain.rebuild_lot_cells()
+	terrain.lot_dirty = true
+	if not terrain.defer_lot_rebuild: terrain.flush_lots()
+	for p in people:
+		if p.alive and Vector2(p.home.x, p.home.z).distance_to(old_center) < 7.0:
+			p.home = household_spot(house, p.id)
+		walking_routes.forget(p.id)
+
 func retire_resident(p: Dictionary, live: Array) -> void:
 	if p.get("mill_cargo",false):
 		timber += 1
@@ -386,12 +537,25 @@ func daily(new_day: int,rain: float,temp: float) -> void:
 	var reserve := 9 if council.policy=="homes" and houses.any(func(house): return house.get_meta("integrity",100.0)<100.0) else 6
 	if frontier == null and economy.planks>=reserve and houses.size()<14 and sites.is_empty():
 		var i := houses.size()
-		var x := center.x + (-16.0 if i % 2 == 0 else 16.0)
-		var z := center.z - 10.0 + floorf(i/2.0-3.0)*10.0
-		var lot := Vector3(x,terrain.height(x,z),z)
-		var grade := plot(lot,0.0,i%3)
-		if grade.depth < .08 and grade.level-grade.low < .90 and absf(grade.level-grade.approach)<.85 and plot_clear(lot):
-			queue_work(lot,i%3,false,4)
+		# A5.1: crescimento nos lotes de reserva do plano (frente para a rua).
+		var reserves: Array = plan.get("reserve_lots", [])
+		var placed := false
+		for lot in reserves:
+			var lp: Vector2 = lot.pos
+			var lot_pos := Vector3(lp.x, terrain.height(lp.x, lp.y), lp.y)
+			if not plot_clear(lot_pos): continue
+			var lot_grade := plot(lot_pos, float(lot.yaw), i % 3)
+			if lot_grade.depth < .08 and lot_grade.level - lot_grade.low < .90 and absf(lot_grade.level - lot_grade.approach) < .85:
+				queue_work(lot_pos, i % 3, false, 4, float(lot.yaw))
+				placed = true
+				break
+		if not placed:
+			var x := center.x + (-16.0 if i % 2 == 0 else 16.0)
+			var z := center.z - 10.0 + floorf(i/2.0-3.0)*10.0
+			var lot := Vector3(x,terrain.height(x,z),z)
+			var grade := plot(lot,0.0,i%3)
+			if grade.depth < .08 and grade.level-grade.low < .90 and absf(grade.level-grade.approach)<.85 and plot_clear(lot):
+				queue_work(lot,i%3,false,4)
 	if events.size()>80: events=events.slice(-80)
 	sandbox.daily(day)
 	family.daily(self,day)
@@ -445,6 +609,14 @@ func walk_height(x: float,z: float, ground: float, show_tread: bool = false) -> 
 func clear_step(p: Dictionary, q: Vector3) -> bool:
 	var depth: float = terrain.walking_depth(q.x,q.z) if terrain.has_method("walking_depth") else terrain.depth(q.x,q.z)
 	if depth>.35: return false
+	# A5.1: ninguém escala parede de penhasco nem atravessa cerca.
+	var from := Vector2(p.actor.position.x, p.actor.position.z)
+	var to := Vector2(q.x, q.z)
+	var run := from.distance_to(to)
+	if run > .01:
+		var rise := absf(walk_height(q.x, q.z, terrain.height(q.x, q.z)) - p.actor.position.y)
+		if rise / run > .95: return false
+		if terrain.fence_blocks(from, to): return false
 	var actor: Actor = p.actor
 	if actor.is_inside_tree():
 		var y := walk_height(q.x, q.z, terrain.height(q.x, q.z))
@@ -489,6 +661,11 @@ func move(p: Dictionary,target: Vector3,dt: float, stop: float = .85) -> float:
 	if distance<=stop: return 0.
 	var pace := .85 if p.age >= 65 else 1.55
 	if fleeing(p): pace *= 1.85
+	# A5.1: declive desacelera (subida mais que descida); nas ruas do plano
+	# (<=0,20) o efeito é pequeno, fora delas o NPC prefere a rota suave.
+	var ahead := a.position + (v / distance) * 1.2
+	var grade: float = (terrain.height(ahead.x, ahead.z) - terrain.height(a.position.x, a.position.z)) / 1.2
+	pace *= clampf(1.0 - maxf(0.0, grade - 0.12) * 1.5 - maxf(0.0, -grade - 0.30) * 0.7, 0.45, 1.0)
 	var step := minf(distance - stop, dt * pace)
 	var waypoint := walking_routes.steering(p.id, Vector2(a.position.x, a.position.z), Vector2(target.x, target.z), terrain, houses)
 	var step_direction := waypoint - Vector2(a.position.x, a.position.z)
@@ -1024,8 +1201,8 @@ func update_wood_piles() -> void:
 		elif ratio > 0.0: level = 1
 		set_pile_level(site.pile, level)
 
-func queue_work(position: Vector3, variant: int, owned: bool, wood: int) -> void:
-	var house := add_house_at(position,0.0,variant,true)
+func queue_work(position: Vector3, variant: int, owned: bool, wood: int, yaw: float = 0.0) -> void:
+	var house := add_house_at(position,yaw,variant,true)
 	var site := {"crew":[],"wood":wood,"delivered":0,"load":false,"level":0.0,"frame":0.0,"stairs":0.0,"roof":0.0,"owned":owned,"phase":-1}
 	register_site(house,site)
 

@@ -150,9 +150,20 @@ func generate(seed_value: int) -> void:
 				var bed = level-2.0+4.0*pow(near/23.0,2.0)
 				h = lerpf(minf(h,bed),h,smoothstep(19.0,32.0,near))
 			# Grade the dry hillside around the settlement, preserving shaped channels.
+			# A5.1: the old factor term zeroed this terrace exactly at the
+			# village (river factor 0.8 at the centre), leaving the settlement
+			# on a 39° slope. Guard by channel geometry instead: never grade
+			# the lake bed or the carved river channel, bench everything else.
 			var village_distance := (p - VILLAGE).length()
-			var terrace := (1.0-smoothstep(27.0, 60.0, village_distance)) * (1.0 - smoothstep(0.0, 0.45, factor))
-			var grade: float = village_grade + (p.y - VILLAGE.y) * 0.018
+			# Guarda estreita: o leito do lago (d<~48, onde bed<=nível) e o
+			# canal do rio (near<~7) ficam intactos; a margem seca entra no
+			# bench. Com a guarda larga anterior, a faceta norte/leste da
+			# vila ficava com declive 1,3 e nenhuma rua sustentava 0,20.
+			var channel_guard := smoothstep(38.0, 52.0, d) * smoothstep(7.0, 14.0, near)
+			# Bench largo o bastante para praça + anel de ruas + lotes dos
+			# dois lados (34 m planos, transição suave até 64 m).
+			var terrace := (1.0-smoothstep(34.0, 64.0, village_distance)) * channel_guard
+			var grade: float = village_grade + (p.y - VILLAGE.y) * 0.02
 			if not from_zero:
 				h = lerpf(h, grade, terrace)
 			var k = idx(i,j)
@@ -236,6 +247,39 @@ func rebuild_lot_cells() -> void:
 				values[j*(LOT_SUBDIV+1)+i]=pad_height((float(cell.x)+float(i)/LOT_SUBDIV)*STEP,(float(cell.y)+float(j)/LOT_SUBDIV)*STEP)
 		lot_cells[cell]=values
 
+func channel_distance(x: float, z: float) -> Vector2:
+	# (distance to lake centre, distance to river centreline). Used to keep
+	# lot grading and the village bench out of the carved channels.
+	var point := Vector2(x, z)
+	var near := INF
+	# Distância aos segmentos da polilinha do rio (pontos isolados
+	# deixavam vãos entre vértices por onde rua/lote atravessava).
+	for k in range(river.size() - 1):
+		near = minf(near, point.distance_to(Geometry2D.get_closest_point_to_segment(point, river[k], river[k + 1])))
+	if river.size() == 1:
+		near = point.distance_to(river[0])
+	return Vector2(point.distance_to(lake), near)
+
+func lot_viable(pos: Vector3, yaw: float, size: Vector2) -> bool:
+	# A5.1: viability shared by prepare_lot and the settlement planner.
+	# The old factor>.25 rejection also banned dry bench ground inside the
+	# river's influence radius (factor 0.8 at the village centre, height
+	# still raw); guard by actual channel geometry + water instead.
+	var center := Vector2(pos.x, pos.z)
+	var half := size * .5 + Vector2.ONE * 1.4
+	var margin := 2.0
+	var target: float = sample(heights, pos.x, pos.z)
+	for j in range(-4, 5):
+		for i in range(-4, 5):
+			var local := Vector2(float(i) * ((half.x + margin) / 4.0), float(j) * ((half.y + margin) / 4.0))
+			var p := center + local.rotated(-yaw)
+			if p.x < 2.0 or p.y < 2.0 or p.x > SIZE - 2.0 or p.y > SIZE - 2.0: return false
+			var raw: float = sample(heights, p.x, p.y)
+			var ch := channel_distance(p.x, p.y)
+			if ch.x < 50.0 or ch.y < 10.0 or water_level(p.x, p.y) > raw - .15: return false
+			if absf(raw - target) > 2.4: return false
+	return true
+
 func prepare_lot(pos: Vector3,yaw: float,size: Vector2) -> bool:
 	var center := Vector2(pos.x,pos.z)
 	for pad in lot_pads:
@@ -250,15 +294,7 @@ func prepare_lot(pos: Vector3,yaw: float,size: Vector2) -> bool:
 		var old: Vector2=pad.center
 		var other_half: Vector2=pad.half
 		if center.distance_to(old)<maxf(6.0,half.length()+other_half.length()-1.5): return false
-	for j in range(-4,5):
-		for i in range(-4,5):
-			var local := Vector2(float(i)*((half.x+margin)/4.0),float(j)*((half.y+margin)/4.0))
-			var p := center+local.rotated(-yaw)
-			if p.x<2.0 or p.y<2.0 or p.x>SIZE-2.0 or p.y>SIZE-2.0: return false
-			# Do not reshape stream beds, shorelines or existing water.
-			var raw: float=sample(heights,p.x,p.y)
-			if sample(factors,p.x,p.y)>.25 or water_level(p.x,p.y)>raw-.15: return false
-			if absf(raw-target)>2.4: return false
+	if not lot_viable(pos, yaw, size): return false
 	lot_pads.append({"center":center,"yaw":yaw,"half":half,"margin":margin,"level":target})
 	mark_splat_dirty(center, half.length()+margin+2.0)
 	rebuild_lot_cells()
@@ -338,10 +374,107 @@ func survey_path(x: float, z: float, verge_extra: float) -> float:
 		result = maxf(result, 1.0-smoothstep(.80+verge_extra,1.42+verge_extra,point.distance_to(nearest)))
 	return result
 
+func slope_at(x: float, z: float) -> float:
+	# A5.1: terrain grade (rise/run) from central differences over 2 m.
+	var e := 2.0
+	var gx := (height(x + e, z) - height(x - e, z)) / (2.0 * e)
+	var gz := (height(x, z + e) - height(x, z - e)) / (2.0 * e)
+	return sqrt(gx * gx + gz * gz)
+
+func grade_between(a: Vector2, b: Vector2) -> float:
+	var d := a.distance_to(b)
+	if d < .001: return 0.0
+	return absf(height(b.x, b.y) - height(a.x, a.y)) / d
+
+# --- A5.1 settlement network -------------------------------------------------
+# Derived from seed+terrain by scripts/settlement.gd; never saved. Holds the
+# plaza, street/spur/route segments and fence segments that village_path,
+# village_tile_mask, NPC pathing and the splat read. Empty = legacy analytic
+# lanes (frontier mode and bare test terrains).
+var settlement: Dictionary = {}
+var fence_segments: Array = []
+var _seg_buckets: Dictionary = {}
+var _fence_buckets: Dictionary = {}
+const SEG_BUCKET := 16.0
+
+func set_settlement(plan: Dictionary) -> void:
+	settlement = plan
+	_seg_buckets.clear()
+	for seg in settlement.get("segments", []):
+		_bucket_add(_seg_buckets, seg)
+	# Streets/routes changed: regenerate splat tiles they touch.
+	for seg in settlement.get("segments", []):
+		var a: Vector2 = seg.a
+		var b: Vector2 = seg.b
+		mark_splat_dirty(a.lerp(b, .5), a.distance_to(b) * .5 + 3.0)
+	if settlement.has("plaza_center"):
+		mark_splat_dirty(settlement.plaza_center, 12.0)
+
+func set_fences(segments: Array) -> void:
+	fence_segments = segments
+	_fence_buckets.clear()
+	for seg in fence_segments:
+		_bucket_add(_fence_buckets, seg)
+
+func _bucket_add(buckets: Dictionary, seg: Dictionary) -> void:
+	var a: Vector2 = seg.a
+	var b: Vector2 = seg.b
+	var lo := Vector2(minf(a.x, b.x), minf(a.y, b.y)) - Vector2.ONE * 3.0
+	var hi := Vector2(maxf(a.x, b.x), maxf(a.y, b.y)) + Vector2.ONE * 3.0
+	for by in range(floori(lo.y / SEG_BUCKET), floori(hi.y / SEG_BUCKET) + 1):
+		for bx in range(floori(lo.x / SEG_BUCKET), floori(hi.x / SEG_BUCKET) + 1):
+			var key := Vector2i(bx, by)
+			if not buckets.has(key): buckets[key] = []
+			buckets[key].append(seg)
+
+func _bucket_segments(buckets: Dictionary, x: float, z: float) -> Array:
+	var key := Vector2i(floori(x / SEG_BUCKET), floori(z / SEG_BUCKET))
+	return buckets.get(key, [])
+
+func segment_distance(x: float, z: float, kinds: Array) -> float:
+	var point := Vector2(x, z)
+	var best := INF
+	for seg in _bucket_segments(_seg_buckets, x, z):
+		if not kinds.is_empty() and not kinds.has(seg.kind): continue
+		var near := Geometry2D.get_closest_point_to_segment(point, seg.a, seg.b)
+		best = minf(best, point.distance_to(near))
+	return best
+
+func plaza_outside(x: float, z: float) -> float:
+	if not settlement.has("plaza_center"): return INF
+	var local := (Vector2(x, z) - Vector2(settlement.plaza_center)).rotated(float(settlement.get("plaza_yaw", 0.0)))
+	var half: float = float(settlement.get("plaza_half", 6.0))
+	return maxf(absf(local.x) - half, absf(local.y) - half)
+
+func fence_blocks(a: Vector2, b: Vector2) -> bool:
+	if fence_segments.is_empty(): return false
+	var mid := a.lerp(b, .5)
+	for seg in _bucket_segments(_fence_buckets, mid.x, mid.y):
+		if Geometry2D.segment_intersects_segment(a, b, seg.a, seg.b) != null:
+			return true
+	return false
+
+func fence_distance(x: float, z: float) -> float:
+	if fence_segments.is_empty(): return INF
+	var point := Vector2(x, z)
+	var best := INF
+	for seg in _bucket_segments(_fence_buckets, x, z):
+		var near := Geometry2D.get_closest_point_to_segment(point, seg.a, seg.b)
+		best = minf(best, point.distance_to(near))
+	return best
+
 func village_path(x: float, z: float, verge_extra: float = 0.0) -> float:
 	var route := survey_path(x,z,verge_extra) if not campaign_routes.is_empty() else 0.0
 	if from_zero:
 		return route
+	if not settlement.is_empty():
+		var value := route
+		value = maxf(value, 1.0 - smoothstep(1.5 + verge_extra, 2.3 + verge_extra, segment_distance(x, z, ["street"])))
+		value = maxf(value, 1.0 - smoothstep(1.1 + verge_extra, 1.8 + verge_extra, segment_distance(x, z, ["lane"])))
+		value = maxf(value, 1.0 - smoothstep(.75 + verge_extra, 1.25 + verge_extra, segment_distance(x, z, ["spur"])))
+		value = maxf(value, 1.0 - smoothstep(.95 + verge_extra, 1.6 + verge_extra, segment_distance(x, z, ["route"])))
+		value = maxf(value, 1.0 - smoothstep(0.0, 1.2 + verge_extra, plaza_outside(x, z)))
+		return value
 	var local := Vector2(x,z) - VILLAGE
 	var avenue := (1.0 - smoothstep(1.25+verge_extra,2.1+verge_extra,absf(local.x))) * (1.0 - smoothstep(19.0,27.0+verge_extra,absf(local.y)))
 	var side_lanes := 1.0 - smoothstep(0.85+verge_extra,1.65+verge_extra,absf(fposmod(local.y+5.0,10.0)-5.0))
@@ -489,6 +622,10 @@ func flush_splat_upload() -> void:
 
 func village_tile_mask(x: float, z: float) -> float:
 	if from_zero: return 0.0
+	if not settlement.is_empty():
+		var plaza := 1.0 - smoothstep(0.0, 0.7, plaza_outside(x, z))
+		var streets := 1.0 - smoothstep(1.0, 1.45, segment_distance(x, z, ["street"]))
+		return maxf(plaza, streets)
 	var lx := x-VILLAGE.x
 	var lz := z-VILLAGE.y
 	var plaza := 1.0-smoothstep(6.0, 6.7, maxf(absf(lx), absf(lz)))
@@ -507,6 +644,11 @@ func generate_splat_tile(key: Vector2i) -> void:
 	var ch := PackedFloat32Array(); ch.resize(CG*CG)
 	var cd := PackedFloat32Array(); cd.resize(CG*CG)
 	var cs := PackedFloat32Array(); cs.resize(CG*CG)
+	# A5.1: street/path fields sampled on the same coarse grid (the segment
+	# distance query is too costly per pixel); bilinear edges are softened
+	# ~1 m, which the shader height-blend already masks.
+	var cp := PackedFloat32Array(); cp.resize(CG*CG)
+	var cb := PackedFloat32Array(); cb.resize(CG*CG)
 	for j in range(CG):
 		for i in range(CG):
 			var x := origin.x+float(i)*2.0
@@ -514,6 +656,8 @@ func generate_splat_tile(key: Vector2i) -> void:
 			var h := height(x,z)
 			ch[j*CG+i] = h
 			cd[j*CG+i] = sample(levels,x,z)-h
+			cp[j*CG+i] = village_path(x, z, 0.0)
+			cb[j*CG+i] = village_tile_mask(x, z)
 	for j in range(CG):
 		for i in range(CG):
 			# Slope from global height samples so tile borders stay continuous.
@@ -540,9 +684,9 @@ func generate_splat_tile(key: Vector2i) -> void:
 			var h := lerpf(lerpf(ch[j0*CG+i0],ch[j0*CG+i0+1],u), lerpf(ch[(j0+1)*CG+i0],ch[(j0+1)*CG+i0+1],u), v)
 			var d0 := lerpf(lerpf(cd[j0*CG+i0],cd[j0*CG+i0+1],u), lerpf(cd[(j0+1)*CG+i0],cd[(j0+1)*CG+i0+1],u), v)
 			var slope := lerpf(lerpf(cs[j0*CG+i0],cs[j0*CG+i0+1],u), lerpf(cs[(j0+1)*CG+i0],cs[(j0+1)*CG+i0+1],u), v)
-			var path := village_path(x,z,0.0)
+			var path := lerpf(lerpf(cp[j0*CG+i0],cp[j0*CG+i0+1],u), lerpf(cp[(j0+1)*CG+i0],cp[(j0+1)*CG+i0+1],u), v)
 			var r := smoothstep(0.35, 0.8, path)
-			var b := village_tile_mask(x,z)
+			var b := lerpf(lerpf(cb[j0*CG+i0],cb[j0*CG+i0+1],u), lerpf(cb[(j0+1)*CG+i0],cb[(j0+1)*CG+i0+1],u), v)
 			for pad in sector_pads:
 				var c: Vector2 = pad.center
 				var q := (Vector2(x,z)-c).rotated(float(pad.yaw))

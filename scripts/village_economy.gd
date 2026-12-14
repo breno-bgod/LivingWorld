@@ -26,6 +26,9 @@ var piles: Dictionary = {}
 var stock_colliders: Dictionary = {}
 var ground_footprints: Array[Rect2] = []
 var signs: Dictionary = {}
+# A5.1: nós das estações, para o setup poder ser refeito após um restore
+# (plano recalculado -> estações mudam de lugar sem duplicar props).
+var _station_nodes: Array = []
 var mill_log: MeshInstance3D
 var sprouts: Array[MeshInstance3D] = []
 var last_stock := Vector4i(-1,-1,-1,-1)
@@ -34,25 +37,44 @@ var last_preserved := -1
 
 func setup(society, scattered: bool = false) -> void:
 	village = society
-	depot_position = station(Vector2(0,5.6))
-	mill_position = station(Vector2(4.3,4.5))
-	granary_position = station(Vector2(-4.7,-4.4))
-	field_position = station(Vector2(0,-17.0))
+	for node in _station_nodes:
+		if is_instance_valid(node): node.queue_free()
+	_station_nodes.clear()
+	sprouts.clear()
+	ground_footprints.clear()
+	piles.clear()
+	stock_colliders.clear()
+	signs.clear()
+	# A5.1: serviços junto à praça/ruas do plano (antes: offsets fixos que
+	# podiam cair no meio de uma encosta ou de uma rua).
+	if not scattered and not village.plan.is_empty():
+		var services: Dictionary = village.plan.services
+		depot_position = station_at(services.depot)
+		mill_position = station_at(services.mill)
+		granary_position = station_at(services.granary)
+		field_position = station_at(services.field)
+	else:
+		depot_position = station(Vector2(0,5.6))
+		mill_position = station(Vector2(4.3,4.5))
+		granary_position = station(Vector2(-4.7,-4.4))
+		field_position = station(Vector2(0,-17.0))
 	if scattered:
 		field_food = 0
 		return
 	var bench := mill_position + Vector3(.85,0,0)
 	var platform := place_prop(WORKBENCH, "BancadaDaSerraria", bench, Vector3(1.35,.73,.65))
+	_station_nodes.append(platform)
 	Geo.box(platform, Vector3(0,.75,0), Vector3(.65,.055,.12), Color("#839097"))
 	mill_log = Wood.cylinder(platform, Vector3(0,.865,.14), 1.12, .13, Color("#815c43"), Wood.HORIZONTAL)
-	place_prop(BARREL, "BarrilDoCeleiro", granary_position + Vector3(-.90,0,-.80), Vector3(.62,.86,.62))
+	_station_nodes.append(place_prop(BARREL, "BarrilDoCeleiro", granary_position + Vector3(-.90,0,-.80), Vector3(.62,.86,.62)))
 	for row in [-1.0,1.0]:
 		var plot := field_position + Vector3(row*.9,0,-.8)
 		plot.y = village.terrain.height(plot.x,plot.z)
-		Geo.box(self,plot+Vector3(0,.05,0),Vector3(.66,.13,2.2),Color("#826144"))
+		_station_nodes.append(Geo.box(self,plot+Vector3(0,.05,0),Vector3(.66,.13,2.2),Color("#826144")))
 		for i in range(4):
 			var start := plot+Vector3(0,.19,-.74+float(i)*.49)
 			sprouts.append(Geo.ball(self,start,.16,Color("#5f944c"),6))
+			_station_nodes.append(sprouts[-1])
 			sprouts[-1].hide()
 	for key in ["logs","boards","food","crops"]:
 		piles[key] = []
@@ -66,6 +88,7 @@ func setup(society, scattered: bool = false) -> void:
 		var anchor := Node3D.new()
 		anchor.name = "Stock_" + key
 		add_child(anchor)
+		_station_nodes.append(anchor)
 		var half := Vector2(.48, .65 if key in ["logs","boards"] else .22)
 		var point := Vector2(at.x, at.z)
 		if key != "crops":
@@ -114,6 +137,7 @@ func setup(society, scattered: bool = false) -> void:
 		var at: Vector3 = {"depot":depot_position,"mill":mill_position,"granary":granary_position,"field":field_position}[key]
 		label.position = at + Vector3(0,1.45,0)
 		signs[key] = label
+		_station_nodes.append(label)
 	sync_visuals()
 
 func remember_ground(point: Vector2, half: Vector2) -> void:
@@ -150,6 +174,9 @@ func station(offset: Vector2) -> Vector3:
 	var point: Vector3 = village.center + Vector3(offset.x,0,offset.y)
 	point.y = village.terrain.height(point.x,point.z)
 	return point
+
+func station_at(point2: Vector2) -> Vector3:
+	return Vector3(point2.x, village.terrain.height(point2.x, point2.y), point2.y)
 
 func nearby(observer: Vector3, at: Vector3, radius: float = 3.0) -> bool:
 	return Vector2(observer.x-at.x,observer.z-at.z).length_squared() <= radius*radius

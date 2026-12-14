@@ -55,6 +55,7 @@ const SkyCycle = preload("res://scripts/sky_cycle.gd")
 const Flora = preload("res://scripts/flora.gd")
 const ForestClusters = preload("res://scripts/forest_clusters.gd")
 const VillagePaving = preload("res://scripts/village_paving.gd")
+const Settlement = preload("res://scripts/settlement.gd")
 const AquaticPlants = preload("res://scripts/aquatic_plants.gd")
 const Cascade = preload("res://scripts/cascade.gd")
 const FloatingDebris = preload("res://scripts/floating_debris.gd")
@@ -135,6 +136,7 @@ var wind := WindField.new()
 var flora := Flora.new()
 var forest_clusters := ForestClusters.new()
 var village_paving := VillagePaving.new()
+var _paving_houses := -1
 var clock = 420.0
 var day = 0
 var world_time = 0.0
@@ -306,6 +308,11 @@ func _ready() -> void:
 	add_child(terrain)
 	terrain.from_zero = frontier_start
 	terrain.generate(seed_value)
+	# A5.1: plano do assentamento sobre o terreno gerado, antes da
+	# floresta/flora (ruas e praça excluem vegetação) e da sociedade
+	# (lotes com frente para a rua). Recalculado após restore.
+	if not frontier_start:
+		terrain.set_settlement(Settlement.plan(terrain, Terrain.VILLAGE, seed_value))
 	aquatic=AquaticPlants.new()
 	add_child(aquatic)
 	aquatic.setup(terrain,seed_value)
@@ -378,8 +385,16 @@ func _ready() -> void:
 		WorldSave.restore(self,resume.data)
 		if campaign != null:
 			campaign.restore(resume.data.frontier)
+		# A5.1: o terreno restaurado pode ser o antigo (save pré-bench);
+		# o plano é recalculado sobre ele e a coerência reloca só o
+		# impossível, preservando casas, donos e metadados.
+		if not frontier_start:
+			terrain.set_settlement(Settlement.plan(terrain, Terrain.VILLAGE, seed_value))
+			society.plan = terrain.settlement
 	terrain.defer_lot_rebuild=false
 	terrain.flush_lots()
+	if not frontier_start:
+		society.apply_settlement_coherence()
 	add_child(building_district)
 	if not frontier_start:
 		building_district.setup(terrain,forest,society.center)
@@ -417,7 +432,8 @@ func _ready() -> void:
 	add_child(forest_clusters)
 	forest_clusters.setup(terrain,forest,seed_value,scenery_occupies)
 	add_child(village_paving)
-	village_paving.setup(terrain,seed_value)
+	village_paving.setup(terrain,seed_value,society)
+	_paving_houses = society.houses.size()
 	update_fog(0.0,true)
 	update_atmosphere()
 	reflection=WaterReflection.new()
@@ -656,6 +672,11 @@ func _physics_process(dt: float) -> void:
 		player.orient(Vector3(precise.x+precise.y,0,-precise.x+precise.y))
 		# Fase 13: velocidade a pé da raça (montado usa a do animal).
 		var speed=(4.6 if run else 2.0)*minf(v.length(),1.)*(.65 if depth>1.1 else (.82 if depth>.12 else 1.))*(0.35 if blocking else 1.0)*Races.modifier(player_race(), "speed")
+		# A5.1: declive desacelera o jogador como os NPCs (ruas do plano
+		# ficam <=0,20; penhasco é barrado pelas cercas/colisões).
+		var slope_ahead: Vector3 = old + direction * 1.2
+		var player_grade: float = (terrain.height(slope_ahead.x, slope_ahead.z) - terrain.height(old.x, old.z)) / 1.2
+		speed *= clampf(1.0 - maxf(0.0, player_grade - 0.12) * 1.3 - maxf(0.0, -player_grade - 0.30) * 0.6, 0.5, 1.0)
 		if is_mounted():
 			# Fase 12: montado, quem corre e o animal. Shift vira
 			# galope e drena o folego da montaria, nao o do jogador.
@@ -792,6 +813,11 @@ func _physics_process(dt: float) -> void:
 	var residents_simulated := false
 	if campaign != null or continent.scheduler.home_active():
 		society.simulate(sim_dt,clock/60.,observer_position(),storm,npc_visual_radius()+12.0,camera_overview)
+	# A5.1: casa nova (crescimento) ganha spur/cerca e a pavimentação refaz.
+	if not terrain.from_zero and society.houses.size() != _paving_houses:
+		_paving_houses = society.houses.size()
+		Settlement.refresh_segments(terrain, society.plan, society.houses)
+		village_paving.rebuild()
 		residents_simulated = true
 	if second_village_enabled and society2 != null:
 		society2.simulate(sim_dt,clock/60.,observer_position(),storm,npc_visual_radius()+12.0,camera_overview)

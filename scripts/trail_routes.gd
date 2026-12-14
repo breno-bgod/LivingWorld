@@ -14,7 +14,12 @@ class StreetGrid extends AStarGrid2D:
 	func _compute_cost(from_id: Vector2i, to_id: Vector2i) -> float:
 		var distance := Vector2(from_id - to_id).length()
 		var rise := absf(float(elevations.get(to_id, 0.0)) - float(elevations.get(from_id, 0.0)))
-		return distance * (1.0 + smoothstep(.38, 1.0, rise / distance) * 6.0)
+		var grade := rise / maxf(distance * CELL, 0.001)
+		# A5.1: declive pesa desde cedo; penhasco é quase parede. As ruas
+		# do plano (<=0,20) continuam baratas e preferidas pelo peso.
+		var cost := distance * (1.0 + 2.0 * smoothstep(.10, .30, grade) + 8.0 * smoothstep(.30, .60, grade))
+		if grade > .55: cost *= 30.0
+		return cost
 
 var active: Dictionary = {}
 var next_plan: Dictionary = {}
@@ -85,18 +90,30 @@ static func calculate(start: Vector2, target: Vector2, terrain, houses: Array) -
 		for x in range(lo.x, hi.x):
 			var cell := Vector2i(x, z)
 			var point := point_at(cell)
-			var blocked: bool = point.x < 2.0 or point.y < 2.0 or point.x > 1022.0 or point.y > 1022.0
 			var height: float = terrain.height(point.x, point.y)
 			if terrain.has_method("bridge_height"):
 				height = maxf(height,float(terrain.bridge_height(point.x,point.y)))
+			grid.elevations[cell] = height
+	for z in range(lo.y, hi.y):
+		for x in range(lo.x, hi.x):
+			var cell := Vector2i(x, z)
+			var point := point_at(cell)
+			var blocked: bool = point.x < 2.0 or point.y < 2.0 or point.x > 1022.0 or point.y > 1022.0
+			var height: float = grid.elevations[cell]
 			blocked = blocked or terrain.water_level(point.x, point.y) - height > .24
+			# A5.1: parede de penhasco bloqueia (declive alto atravessável
+			# em contorno não — o custo de grade e o pitch do clear_step
+			# cuidam dele); cerca bloqueia.
+			if not blocked and terrain.has_method("slope_at") and terrain.slope_at(point.x, point.y) > 2.75:
+				blocked = true
+			if not blocked and terrain.has_method("fence_distance") and terrain.fence_distance(point.x, point.y) < .75:
+				blocked = true
 			if not blocked:
 				for plot in nearby:
 					var local := (point - Vector2(plot.point)).rotated(float(plot.angle)).abs()
 					if local.x < plot.half.x and local.y < plot.half.y:
 						blocked = true
 						break
-			grid.elevations[cell] = height
 			grid.set_point_solid(cell, blocked and cell != origin)
 			var wear: float = terrain.traffic.sample(point.x, point.y)
 			var street: float = terrain.village_path(point.x, point.y)
